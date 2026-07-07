@@ -1,8 +1,7 @@
-const lyricsData = {
-
-    //Baobao's Universe (Sabrina)
-  "songs/Baobao's Universe (Sabrina).mp3":`
-She's a ballerina, she's a trackstar,
+const songs = [
+  { title: "Baobao's Universe (Sabrina)", 
+    youtubeId: "BlnITSqueAA?si=Gpgu50lhz3WvIgXb",
+    lyrics: `She's a ballerina, she's a trackstar,
 Sabrina on the next bar — raising the bar.
 Twirl so quick like a spark in the dark,
 Every little step got a fire in her heart.
@@ -75,11 +74,11 @@ Every little step like a work of art.
 She's a ballerina, she's a trackstar,
 Sabrina on the next bar — raising the bar.
 And when she spins under sunrise skies,
-I see the whole universe in her eyes.`,
+I see the whole universe in her eyes.` },
 
-    // Baobao's Universe Extended
-  "songs/Baobao's Universe Extended.mp3": `
-Baobao… baobao… feel that groove,
+{title: "Baobao's Universe Extended",
+  youtubeId: "",
+  lyrics: `Baobao… baobao… feel that groove,
 Baobao world in the way you move.
 Baobao smile like a sunrise view,
 Baobao heart beating just for you.
@@ -138,8 +137,12 @@ Baobao… baobao… feel that song,
 Baobao place where hearts belong.
 Baobao dream when the night unfurls,
 In baobao’s universe you’re my whole world.
-  `,
+`
+},
 
+{title: "Baobao's Universe",
+  
+}
 
     // Baobao's Universe
   "songs/Baobao's Universe.mp3": `
@@ -733,7 +736,47 @@ It'd sound like this in the baobao universe.
 
     //Sabrina's World
   "songs/Sabrina's World.mp3": `
-Coming up... Waiting for Ting Yuan to send me lyrics...
+Ooh… ahh…
+
+Sabrina Jing Shan, you light my sky
+Like constellations in your eyes
+Every laugh a shooting star
+Guiding me no matter how far
+
+In the quiet, I hear your name
+Like gravity, you pull me the same
+
+In Baobao’s universe, we spin in time
+Two little planets in perfect rhyme
+Through every galaxy, you’re mine
+Sabrina Jing Shan, my endless shine
+
+Baobao whispers in starlight glow
+Stories only our hearts can know
+Every moment, a cosmic dance
+Falling deeper in your romance
+
+In your orbit, I feel so free
+Like the stars were made for you and me
+
+In Baobao’s universe, we spin in time
+Two little planets in perfect rhyme
+Through every galaxy, you’re mine
+Sabrina Jing Shan, my endless shine
+
+Ahh ahh… drifting slow
+Hearts aligned in cosmic flow
+
+Just you and me beyond the blue
+A universe where love is true
+
+In Baobao’s universe, we collide
+No space or time can pull aside
+Every star spells out your name
+Sabrina Jing Shan, my love, my flame
+
+Ooh… baobao’s universe…
+We’ll never fade…
   `,
 
 
@@ -952,14 +995,806 @@ Baobao universe… yeah we live and learn
 Baobao universe… baobao universe…
 Next time clean it… while sitting down first.
   `,
-  
+
+
+// PUTOF in the Baobao Universe
+  "songs/PUTOF in the Baobao Universe.mp3": `
+Yeah...
+Baobao universe...
+Yeah...
+In the baobao universe, everything feels right,
+Baobao in the morning, baobao at night.
+Baobao on my mind when I'm waking up late,
+Baobao in my heart like a permanent place.
+Sabrina Jing Shan, yeah that's my girl,
+The brightest little star in my whole world.
+Some people chase diamonds, some people chase gold,
+I found my baobao and that's worth more.
+Baobao laughing and the room lights up,
+Baobao smiling and my heart goes nuts.
+Baobao talking and the hours disappear,
+Every little moment, I just want you near.
+P-U-T-O-F
+Patience when the days get long,
+Understanding when things go wrong.
+Trust when life gets difficult,
+Open communication keeps us close.
+Forgiveness when we lose our way,
+That's how baobaos stay okay.
+P-U-T-O-F
+Baobao universe, that's our vibe,
+Baobao universe, that's our life.
+Through every high and every low,
+That's how our baobao love will grow.
+Some days we're laughing till our stomachs hurt,
+Some days we're lazy buried in blankets first.
+Some days we're talking till three AM,
+Some days we're sending random memes again.
+Some days we don't know what to eat,
+Walking around deciding for a week.
+But somehow even doing nothing feels nice,
+When my baobao's right by my side.
+Baobao universe got its own timezone,
+One minute apart and I miss home.
+One little text and my whole day bright,
+One little call and everything alright.
+(🎤 Rap Section)
+Yeah...
+Baobao this, baobao that,
+Whole damn playlist got her name in the track.
+Baobao smile got me acting dumb,
+Forget what I was saying halfway through the sentence, huh.
+Baobao laugh got a magical buff,
+Every bad day suddenly not so rough.
+Patience, understanding, trust on lock,
+Open communication around the clock.
+Forgiveness when we make mistakes,
+'Cause real love stronger than a rough patch phase.
+No games, no drama, no mystery clues,
+Just me and my baobao singing the blues.
+Actually nah, we singing good vibes,
+Living our best baobao lives.
+P-U-T-O-F
+Patience when the days get long,
+Understanding when things go wrong.
+Trust when life gets difficult,
+Open communication keeps us close.
+Forgiveness when we lose our way,
+That's how baobaos stay okay.
+P-U-T-O-F
+Baobao universe, that's our vibe,
+Baobao universe, that's our life.
+Through every high and every low,
+That's how our baobao love will grow.
+Ever wonder what forever feels like?
+Feels like baobao.
+Feels like laughing over nothing at midnight.
+Feels like baobao.
+Feels like sending random photos all day.
+Feels like baobao.
+Feels like finding your favorite person and never getting tired of them.
+Feels like baobao.
+Baobao universe bigger than the Milky Way,
+But somehow every road still leads your way.
+Every star, every dream, every little view,
+In this baobao universe... it all comes back to you.
+Baobao forever, baobao tonight,
+Baobao morning and baobao light.
+Baobao always, baobao true,
+My favorite vibe will always be you.
+P-U-T-O-F...
+Baobao universe...
+P-U-T-O-F...
+Baobao and me...
+P-U-T-O-F...
+Such a vibe...
+Baobao universe...
+For the rest of our lives
+  `,
+
+// 余生都给你
+  "songs/余生都给你.mp3": `
+还记得第一次遇见你
+在人群里微笑看着我
+那时候的我还不知道
+未来会因为你而不同
+你说喜欢我的开朗
+喜欢和我聊天的时光
+而我却在每次见到你时
+偷偷把心跳藏起来收藏
+轻轻摸摸你的头
+看见你害羞低着头
+你不知道那一秒钟
+我的世界也被你带走
+苏靖善
+你知道吗
+我最大的梦想
+不是拥有多少辉煌
+不是站在多高地方
+而是在未来某一天
+牵着你的手走进礼堂
+对全世界说
+你是我的新娘
+从深夜聊天到太阳升起
+从分享心事到分享秘密
+从两个人变成一个团队
+PUTOF陪着我们一起前进
+Patience让我学会等待
+Understanding让我更明白
+Trust让我相信未来
+Open Communication让爱存在
+Forgiveness让我们走过争执以后
+依然选择彼此依赖
+你总说我很细心
+总能发现你的情绪
+其实不是我特别厉害
+只是因为那个人是你
+你难过的时候我会发现
+你安静的时候我会挂念
+你一个表情一个眼神
+都值得我反复想念
+你说谢谢我陪你读书
+谢谢我陪你熬过孤独
+谢谢我教会你很多事情
+陪你一步一步往前走
+可你不知道的是
+其实我才是那个幸运的人
+因为有你
+我的人生才变得完整
+苏靖善
+你知道吗
+我最大的梦想
+不是拥有多少辉煌
+不是站在多高地方
+而是在未来某一天
+牵着你的手走进礼堂
+对全世界说
+你是我的新娘
+宝宝宇宙慢慢旋转
+围绕着我们的未来运转
+一起申请属于我们的家
+一起布置温暖的灯光
+一起养猫养狗
+一起陪孩子成长
+一起把平凡的每一天
+活成最幸福的模样
+未来会有我们的BTO
+门口放着你的拖鞋和我的外套
+客厅有你喜欢的颜色
+厨房有你做饭时的微笑
+孩子在客厅跑来跑去
+宠物躺在阳光里睡觉
+而我看着这一切
+心里偷偷地笑
+因为这一切
+都是我梦里的画面
+苏靖善
+如果有一天
+我真的能够娶到你
+那一定是我这一生
+最值得骄傲的事情
+不是因为婚礼有多盛大
+不是因为戒指有多闪亮
+而是因为陪在我身边的人
+从头到尾
+都是你
+宝宝宇宙里有很多星星
+可我只想看着你
+未来还有很长很长的路
+但我已经决定
+未来的每一个明天
+都想和你一起继续
+苏靖善
+谢谢你爱我
+而我的梦想
+就是永远爱你 ❤️🌌💍
+`,
+
+//宝宝宇宙
+  "songs/宝宝宇宙.mp3": `
+走过拥挤的人海以后
+(zou guo yong ji de ren hai yi hou)
+看过无数闪烁的街头
+(kan guo wu shu shan shuo de jie tou)
+原来最美的风景不是灯火
+(yuan lai zui mei de feng jing bu shi deng huo)
+而是你回头的时候
+(er shi ni hui tou de shi hou)
+静静牵着我的手
+(jing jing qian zhe wo de shou)
+陪我走过每个路口
+(pei wo zou guo mei ge lu kou)
+时间再快也带不走
+(shi jian zai kuai ye dai bu zou)
+你留在心里的温柔
+(ni liu zai xin li de wen rou)
+苏靖善
+(su jing shan)
+你是我的星球
+(ni shi wo de xing qiu)
+也是我的以后
+(ye shi wo de yi hou)
+整个宝宝宇宙都围着你转动
+(zheng ge bao bao yu zhou dou wei zhe ni zhuan dong)
+苏靖善
+(su jing shan)
+你是我的所有
+(ni shi wo de suo you)
+从日出到白昼
+(cong ri chu dao bai zhou)
+再到夜晚降落的时候
+(zai dao ye wan jiang luo de shi hou)
+我还是想牵着你的手
+(wo hai shi xiang qian zhe ni de shou)
+有人追逐远方梦想
+(you ren zhui zhu yuan fang meng xiang)
+有人寻找世界方向
+(you ren xun zhao shi jie fang xiang)
+而我的答案一直都一样
+(er wo de da an yi zhi dou yi yang)
+就在你的目光中央
+(jiu zai ni de mu guang zhong yang)
+开心的时候一起笑
+(kai xin de shi hou yi qi xiao)
+难过的时候一起扛
+(nan guo de shi hou yi qi kang)
+未来还有多少风浪
+(wei lai hai you duo shao feng lang)
+有你在身旁就不慌
+(you ni zai shen pang jiu bu huang)
+苏靖善
+(su jing shan)
+你是我的星球
+(ni shi wo de xing qiu)
+也是我的以后
+(ye shi wo de yi hou)
+整个宝宝宇宙都围着你转动
+(zheng ge bao bao yu zhou dou wei zhe ni zhuan dong)
+苏靖善
+(su jing shan)
+你是我的所有
+(ni shi wo de suo you)
+从日出到白昼
+(cong ri chu dao bai zhou)
+再到夜晚降落的时候
+(zai dao ye wan jiang luo de shi hou)
+我还是想牵着你的手
+(wo hai shi xiang qian zhe ni de shou)
+宝宝宇宙里有一颗星
+(bao bao yu zhou li you yi ke xing)
+名字刚好就是靖善你
+(ming zi gang hao jiu shi jing shan ni)
+别人看见漫天繁星
+(bie ren kan jian man tian fan xing)
+而我眼里只有你
+(er wo yan li zhi you ni)
+宝宝宇宙没有尽头
+(bao bao yu zhou mei you jin tou)
+因为爱会一直停留
+(yin wei ai hui yi zhi ting liu)
+如果有一天时间变旧
+(ru guo you yi tian shi jian bian jiu)
+我还是会为你心动
+(wo hai shi hui wei ni xin dong)
+苏靖善
+(su jing shan)
+你是我的宇宙
+(ni shi wo de yu zhou)
+也是我的以后
+(ye shi wo de yi hou)
+整个宝宝宇宙都围着你转动
+(zheng ge bao bao yu zhou dou wei zhe ni zhuan dong)
+苏靖善
+(su jing shan)
+你是我的所有
+(ni shi wo de suo you)
+世界再大以后
+(shi jie zai da yi hou)
+我最想停留的理由
+(wo zui xiang ting liu de li you)
+就是你和宝宝宇宙
+(jiu shi ni he bao bao yu zhou)
+宝宝宇宙...
+(bao bao yu zhou...)
+苏靖善...
+(su jing shan...)
+宝宝宇宙...
+(bao bao yu zhou...)
+永远只有你。
+(yong yuan zhi you ni.) ❤️🌌
+`,
+
+//宝宝宇宙机
+  "songs/宝宝宇宙机.mp3": `
+风停了
+路灯还亮着整条街
+我一个人走着
+却好像还能听见
+你那天笑着叫我宝宝
+那个画面
+到现在还停在脑海里面
+有时候真的很奇怪
+明明只是一天没见
+却感觉整个世界
+少了一块拼图碎片
+手机亮了又灭
+灭了又亮
+我反复看着聊天记录
+嘴角还是会上扬
+他们不知道
+你对我来说有多特别
+不是心动那么简单
+而是未来两个字里面
+全部写着你的名字
+苏靖善
+你像命运写好的伏笔
+让我所有漂泊的日子
+终于有了归期
+BABY
+我们的爱情像流星坠进海里
+掀起整片银河的涟漪
+你让我平凡的人生
+突然拥有史诗般的意义
+那天你说会陪我走下去
+从此以后我开始相信命运
+如果幸福有声音
+一定是你叫我宝宝的语气
+宝宝宇宙缓缓运行
+所有星星围绕着你
+我闭上眼睛许的愿望
+从来都不是自己
+而是未来每一个冬季夏季
+都有你陪在这里
+凌晨三点还舍不得睡
+看着你的照片发呆
+明明知道明天会见面
+还是会疯狂想念
+是不是爱到一定程度
+连时间都会变慢
+一分钟没收到消息
+都像过了一整晚
+我开始幻想
+未来客厅摆什么颜色
+幻想宠物睡在哪个角落
+幻想孩子像你比较多
+幻想婚礼那天
+你穿婚纱向我走过
+幻想到最后
+发现我的未来全部都是你
+（DROP）
+BABY我們的感情好像宝宝宇宙機
+越靠近你心跳越失控
+从第一次见你到现在
+我从来没有停止心动
+BABY
+整个世界都在向前走
+可我最坚定的是你的手
+就算再过十年二十年五十年
+我还是会站在你身后
+Patience
+让我学会等待
+Understanding
+让我学会明白
+Trust
+让我学会依赖
+Open Communication
+让所有误会离开
+Forgiveness
+让我们每次争吵以后
+还能拥抱彼此说声
+“没关系 我还在”
+苏靖善
+你知道吗
+我最大的梦想
+从来不是成为多厉害的人
+而是很多年以后
+还能牵着你的手
+慢慢走回家
+BABY
+如果人生是一场漫长电影
+那你就是最美的剧情
+如果未来有无数种可能性
+我只想选择有你的结局
+宝宝宇宙继续转动
+时间继续往前冲
+而我唯一不会改变的决定
+就是爱你直到最后一分钟
+苏靖善
+如果未来真的有答案
+那答案就是我们
+如果未来真的有永远
+那永远就是
+我爱你
+而你也爱我。 ❤️🌌💍✨
+`,
+
+//未来一定有你
+  "songs/未来一定有你.mp3": `
+走过拥挤的人海以后
+(zou guo yong ji de ren hai yi hou)
+看过无数闪烁的街头
+(kan guo wu shu shan shuo de jie tou)
+原来最美的风景不是灯火
+(yuan lai zui mei de feng jing bu shi deng huo)
+而是你回头的时候
+(er shi ni hui tou de shi hou)
+静静牵着我的手
+(jing jing qian zhe wo de shou)
+陪我走过每个路口
+(pei wo zou guo mei ge lu kou)
+时间再快也带不走
+(shi jian zai kuai ye dai bu zou)
+你留在心里的温柔
+(ni liu zai xin li de wen rou)
+苏靖善
+(su jing shan)
+你是我的星球
+(ni shi wo de xing qiu)
+也是我的以后
+(ye shi wo de yi hou)
+整个宝宝宇宙都围着你转动
+(zheng ge bao bao yu zhou dou wei zhe ni zhuan dong)
+苏靖善
+(su jing shan)
+你是我的所有
+(ni shi wo de suo you)
+从日出到白昼
+(cong ri chu dao bai zhou)
+再到夜晚降落的时候
+(zai dao ye wan jiang luo de shi hou)
+我还是想牵着你的手
+(wo hai shi xiang qian zhe ni de shou)
+有人追逐远方梦想
+(you ren zhui zhu yuan fang meng xiang)
+有人寻找世界方向
+(you ren xun zhao shi jie fang xiang)
+而我的答案一直都一样
+(er wo de da an yi zhi dou yi yang)
+就在你的目光中央
+(jiu zai ni de mu guang zhong yang)
+开心的时候一起笑
+(kai xin de shi hou yi qi xiao)
+难过的时候一起扛
+(nan guo de shi hou yi qi kang)
+未来还有多少风浪
+(wei lai hai you duo shao feng lang)
+有你在身旁就不慌
+(you ni zai shen pang jiu bu huang)
+苏靖善
+(su jing shan)
+你是我的星球
+(ni shi wo de xing qiu)
+也是我的以后
+(ye shi wo de yi hou)
+整个宝宝宇宙都围着你转动
+(zheng ge bao bao yu zhou dou wei zhe ni zhuan dong)
+苏靖善
+(su jing shan)
+你是我的所有
+(ni shi wo de suo you)
+从日出到白昼
+(cong ri chu dao bai zhou)
+再到夜晚降落的时候
+(zai dao ye wan jiang luo de shi hou)
+我还是想牵着你的手
+(wo hai shi xiang qian zhe ni de shou)
+宝宝宇宙里有一颗星
+(bao bao yu zhou li you yi ke xing)
+名字刚好就是靖善你
+(ming zi gang hao jiu shi jing shan ni)
+别人看见漫天繁星
+(bie ren kan jian man tian fan xing)
+而我眼里只有你
+(er wo yan li zhi you ni)
+宝宝宇宙没有尽头
+(bao bao yu zhou mei you jin tou)
+因为爱会一直停留
+(yin wei ai hui yi zhi ting liu)
+如果有一天时间变旧
+(ru guo you yi tian shi jian bian jiu)
+我还是会为你心动
+(wo hai shi hui wei ni xin dong)
+苏靖善
+(su jing shan)
+你是我的宇宙
+(ni shi wo de yu zhou)
+也是我的以后
+(ye shi wo de yi hou)
+整个宝宝宇宙都围着你转动
+(zheng ge bao bao yu zhou dou wei zhe ni zhuan dong)
+苏靖善
+(su jing shan)
+你是我的所有
+(ni shi wo de suo you)
+世界再大以后
+(shi jie zai da yi hou)
+我最想停留的理由
+(wo zui xiang ting liu de li you)
+就是你和宝宝宇宙
+(jiu shi ni he bao bao yu zhou)
+宝宝宇宙...
+(bao bao yu zhou...)
+苏靖善...
+(su jing shan...)
+宝宝宇宙...
+(bao bao yu zhou...)
+永远只有你。
+(yong yuan zhi you ni.) ❤️🌌
+`, 
+
+//舍不得放开你
+  "songs/舍不得放开你.mp3": `
+天黑了
+房间只剩下屏幕的光
+你发来的最后一句晚安
+我反复看了好多遍
+明明知道你已经睡着
+却还是舍不得关上聊天框
+有时候真的很奇怪
+明明只是短暂安静
+我却会突然开始想你
+想到心里发慌
+是不是爱到一定程度
+连一分钟的沉默
+都会被放大成一个世纪
+苏靖善
+你不会知道
+每次看见你难过的时候
+我比谁都着急
+你一个皱眉
+我能胡思乱想整个夜里
+BABY
+我们的故事不像偶像剧
+没有完美到毫无缝隙
+会争吵 会赌气
+会因为小事闹情绪
+可是每次快要失控的时候
+PUTOF总会提醒我
+最重要的不是输赢
+而是一直在一起
+Patience
+让我学会等待你
+Understanding
+让我学会理解你
+Trust
+让我学会相信你
+Open Communication
+让我们靠得更近
+Forgiveness
+让我们走过风雨
+然后继续说
+宝宝 我还爱你
+我看着你的模样
+突然有一点害怕
+害怕时间太快
+害怕未来太长
+害怕有一天
+我来不及把所有爱说完
+有点混乱
+有点慌张
+有点害怕幸福只是幻想
+可每次你牵起我的手
+那些不安
+都会慢慢退场
+BABY
+你像一场无法戒掉的氧气
+让我每次呼吸都想起你
+从第一次见面到今天
+我从来没有停止着迷
+那天你靠在我肩膀说未来
+我偷偷幻想了一万次婚礼
+如果爱有终点
+那终点一定是我和你
+宝宝宇宙缓慢运行
+每颗星都在见证
+我有多喜欢你
+宝宝宇宙缓慢运行
+每颗流星都在证明
+我想陪你走到底
+别人问我
+为什么那么坚定
+我笑着回答
+因为她叫靖善
+她会陪我熬夜聊天
+会陪我讨论未来
+会相信我的梦想
+会包容我的古怪
+她会因为我摸摸头而脸红
+会因为一句宝宝开心很久
+会把最真实的情绪给我
+会把未来也留给我
+还记得那条项链吗
+那条属于你的项链
+我把整个宝宝宇宙
+偷偷放进里面
+希望以后每一次低头的时候
+你都会想起
+有个人把未来
+认真地交给了你
+如果有一天你累了
+如果有一天你哭了
+如果有一天全世界都不懂你
+没关系
+戴上那条项链
+打开那些歌
+那一小时的旋律里面
+有我凌晨写下的思念
+有我没说出口的想念
+有我想娶你的执念
+如果哪天你觉得孤单
+就按下播放键
+因为每一句歌词都在说
+宝宝
+我还在
+（DROP）
+BABY
+我们的感情不像跳楼机
+不会突然升空又急速落地
+就算偶尔会有风雨
+我也会陪你撑过去
+BABY
+整个世界都在不停前进
+可我最想守护的是你
+从相遇那天到白发苍苍
+我都会站在这里
+BABY
+宝宝宇宙不会停止运行
+就像我不会停止爱你
+十年以后
+二十年以后
+五十年以后
+你依然是我的唯一
+PUTOF
+刻在我们的心里
+PUTOF
+写进未来的日历
+PUTOF
+从相遇到婚礼
+PUTOF
+从婚礼到余生里
+苏靖善
+如果人生是一场电影
+那你是最舍不得结束的剧情
+如果爱情是一片星系
+那你就是宝宝宇宙的中心
+很多年以后
+我们会有自己的家
+会有宠物
+会有孩子
+会有很多平凡的小事
+而我最期待的
+不是那些画面
+而是画面里面
+一直都有你
+BABY
+如果有一天时间变慢
+如果有一天我们都老去
+我还是会像今天一样
+看着你
+心动不已
+因为宝宝宇宙里的所有星星
+最后都会回到同一个轨迹
+而我这一生所有的喜欢
+最后都会回到你
+宝宝宇宙缓慢运行
+PUTOF陪着我们前进
+宝宝宇宙缓慢运行
+未来每一天都有你
+苏靖善 ❤️🌌✨💍
+我送你的不只是一条项链
+不只是一小时的歌
+而是一整个宝宝宇宙
+和往后余生的我。 ❤️
+`,
+
+//靖善效应
+  "songs/靖善效应.mp3": `
+风吹过
+吹乱了路口的霓虹
+我站在人海里发呆
+突然想起你的笑容
+手机停在我们的聊天框
+明明刚说完晚安
+却又忍不住点开
+看看有没有新的消息传来
+可笑吗
+明明天天都能见到你
+可每次看见你
+还是会心跳加速到不讲道理
+第一次摸摸你的头
+你低头偷偷笑的时候
+那一秒我突然发现
+原来幸福真的有形状
+苏靖善
+你像一场意外降临
+让我原本平静的人生
+开始失控 开始着迷
+开始期待每一次相遇
+Baby
+我们的爱情像流星雨
+划过黑夜又照亮天地
+你带给我的不只是心动
+是未来每一天的意义
+那天你说会一直陪着我
+我把那句话记到如今
+如果爱有名字
+那名字一定是你
+夜深了
+我还是舍不得睡去
+总想着如果梦里见到你
+能不能把时间暂停
+宝宝宇宙缓慢旋转
+每颗星星都围着你
+整个银河都在证明
+我喜欢你不是秘密
+他们说
+爱情总会慢慢变淡
+可为什么认识你越久
+我反而越离不开
+你开心的时候
+我比谁都开心
+你难过的时候
+我恨不得替你哭泣
+是不是因为太喜欢了
+才会开始规划未来
+规划BTO的客厅
+规划宠物睡在哪里
+规划孩子像你还是像我
+规划老了以后去哪里旅行
+规划规划规划到最后
+发现每一页都有你
+Baby
+我们的爱情不像跳楼机
+不会突然升空又坠落谷底
+因为PUTOF刻进了心里
+让我们学会珍惜
+Patience
+Understanding
+Trust
+Open Communication
+Forgiveness
+让所有争吵最后都变成拥抱的原因
+苏靖善
+你知不知道
+我最大的梦想不是暴富
+不是成为谁羡慕的人物
+而是在很多年以后
+还能牵着你的手散步
+如果世界很大
+我就陪你慢慢走
+如果未来很远
+我就陪你慢慢守
+如果人生有无数个路口
+我都会选择和你同一个出口
+宝宝宇宙里
+有无数颗星球
+可我最喜欢的那颗
+叫靖善
+如果有一天
+你穿着婚纱向我走来
+我一定会比今天更爱你
+如果有一天
+我们头发都白了
+我还是会像现在一样
+看见你就心动不已
+Baby
+你不是我生命里的插曲
+你是我整首歌的旋律
+从第一次相遇开始
+到未来的每一个世纪
+苏靖善
+如果爱情真的有终点
+那我希望终点是礼堂
+如果人生真的有答案
+那答案是你的模样
+宝宝宇宙继续转动
+时间继续向前走
+而我最坚定的决定
+就是陪你走到最后
+因为这一生
+最幸运的事情
+不是遇见全世界
+而是在全世界里
+遇见你。 ❤️🌌💍
+  ·
 };
-
-
-
-
-
-
-
-
-

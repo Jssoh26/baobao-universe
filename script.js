@@ -2,7 +2,7 @@
    STATE
 ---------------------------- */
 let currentPage = 1;
-const totalPages = 4;
+const totalPages = 6;
 
 let playMode = "once";
 let currentIndex = -1;
@@ -22,11 +22,9 @@ function showPage(page) {
     // fully disable hidden pages
     sec.setAttribute("aria-hidden", "true");
 
-    if ("inert" in sec) {
-      sec.inert = true;
-    }
+    sec.inert = true;
+    });
 
-  });
 
   // activate target page
   const activePage = document.getElementById("page" + page);
@@ -35,9 +33,8 @@ function showPage(page) {
 
   activePage.removeAttribute("aria-hidden");
 
-  if ("inert" in activePage) {
-    activePage.inert = false;
-  }
+  activePage.inert = false;
+
 
   // reset scroll INSIDE page
   activePage.scrollTop = 0;
@@ -76,26 +73,7 @@ function updateRoadmap() {
   });
 }
 
-/* ---------------------------
-   SONG LIST
----------------------------- */
 
-const songList = [
-  {file: "songs/Oh Sabrina.mp3", title: "Oh Sabrina"},
-  {file: "songs/Baobao's Universe (Sabrina).mp3", title: "Baobao Universe (Sabrina)"},
-  {file: "songs/Baobao's Universe.mp3", title: "Baobao Universe"},
-  {file: "songs/Baobao's Universe Extended.mp3", title: "Baobao's Universe Extended"},
-  {file: "songs/Era of the baobaos.mp3", title: "Era of the baobaos"},
-  {file: "songs/University of Baobao.mp3", title: "University of Baobao"},
-  {file: "songs/Cosmic Baobao.mp3", title: "Cosmic Baobao"},
-  {file: "songs/Roxbrina (rap).mp3", title: "Roxbrina"},
-  {file: "songs/Sabrina's World.mp3", title: "Sabrina World"},
-  {file: "songs/Bobular Baobao.mp3", title: "Bobular Baobao"},
-  {file: "songs/Vibing in Baobao World.mp3", title: "Vibing in Baobao World"},
-  {file: "songs/Whoops I dropped it - Baobao Galaxy.mp3", title: "Whoops I dropped it - Baobao Galaxy"},
-  {file: "songs/Lazy Baobao.mp3", title: "Lazy Baobao"},
-  {file: "songs/Luckin to Lockin.mp3", title: "Luckin to Lockin"}
-];
 
 /* ---------------------------
    PLAY MODE
@@ -105,97 +83,7 @@ function setMode(mode) {
   playMode = mode;
 }
 
-/* ---------------------------
-   PLAY SONG
----------------------------- */
 
-function playSong(file, title, btn) {
-  const player = document.getElementById("player");
-  const lyricsBox = document.getElementById("lyrics");
-  const wasVisible = lyricsBox.style.display === "block";
-
-  document.querySelectorAll(".song-buttons button").forEach(button => {
-    button.classList.remove("active-song");
-  });
-
-  const matchingButton = [...document.querySelectorAll(".song-buttons button")]
-    .find(button => button.dataset.file === file);
-
-  if (matchingButton) {
-    matchingButton.classList.add("active-song");
-  }
-
-  player.src = file;
-
-  document.getElementById("nowPlaying").innerText =
-    "Now playing: " + title;
-
-  player.play();
-
-
-  const titleEl = document.getElementById("songTitle");
-    if (titleEl) {
-  titleEl.innerText = title;
-}
-
-  currentLyrics = (typeof lyricsData !== "undefined" && lyricsData[file]) 
-    ? lyricsData[file] 
-    : "No lyrics found";
-
-  if (!lyricsData[file]) {
-    console.warn("Missing lyrics for:", file);
-  }
-
-  
-
-  lyricsBox.style.display = "none";
-  lyricsBox.style.opacity = 0;
-
-  if (wasVisible) {
-    toggleLyrics();
-  }
-
-  currentIndex = songList.findIndex(song => song.file === file);
-}
-
-/* ---------------------------
-   LYRICS
----------------------------- */
-
-function toggleLyrics() {
-  const box = document.getElementById("lyrics");
-
-  if (box.style.display === "block") {
-    box.style.opacity = 0;
-
-    setTimeout(() => {
-      box.style.display = "none";
-    }, 400);
-
-  } else {
-    // box.innerText = currentLyrics || "Please choose a song first 💕";
-    const currentSong =
-    document.getElementById("songTitle").innerText;
-
-  box.innerHTML = `
-  <div class="lyrics-song-title">${currentSong}</div>
-  <div class="lyrics-content">${
-    (currentLyrics || "Please choose a song first 💕")
-      .replace(/\n/g, "<br>")
-  }</div>
-  `;
-    box.scrollTop = 0;
-    box.style.opacity = 0;
-    box.style.display = "block";
-    box.style.opacity =1;
-
-    setTimeout(() => {
-      box.style.opacity = 1;
-    }, 50);
-
-    
-  }
-}
 
 /* ---------------------------
    SCRAPBOOK DATA
@@ -323,94 +211,76 @@ function updateLoveCounter() {
   setInterval(refreshCounter, 1000);
 }
 
+/* ---------------------------
+  Song Buttons
+---------------------------- */
+
+function renderSongButtons(songs) {
+  const container = document.getElementById("songButtons");
+  container.innerHTML = "";
+
+  songs.forEach(song => {
+    const button = document.createElement("button");
+    button.textContent = song.title;
+
+    button.onclick = () => playYouTubeSong(song);
+
+    container.appendChild(button);
+  });
+}
+
+function playYouTubeSong(song) {
+  document.getElementById("youtubePlayer").src =
+    `https://www.youtube.com/embed/${song.youtube_id}?autoplay=1`;
+
+  document.getElementById("nowPlaying").textContent =
+    "Now playing: " + song.title;
+
+  document.getElementById("lyricsTitle").textContent = song.title;
+
+  document.getElementById("lyricsContent").innerHTML =
+    song.lyrics.replace(/\n/g, "<br>");
+}
+
+function openUploadModal() {
+  document.getElementById("uploadModal").classList.add("active");
+}
+
+function closeUploadModal() {
+  document.getElementById("uploadModal").classList.remove("active");
+}
 
 /* ---------------------------
    INIT
 ---------------------------- */
+async function loadSongs() {
+  const { data, error } = await db
+    .from("songs")
+    .select("*")
+    .order("created_at", { ascending: false });
 
-window.onload = () => {
+  if(error){
+
+    console.log(error);
+
+    alert(error.message);
+
+    return;
+}
+
+  renderSongButtons(data);
+}
+
+window.onload = async () => {
+  await loadSongs();
 
   loadScrapbook();
-
   updateRoadmap();
-
   updateLoveCounter();
-
   updateMonthsary();
 
   showPage(1);
-
-  const player = document.getElementById("player");
-
-  player.addEventListener("ended", () => {
-
-    if (playMode === "once") return;
-
-    let nextIndex;
-
-    if (playMode === "shuffle") {
-
-      nextIndex =
-        Math.floor(Math.random() * songList.length);
-
-    } else {
-
-      nextIndex = currentIndex + 1;
-
-      if (nextIndex >= songList.length) return;
-
-    }
-
-    playSong(
-      songList[nextIndex].file,
-      songList[nextIndex].title
-    );
-
-  });
-
 };
-
-function togglePlayPause() {
-  const player = document.getElementById("player");
-
-  if (!player.src) return;
-
-  if (player.paused) {
-    player.play();
-  } else {
-    player.pause();
-  }
-}
-
-function previousSong() {
-
-  if (songList.length === 0) return;
-
-  currentIndex--;
-
-  if (currentIndex < 0) {
-    currentIndex = songList.length - 1;
-  }
-
-  const song = songList[currentIndex];
-
-  playSong(song.file, song.title, null);
-}
-
-function nextSongManual() {
-
-  if (songList.length === 0) return;
-
-  currentIndex++;
-
-  if (currentIndex >= songList.length) {
-    currentIndex = 0;
-  }
-
-  const song = songList[currentIndex];
-
-  playSong(song.file, song.title, null);
-}
 
 function updateMonthsary() {
 
@@ -444,4 +314,53 @@ function updateMonthsary() {
 
   document.getElementById("monthsaryText").innerText =
     `This is our ${months}${suffix} month together!`;
+}
+
+async function saveSong() {
+  const title = document.getElementById("songTitleInput").value.trim();
+  const youtubeUrl = document.getElementById("youtubeUrlInput").value.trim();
+  const lyrics = document.getElementById("lyricsInput").value.trim();
+
+  if (!title || !youtubeUrl || !lyrics) {
+    alert("Please fill in all fields.");
+    return;
+  }
+
+  const youtubeId = extractYouTubeId(youtubeUrl);
+
+  const { data, error } = await db
+    .from("songs")
+    .insert([
+        {
+            title,
+            youtube_url: youtubeUrl,
+            youtube_id: youtubeId,
+            lyrics
+        }
+    ])
+    .select();
+
+console.log(data);
+console.log(error);
+
+if(error){
+
+    alert(error.message);
+
+    return;
+}
+
+alert("Song saved successfully!");
+
+document.getElementById("songTitleInput").value = "";
+document.getElementById("youtubeUrlInput").value = "";
+document.getElementById("lyricsInput").value = "";
+
+closeUploadModal();
+loadSongs();}
+
+function extractYouTubeId(url) {
+  const regex = /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([^&?/]+)/;
+  const match = url.match(regex);
+  return match ? match[1] : "";
 }
