@@ -15,30 +15,22 @@
   <div class="heart">♡</div>
 </div>
 
-  <!-- 🧭 ROADMAP -->
-<div id="roadmap">
-
-  <div class="road-item active" onclick="goTo(1)">
-    <div class="dot"></div>
-    <span>Start</span>
+<aside id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">💜</div>
+    <div>
+      <h2>Baobao Universe</h2>
+      <p>Couple Diary</p>
+    </div>
   </div>
 
-  <div class="road-item" onclick="goTo(2)">
-    <div class="dot"></div>
-    <span>Message</span>
-  </div>
-
-  <div class="road-item" onclick="goTo(3)">
-    <div class="dot"></div>
-    <span>Memories</span>
-  </div>
-
-  <div class="road-item" onclick="goTo(4)">
-    <div class="dot"></div>
-    <span>Songs</span>
-  </div>
-
-</div>
+  <nav class="sidebar-nav">
+    <button class="nav-item active" onclick="goTo(1)">🎵 Songs</button>
+    <button class="nav-item" onclick="goTo(2)">📖 Diary</button>
+    <button class="nav-item" onclick="goTo(3)">📷 Memories</button>
+    <button class="nav-item" onclick="goTo(4)">🎥 Videos</button>
+  </nav>
+</aside>
 
 
 
@@ -83,106 +75,65 @@
 
 </div>
 
-<!-- PAGE 2 -->
+<!-- PAGE 2: DIARY -->
 <div class="section page-center" id="page2">
-  <div class="letter-wrapper">
 
-    <div class="letter-card">
-      <p class="letter-date">Since 6 February 2026</p>
-
-      <h2>To my little yuan yuan 💌</h2>
-
-      <div class="love-counter">
-        <p>We have been together for</p>
-        <div id="loveDays">0</div>
-        <span>days and counting ❤️</span>
-      </div>
-
-      <div class="letter-content">
-        <p>Hey Baobao~</p>
-
-        <p>
-          Thank you so much for appearing in my life. From the first time we met,
-          I felt that you had a vibe that I really liked. You were so outgoing and
-          nice to talk with, and my first impression of you was that you were so
-          lively and easy to talk to.
-        </p>
-
-        <p>
-          Every time we talk, it makes my heart pound so fast, especially when you
-          touch my head. My heart would be beating like crazy!!!
-        </p>
-
-        <p>
-          Thank you so much for being my boyfriend, Ting Yuan. With the time that
-          I have spent with you, I believe that I have made the right choice.
-        </p>
-
-        <p>
-          I really enjoy our time together. All the small talks, all the things
-          we have done together, and all the feelings we have shared. Although we
-          do have different opinions frequently and some small little fights, but
-          instead of having cold wars, we talk it out. And that’s when we made up
-          PUTOF - CC.
-        </p>
-
-        <p>
-          I really appreciate your effort in this relationship. All the small
-          little acts that you have done for me, all the songs and videos you have
-          made for me. They always make me feel so loved, so cared for, and so
-          special.
-        </p>
-
-        <p>
-          Thank you for helping me in my studies, for accompanying me in my late
-          night talks, for being there for me when I am down, and for being you.
-        </p>
-
-        <p>
-          Being with you, I really learnt a lot. I learnt what a monitor is, how
-          to prevent AI detection, how to use Base44 to make webapps, and lots of
-          life skills.
-        </p>
-
-        <p>
-          With you, I feel that all my small little emotions are being taken cared of.
-          Every small little action I do, you would definitely notice it and
-          respond to it. Whenever I am not happy or feeling down, you would
-          definitely notice it within 10 minutes.
-        </p>
-
-        <p>
-          Thank you so much for helping me so much. I’m really grateful to have
-          you in my life. We must be together, be a TEAM forever, and get married
-          in the future.
-        </p>
-
-        <p>
-          We will get BTO together, have children together, and have pets together.
-        </p>
-
-        <h3>I LOVE YOU MOK TING YUAN ❤️</h3>
-      </div>
-
-      <button class="secondary" onclick="next()">Next</button>
+  <div class="page-header">
+    <div>
+      <h1>Daily Diary</h1>
+      <p>Record our feelings, notes, and special days.</p>
     </div>
 
+    <button class="upload-btn" onclick="openDiaryModal()">
+      ＋ Add Entry
+    </button>
   </div>
+
+  <div id="diaryEntries" class="entry-grid">
+    <p class="loading-text">Loading diary entries...</p>
+  </div>
+
 </div>
 
-<!-- PAGE 3 -->
-<div class="section" id="page3">
+<!-- PAGE 3: MEMORIES -->
+<div class="section page-center" id="page3">
 
-  <h2>Our Memory Wall 🧸</h2>
+  <div class="page-header">
+    <div>
+      <h1>Memory Wall</h1>
+      <p>Our favourite moments together.</p>
+    </div>
+
+    <button class="upload-btn" onclick="openMemoryModal()">
+      ＋ Add Memory
+    </button>
+  </div>
 
   <div class="scrapbook-board">
-  <div class="scrapbook" id="scrapbook"></div>
-</div>
-  <button class="secondary" onclick="prev()">Back</button>
-  <button class="primary" onclick="next()">Next</button>
+    <div class="scrapbook" id="scrapbook"></div>
+  </div>
+
 </div>
 
+<!-- PAGE 4: VIDEOS -->
+<div class="section page-center" id="page4">
 
+  <div class="page-header">
+    <div>
+      <h1>Monthly Videos</h1>
+      <p>Beautiful memories from every month.</p>
+    </div>
+
+    <button class="upload-btn" onclick="openVideoModal()">
+      ＋ Add Video
+    </button>
+  </div>
+
+  <div id="videoGrid" class="video-grid">
+    <p class="loading-text">Loading videos...</p>
+  </div>
+
+</div>
 
 <!-- LIGHTBOX -->
 <div id="lightbox" onclick="closeImg()">
@@ -201,6 +152,261 @@
     <textarea id="lyricsInput" placeholder="Paste lyrics here"></textarea>
 
     <button class="upload-btn full" onclick="saveSong()">Save Song</button>
+  </div>
+</div>
+
+<div id="diaryModal" class="modal-overlay">
+  <div class="upload-modal">
+    <button class="modal-close" onclick="closeDiaryModal()">×</button>
+
+    <h2 id="diaryModalTitle">Add Diary Entry</h2>
+
+    <input id="diaryDateInput" type="date">
+
+    <h3>Today's Mood</h3>
+
+<div class="mood-grid">
+
+    <div class="mood" data-mood="😊 Happy" onclick="selectMood('😊 Happy', this)">
+        😊
+        <span>Happy</span>
+    </div>
+
+    <div class="mood" data-mood="🥰 Loved" onclick="selectMood('🥰 Loved', this)">
+        🥰
+        <span>Loved</span>
+    </div>
+
+    <div class="mood" data-mood="🤩 Excited" onclick="selectMood('🤩 Excited', this)">
+        🤩
+        <span>Excited</span>
+    </div>
+
+    <div class="mood" data-mood="😌 Peaceful" onclick="selectMood('😌 Peaceful', this)">
+        😌
+        <span>Peaceful</span>
+    </div>
+
+    <div class="mood" data-mood="🥺 Miss You" onclick="selectMood('🥺 Miss You', this)">
+        🥺
+        <span>Miss You</span>
+    </div>
+
+    <div class="mood" data-mood="❤️ In Love" onclick="selectMood('❤️ In Love', this)">
+        ❤️
+        <span>In Love</span>
+    </div>
+
+    <div class="mood" data-mood="😴 Sleepy" onclick="selectMood('😴 Sleepy', this)">
+        😴
+        <span>Sleepy</span>
+    </div>
+
+    <div class="mood" data-mood="😭 Sad" onclick="selectMood('😭 Sad', this)">
+        😭
+        <span>Sad</span>
+    </div>
+
+    <div class="mood" data-mood="😡 Angry" onclick="selectMood('😡 Angry', this)">
+        😡
+        <span>Angry</span>
+    </div>
+
+</div>
+
+    <textarea id="diaryNoteInput" placeholder="Small note for today"></textarea>
+    <textarea id="diaryAdditionalInput" placeholder="Additional information"></textarea>
+
+    <label class="checkbox-row">
+      <input id="specialDayInput" type="checkbox" onchange="toggleSpecialDayType()">
+      Special day
+    </label>
+
+    <select id="specialDayTypeInput" style="display:none;">
+      <option value="Monthsary">Monthsary</option>
+      <option value="Anniversary">Anniversary</option>
+      <option value="Birthday">Birthday</option>
+      <option value="Other">Other</option>
+    </select>
+
+    <button id="diarySaveButton" class="upload-btn full" onclick="saveDiaryEntry()">Save Entry</button>
+  </div>
+</div>
+
+<div id="memoryModal" class="modal-overlay">
+  <div class="upload-modal memory-upload-modal">
+    <button class="modal-close" onclick="closeMemoryModal()">×</button>
+
+    <h2>Add Memory</h2>
+
+    <p class="field-label">Choose image source</p>
+
+    <div class="image-source-tabs">
+      <button
+        id="memoryFileTab"
+        type="button"
+        class="source-tab active"
+        onclick="setMemoryImageSource('file')"
+      >
+        📁 Upload File
+      </button>
+
+      <button
+        id="memoryUrlTab"
+        type="button"
+        class="source-tab"
+        onclick="setMemoryImageSource('url')"
+      >
+        🔗 Image URL
+      </button>
+    </div>
+
+    <!-- Computer file option -->
+    <div id="memoryFileSection" class="memory-source-section">
+      <label class="file-upload-box" for="memoryFileInput">
+        <span class="file-upload-icon">📷</span>
+        <strong>Choose an image</strong>
+        <span>JPG, PNG, WEBP or GIF</span>
+      </label>
+
+      <input
+        id="memoryFileInput"
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        onchange="previewMemoryFile(event)"
+        hidden
+      >
+
+      <p id="memoryFileName" class="selected-file-name">
+        No file selected
+      </p>
+    </div>
+
+    <!-- URL option -->
+    <div
+      id="memoryUrlSection"
+      class="memory-source-section"
+      style="display:none;"
+    >
+      <input
+        id="memoryImageInput"
+        type="url"
+        placeholder="Paste image URL"
+        oninput="previewMemoryUrl()"
+      >
+    </div>
+
+    <!-- Preview -->
+    <div id="memoryPreviewBox" class="memory-preview-box">
+      <p id="memoryPreviewPlaceholder">Image preview</p>
+
+      <img
+        id="memoryPreviewImage"
+        src=""
+        alt="Memory preview"
+        style="display:none;"
+      >
+    </div>
+
+    <input
+      id="memoryCaptionInput"
+      type="text"
+      placeholder="Caption"
+    >
+
+    <input
+      id="memoryDateInput"
+      type="date"
+    >
+
+    <input
+      id="memoryLocationInput"
+      type="text"
+      placeholder="Location"
+    >
+
+    <button
+      id="memorySaveButton"
+      class="upload-btn full"
+      onclick="saveMemory()"
+    >
+      Save Memory
+    </button>
+  </div>
+</div>
+
+<div id="videoModal" class="modal-overlay">
+  <div class="upload-modal">
+    <button class="modal-close" onclick="closeVideoModal()">×</button>
+
+    <h2 id="videoModalTitle">Add Monthly Video</h2>
+
+    <input
+      id="videoTitleInput"
+      type="text"
+      placeholder="Video title"
+    >
+
+    <textarea
+      id="videoDescriptionInput"
+      placeholder="Description"
+    ></textarea>
+
+    <input
+      id="videoMonthInput"
+      type="number"
+      min="1"
+      max="12"
+      placeholder="Month, e.g. 7"
+    >
+
+    <input
+      id="videoYearInput"
+      type="number"
+      placeholder="Year, e.g. 2026"
+    >
+
+    <input
+      id="videoDriveInput"
+      type="text"
+      placeholder="Google Drive video link"
+      oninput="previewVideoThumbnail()"
+    >
+
+    <input
+      id="videoThumbnailInput"
+      type="text"
+      placeholder="Custom thumbnail URL, optional"
+      oninput="previewVideoThumbnail()"
+    >
+
+    <div class="video-form-preview">
+      <p id="videoThumbnailPlaceholder">Thumbnail preview</p>
+
+      <img
+        id="videoThumbnailPreview"
+        src=""
+        alt="Video thumbnail preview"
+        style="display:none;"
+      >
+    </div>
+
+    <button
+      id="videoSaveButton"
+      class="upload-btn full"
+      onclick="saveVideo()"
+    >
+      Save Video
+    </button>
+  </div>
+</div>
+
+<div id="videoPreviewModal" class="modal-overlay">
+  <div class="video-preview-modal">
+    <button class="modal-close" onclick="closeVideoPreview()">×</button>
+    <h2 id="previewVideoTitle"></h2>
+    <iframe id="previewVideoFrame" allowfullscreen></iframe>
+    <p id="previewVideoDescription"></p>
   </div>
 </div>
 

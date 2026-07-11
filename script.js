@@ -7,6 +7,19 @@ const totalPages = 6;
 let playMode = "once";
 let currentIndex = -1;
 let currentLyrics = "";
+let editingDiaryId = null;
+let selectedMood = "";
+let diaryData = [];
+let memoryImageSource = "file";
+let selectedMemoryFile = null;
+let editingVideoId = null;
+let videoData = [];
+
+
+
+
+
+
 
 /* ---------------------------
    PAGE NAVIGATION
@@ -65,8 +78,9 @@ function goTo(page) {
 ---------------------------- */
 
 function updateRoadmap() {
-  document.querySelectorAll(".road-item").forEach((item, index) => {
+  document.querySelectorAll(".nav-item").forEach((item, index) => {
     item.classList.remove("active");
+
     if (index + 1 === currentPage) {
       item.classList.add("active");
     }
@@ -89,61 +103,93 @@ function setMode(mode) {
    SCRAPBOOK DATA
 ---------------------------- */
 
-const images = [
-  {file: "images/baobao kiss baobao sleep.jpg", caption: "Baobao kissing sleepy Baobao"},
-  {file: "images/buy baby cactus.jpg", caption: "Buying a baby cactus together"},
-  {file: "images/baobao tie ribbon.jpg", caption: "Baobao tying a ribbon"},
-  {file: "images/first meeting after CNY.jpg", caption: "First meeting after CNY"},
-  {file: "images/hall_huggies.jpg", caption: "Hugging in the hall"},
-  {file: "images/helpful baobao.jpg", caption: "Helpful Baobao"},
-  {file: "images/hold hand first date.jpg", caption: "Holding hands on our first date"},
-  {file: "images/hug dog dog.jpg", caption: "Hugging dog dog"},
-  {file: "images/tian deng.jpg", caption: "Tian Deng moment"},
-  {file: "images/a kiss b4 better lunch.jpg", caption: "A kiss before a better lunch"},
-  {file: "images/ai shen helmet.jpg", caption: "Ai Shen helmet"},
-  {file: "images/bakwa.jpg", caption: "First time “bakwa bao”"},
-  {file: "images/baobao dabao nasilemak.jpg", caption: "Dabao nasi lemak"},
-  {file: "images/baobao fav place in ntu.jpg", caption: "Favourite place in NTU"},
-  {file: "images/baobao sp jacket.jpg", caption: "SP jacket moment"},
-  {file: "images/baobao universe spaceship.jpg", caption: "Baobao Universe spaceship"},
-  {file: "images/bbt while waiting for pasta express.jpg", caption: "BBT waiting for pasta express"},
-  {file: "images/better lunch with ginger tea.jpg", caption: "Better lunch with ginger tea"},
-  {file: "images/dinner at tama.jpg", caption: "Dinner at Tama"},
-  {file: "images/dry hair shocked.jpg", caption: "Dry hair shocked"},
-  {file: "images/first date scenary.jpg", caption: "First date scenery"},
-  {file: "images/first day motor and condo.jpg", caption: "First day motor & condo"},
-  {file: "images/first firework.jpg", caption: "First firework"},
-  {file: "images/going to asrjc for lit night.jpg", caption: "ASRJC lit night"},
-  {file: "images/hall 16 dinner.jpg", caption: "Hall 16 dinner"},
-  {file: "images/hall16 better lunch.jpg", caption: "Hall 16 lunch"},
-  {file: "images/heartshape cheek.jpg", caption: "Heart-shaped cheek"},
-  {file: "images/heartshape cheeks.jpg", caption: "Heart-shaped cheeks"},
-  {file: "images/ice kacang and wanton mee.jpg", caption: "Ice kacang & wanton mee"},
-  {file: "images/kiss kiss in hall.jpg", caption: "Kiss in hall"},
-  {file: "images/LinkedIn.jpg", caption: "LinkedIn moment"},
-  {file: "images/nice weather in ns.jpg", caption: "Nice weather in NS"},
-  {file: "images/nie breakfast.jpg", caption: "NIE breakfast"},
-  {file: "images/pasta express day.jpg", caption: "Pasta express day"},
-  {file: "images/valentines.jpg", caption: "Valentine’s Day"},
-  {file: "images/ya fan.jpg", caption: "Ya fan moment"}
-];
+// const images = [
+//   {file: "images/baobao kiss baobao sleep.jpg", caption: "Baobao kissing sleepy Baobao"},
+//   {file: "images/buy baby cactus.jpg", caption: "Buying a baby cactus together"},
+//   {file: "images/baobao tie ribbon.jpg", caption: "Baobao tying a ribbon"},
+//   {file: "images/first meeting after CNY.jpg", caption: "First meeting after CNY"},
+//   {file: "images/hall_huggies.jpg", caption: "Hugging in the hall"},
+//   {file: "images/helpful baobao.jpg", caption: "Helpful Baobao"},
+//   {file: "images/hold hand first date.jpg", caption: "Holding hands on our first date"},
+//   {file: "images/hug dog dog.jpg", caption: "Hugging dog dog"},
+//   {file: "images/tian deng.jpg", caption: "Tian Deng moment"},
+//   {file: "images/a kiss b4 better lunch.jpg", caption: "A kiss before a better lunch"},
+//   {file: "images/ai shen helmet.jpg", caption: "Ai Shen helmet"},
+//   {file: "images/bakwa.jpg", caption: "First time “bakwa bao”"},
+//   {file: "images/baobao dabao nasilemak.jpg", caption: "Dabao nasi lemak"},
+//   {file: "images/baobao fav place in ntu.jpg", caption: "Favourite place in NTU"},
+//   {file: "images/baobao sp jacket.jpg", caption: "SP jacket moment"},
+//   {file: "images/baobao universe spaceship.jpg", caption: "Baobao Universe spaceship"},
+//   {file: "images/bbt while waiting for pasta express.jpg", caption: "BBT waiting for pasta express"},
+//   {file: "images/better lunch with ginger tea.jpg", caption: "Better lunch with ginger tea"},
+//   {file: "images/dinner at tama.jpg", caption: "Dinner at Tama"},
+//   {file: "images/dry hair shocked.jpg", caption: "Dry hair shocked"},
+//   {file: "images/first date scenary.jpg", caption: "First date scenery"},
+//   {file: "images/first day motor and condo.jpg", caption: "First day motor & condo"},
+//   {file: "images/first firework.jpg", caption: "First firework"},
+//   {file: "images/going to asrjc for lit night.jpg", caption: "ASRJC lit night"},
+//   {file: "images/hall 16 dinner.jpg", caption: "Hall 16 dinner"},
+//   {file: "images/hall16 better lunch.jpg", caption: "Hall 16 lunch"},
+//   {file: "images/heartshape cheek.jpg", caption: "Heart-shaped cheek"},
+//   {file: "images/heartshape cheeks.jpg", caption: "Heart-shaped cheeks"},
+//   {file: "images/ice kacang and wanton mee.jpg", caption: "Ice kacang & wanton mee"},
+//   {file: "images/kiss kiss in hall.jpg", caption: "Kiss in hall"},
+//   {file: "images/LinkedIn.jpg", caption: "LinkedIn moment"},
+//   {file: "images/nice weather in ns.jpg", caption: "Nice weather in NS"},
+//   {file: "images/nie breakfast.jpg", caption: "NIE breakfast"},
+//   {file: "images/pasta express day.jpg", caption: "Pasta express day"},
+//   {file: "images/valentines.jpg", caption: "Valentine’s Day"},
+//   {file: "images/ya fan.jpg", caption: "Ya fan moment"}
+// ];
 
-/* ---------------------------
-   LOAD SCRAPBOOK
----------------------------- */
+// /* ---------------------------
+//    LOAD SCRAPBOOK
+// ---------------------------- */
 
-function loadScrapbook() {
+// function loadScrapbook() {
+//   const container = document.getElementById("scrapbook");
+//   container.innerHTML = ""; // clear first
+
+//   images.forEach(img => {
+//     const div = document.createElement("div");
+//     div.className = "note";
+
+//     div.innerHTML = `
+//   <img src="${img.file}" onclick="openImg(this)">
+//   <div class="caption">${img.caption}</div>
+// `;
+
+//     container.appendChild(div);
+//   });
+// }
+
+async function loadMemories() {
   const container = document.getElementById("scrapbook");
-  container.innerHTML = ""; // clear first
+  container.innerHTML = "";
 
-  images.forEach(img => {
+  const { data, error } = await db
+    .from("memories")
+    .select("*")
+    .order("memory_date", { ascending: false });
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  if (!data.length) {
+    container.innerHTML = `<p class="loading-text">No memories yet.</p>`;
+    return;
+  }
+
+  data.forEach(memory => {
     const div = document.createElement("div");
     div.className = "note";
 
     div.innerHTML = `
-  <img src="${img.file}" onclick="openImg(this)">
-  <div class="caption">${img.caption}</div>
-`;
+      <img src="${memory.image_url}" onclick="openImg(this)">
+      <div class="caption">${memory.caption || ""}</div>
+    `;
 
     container.appendChild(div);
   });
@@ -274,7 +320,10 @@ async function loadSongs() {
 window.onload = async () => {
   await loadSongs();
 
-  loadScrapbook();
+  await loadDiaryEntries();
+  await loadMemories();
+  await loadVideos();
+
   updateRoadmap();
   updateLoveCounter();
   updateMonthsary();
@@ -364,3 +413,984 @@ function extractYouTubeId(url) {
   const match = url.match(regex);
   return match ? match[1] : "";
 }
+
+function openDiaryModal() {
+
+    editingDiaryId = null;
+
+    selectedMood = "";
+
+    document.getElementById("diaryDateInput").value = "";
+    document.getElementById("diaryNoteInput").value = "";
+    document.getElementById("diaryAdditionalInput").value = "";
+
+    document.getElementById("specialDayInput").checked = false;
+    document.getElementById("specialDayTypeInput").style.display = "none";
+
+    document.querySelectorAll(".mood").forEach(m=>{
+        m.classList.remove("active");
+    });
+
+    document.getElementById("diaryModal").classList.add("active");
+}
+
+function closeDiaryModal() {
+  document.getElementById("diaryModal").classList.remove("active");
+  resetDiaryForm();
+}
+
+function openMemoryModal() {
+  resetMemoryForm();
+  document.getElementById("memoryModal").classList.add("active");
+}
+
+function closeMemoryModal() {
+  document.getElementById("memoryModal").classList.remove("active");
+  resetMemoryForm();
+}
+
+function resetMemoryForm() {
+  memoryImageSource = "file";
+  selectedMemoryFile = null;
+
+  document.getElementById("memoryFileInput").value = "";
+  document.getElementById("memoryImageInput").value = "";
+  document.getElementById("memoryCaptionInput").value = "";
+  document.getElementById("memoryDateInput").value = "";
+  document.getElementById("memoryLocationInput").value = "";
+
+  document.getElementById("memoryFileName").textContent =
+    "No file selected";
+
+  document.getElementById("memoryPreviewImage").src = "";
+  document.getElementById("memoryPreviewImage").style.display = "none";
+  document.getElementById("memoryPreviewPlaceholder").style.display =
+    "block";
+
+  setMemoryImageSource("file");
+}
+
+function setMemoryImageSource(source) {
+  memoryImageSource = source;
+
+  const fileSection = document.getElementById("memoryFileSection");
+  const urlSection = document.getElementById("memoryUrlSection");
+  const fileTab = document.getElementById("memoryFileTab");
+  const urlTab = document.getElementById("memoryUrlTab");
+
+  const usingFile = source === "file";
+
+  fileSection.style.display = usingFile ? "block" : "none";
+  urlSection.style.display = usingFile ? "none" : "block";
+
+  fileTab.classList.toggle("active", usingFile);
+  urlTab.classList.toggle("active", !usingFile);
+
+  clearMemoryPreview();
+
+  if (usingFile) {
+    document.getElementById("memoryImageInput").value = "";
+  } else {
+    selectedMemoryFile = null;
+    document.getElementById("memoryFileInput").value = "";
+    document.getElementById("memoryFileName").textContent =
+      "No file selected";
+  }
+}
+
+function clearMemoryPreview() {
+  const previewImage = document.getElementById("memoryPreviewImage");
+  const placeholder = document.getElementById(
+    "memoryPreviewPlaceholder"
+  );
+
+  previewImage.src = "";
+  previewImage.style.display = "none";
+  placeholder.style.display = "block";
+}
+
+function showMemoryPreview(source) {
+  const previewImage = document.getElementById("memoryPreviewImage");
+  const placeholder = document.getElementById(
+    "memoryPreviewPlaceholder"
+  );
+
+  previewImage.src = source;
+  previewImage.style.display = "block";
+  placeholder.style.display = "none";
+}
+
+function previewMemoryFile(event) {
+  const file = event.target.files[0];
+
+  if (!file) {
+    selectedMemoryFile = null;
+    document.getElementById("memoryFileName").textContent =
+      "No file selected";
+    clearMemoryPreview();
+    return;
+  }
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    alert("Please select a JPG, PNG, WEBP, or GIF image.");
+    event.target.value = "";
+    selectedMemoryFile = null;
+    clearMemoryPreview();
+    return;
+  }
+
+  const maximumSize = 10 * 1024 * 1024;
+
+  if (file.size > maximumSize) {
+    alert("The image must be smaller than 10 MB.");
+    event.target.value = "";
+    selectedMemoryFile = null;
+    clearMemoryPreview();
+    return;
+  }
+
+  selectedMemoryFile = file;
+
+  document.getElementById("memoryFileName").textContent = file.name;
+
+  const temporaryUrl = URL.createObjectURL(file);
+  showMemoryPreview(temporaryUrl);
+}
+
+function previewMemoryUrl() {
+  const imageUrl = document
+    .getElementById("memoryImageInput")
+    .value
+    .trim();
+
+  if (!imageUrl) {
+    clearMemoryPreview();
+    return;
+  }
+
+  showMemoryPreview(imageUrl);
+}
+
+function openVideoModal() {
+  resetVideoForm();
+  document.getElementById("videoModal").classList.add("active");
+}
+
+function closeVideoModal() {
+  document.getElementById("videoModal").classList.remove("active");
+  resetVideoForm();
+}
+
+function resetVideoForm() {
+  editingVideoId = null;
+
+  document.getElementById("videoTitleInput").value = "";
+  document.getElementById("videoDescriptionInput").value = "";
+  document.getElementById("videoMonthInput").value = "";
+  document.getElementById("videoYearInput").value = "";
+  document.getElementById("videoDriveInput").value = "";
+  document.getElementById("videoThumbnailInput").value = "";
+
+  document.getElementById("videoModalTitle").textContent =
+    "Add Monthly Video";
+
+  document.getElementById("videoSaveButton").textContent =
+    "Save Video";
+
+  clearVideoThumbnailPreview();
+}
+
+function toggleSpecialDayType() {
+  const checked = document.getElementById("specialDayInput").checked;
+  const typeInput = document.getElementById("specialDayTypeInput");
+
+  typeInput.style.display = checked ? "block" : "none";
+
+  if (!checked) {
+    typeInput.value = "Monthsary";
+  }
+}
+
+async function loadDiaryEntries() {
+  const container = document.getElementById("diaryEntries");
+  container.innerHTML = "";
+
+  const { data, error } = await db
+    .from("diary_entries")
+    .select("*")
+    .order("entry_date", { ascending: false });
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  if (!data.length) {
+    container.innerHTML = `<p class="loading-text">No diary entries yet.</p>`;
+    return;
+  }
+  diaryData = data;
+  data.forEach(entry => {
+    const card = document.createElement("div");
+    card.className = "entry-card";
+
+    card.innerHTML = `
+
+      <div class="entry-date">
+
+      ${formatDate(entry.entry_date)}
+
+      ${entry.is_special_day ? "❤️" : ""}
+
+      </div>
+
+      <h3>${entry.feeling}</h3>
+
+      <p>${entry.note || ""}</p>
+
+      ${
+      entry.additional_information ?
+
+      `<div class="entry-extra">
+
+      ${entry.additional_information}
+
+      </div>`
+
+      : ""
+
+      }
+
+      <div class="entry-actions">
+
+      <button onclick="editDiary('${entry.id}')">
+
+      ✏ Edit
+
+      </button>
+
+      <button class="danger"
+
+      onclick="deleteDiary('${entry.id}')">
+
+      🗑 Delete
+
+      </button>
+
+      </div>
+
+      `;
+
+    container.appendChild(card);
+  });
+}
+
+async function saveDiaryEntry() {
+
+    const entryDate = document.getElementById("diaryDateInput").value;
+    const note = document.getElementById("diaryNoteInput").value.trim();
+    const additional = document.getElementById("diaryAdditionalInput").value.trim();
+
+    const specialCheckbox = document.getElementById("specialDayInput");
+    const specialTypeInput = document.getElementById("specialDayTypeInput");
+
+    const payload = {
+        entry_date: entryDate,
+        feeling: selectedMood,
+        note,
+        additional_information: additional,
+        is_special_day: specialCheckbox.checked,
+        special_day_type: specialCheckbox.checked
+            ? specialTypeInput.value
+            : null
+    };
+
+    let result;
+
+    if (editingDiaryId) {
+
+        // UPDATE EXISTING ENTRY
+        result = await db
+            .from("diary_entries")
+            .update(payload)
+            .eq("id", editingDiaryId)
+            .select();
+
+    } else {
+
+        // CREATE NEW ENTRY
+        result = await db
+            .from("diary_entries")
+            .insert([payload])
+            .select();
+
+    }
+
+    if (result.error) {
+        alert(result.error.message);
+        return;
+    }
+
+    editingDiaryId = null;
+    closeDiaryModal();
+
+    loadDiaryEntries();
+
+}
+
+function resetDiaryForm() {
+  editingDiaryId = null;
+  selectedMood = "";
+
+  document.getElementById("diaryDateInput").value = "";
+  document.getElementById("diaryNoteInput").value = "";
+  document.getElementById("diaryAdditionalInput").value = "";
+
+  const specialCheckbox = document.getElementById("specialDayInput");
+  const specialTypeInput = document.getElementById("specialDayTypeInput");
+
+  specialCheckbox.checked = false;
+  specialTypeInput.value = "Monthsary";
+  specialTypeInput.style.display = "none";
+
+  document.querySelectorAll(".mood").forEach(mood => {
+    mood.classList.remove("active");
+  });
+
+  const modalTitle = document.getElementById("diaryModalTitle");
+  const saveButton = document.getElementById("diarySaveButton");
+
+  if (modalTitle) {
+    modalTitle.textContent = "Add Diary Entry";
+  }
+
+  if (saveButton) {
+    saveButton.textContent = "Save Entry";
+  }
+}
+
+function selectMood(mood, element){
+
+    selectedMood = mood;
+
+    document.querySelectorAll(".mood").forEach(m=>{
+
+        m.classList.remove("active");
+
+    });
+
+    if(element){
+
+        element.classList.add("active");
+
+    }
+
+}
+
+function editDiary(id) {
+  const entry = diaryData.find(item => item.id === id);
+
+  if (!entry) {
+    alert("Diary entry not found.");
+    return;
+  }
+
+  editingDiaryId = entry.id;
+  selectedMood = entry.feeling || "";
+
+  document.getElementById("diaryDateInput").value = entry.entry_date;
+  document.getElementById("diaryNoteInput").value = entry.note || "";
+  document.getElementById("diaryAdditionalInput").value =
+    entry.additional_information || "";
+
+  const specialCheckbox = document.getElementById("specialDayInput");
+  const specialTypeInput = document.getElementById("specialDayTypeInput");
+
+  specialCheckbox.checked = entry.is_special_day === true;
+  specialTypeInput.value = entry.special_day_type || "Monthsary";
+  specialTypeInput.style.display = specialCheckbox.checked
+    ? "block"
+    : "none";
+
+  document.querySelectorAll(".mood").forEach(mood => {
+    mood.classList.toggle(
+      "active",
+      mood.dataset.mood === selectedMood
+    );
+  });
+
+  const modalTitle = document.getElementById("diaryModalTitle");
+  const saveButton = document.getElementById("diarySaveButton");
+
+  if (modalTitle) {
+    modalTitle.textContent = "Edit Diary Entry";
+  }
+
+  if (saveButton) {
+    saveButton.textContent = "Save Changes";
+  }
+
+  document.getElementById("diaryModal").classList.add("active");
+}
+
+async function deleteDiary(id) {
+  const confirmed = confirm("Delete this diary entry permanently?");
+
+  if (!confirmed) {
+    return;
+  }
+
+  const { data, error } = await db
+    .from("diary_entries")
+    .delete()
+    .eq("id", id)
+    .select();
+
+  if (error) {
+    console.error("Delete diary error:", error);
+    alert(error.message);
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    alert("Nothing was deleted. Check your Supabase DELETE policy.");
+    return;
+  }
+
+  await loadDiaryEntries();
+}
+
+async function uploadMemoryImage(file) {
+  const extension =
+    file.name.split(".").pop()?.toLowerCase() || "jpg";
+
+  const uniqueFileName =
+    `${Date.now()}-${crypto.randomUUID()}.${extension}`;
+
+  const filePath = `uploads/${uniqueFileName}`;
+
+  const { error: uploadError } = await db.storage
+    .from("memory-images")
+    .upload(filePath, file, {
+      contentType: file.type,
+      cacheControl: "3600",
+      upsert: false
+    });
+
+  if (uploadError) {
+    throw uploadError;
+  }
+
+  const { data } = db.storage
+    .from("memory-images")
+    .getPublicUrl(filePath);
+
+  if (!data?.publicUrl) {
+    throw new Error("Unable to generate the image URL.");
+  }
+
+  return data.publicUrl;
+}
+
+async function saveMemory() {
+  const caption = document
+    .getElementById("memoryCaptionInput")
+    .value
+    .trim();
+
+  const memoryDate =
+    document.getElementById("memoryDateInput").value;
+
+  const location = document
+    .getElementById("memoryLocationInput")
+    .value
+    .trim();
+
+  const saveButton =
+    document.getElementById("memorySaveButton");
+
+  let imageUrl = "";
+
+  try {
+    saveButton.disabled = true;
+    saveButton.textContent = "Saving...";
+
+    if (memoryImageSource === "file") {
+      if (!selectedMemoryFile) {
+        alert("Please select an image from your computer.");
+        return;
+      }
+
+      saveButton.textContent = "Uploading image...";
+
+      imageUrl = await uploadMemoryImage(selectedMemoryFile);
+    } else {
+      imageUrl = document
+        .getElementById("memoryImageInput")
+        .value
+        .trim();
+
+      if (!imageUrl) {
+        alert("Please enter an image URL.");
+        return;
+      }
+
+      try {
+        new URL(imageUrl);
+      } catch {
+        alert("Please enter a valid image URL.");
+        return;
+      }
+    }
+
+    saveButton.textContent = "Saving memory...";
+
+    const { error } = await db
+      .from("memories")
+      .insert([
+        {
+          image_url: imageUrl,
+          caption,
+          memory_date: memoryDate || null,
+          location
+        }
+      ]);
+
+    if (error) {
+      throw error;
+    }
+
+    closeMemoryModal();
+    await loadMemories();
+  } catch (error) {
+    console.error("Save memory error:", error);
+    alert(error.message || "Unable to save the memory.");
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = "Save Memory";
+  }
+}
+
+function getGoogleDriveFileId(url) {
+  if (!url) {
+    return "";
+  }
+
+  const patterns = [
+    /\/file\/d\/([^/]+)/,
+    /\/d\/([^/]+)/,
+    /[?&]id=([^&]+)/,
+    /\/uc\?.*id=([^&]+)/
+  ];
+
+  for (const pattern of patterns) {
+    const match = url.match(pattern);
+
+    if (match?.[1]) {
+      return match[1];
+    }
+  }
+
+  return "";
+}
+
+function getGoogleDriveThumbnailUrl(driveUrl) {
+  const fileId = getGoogleDriveFileId(driveUrl);
+
+  if (!fileId) {
+    return "";
+  }
+
+  return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w1200`;
+}
+
+function getVideoThumbnail(video) {
+  if (video.thumbnail_url?.trim()) {
+    return video.thumbnail_url.trim();
+  }
+
+  return getGoogleDriveThumbnailUrl(video.drive_url);
+}
+
+function clearVideoThumbnailPreview() {
+  const preview = document.getElementById("videoThumbnailPreview");
+  const placeholder = document.getElementById(
+    "videoThumbnailPlaceholder"
+  );
+
+  if (!preview || !placeholder) {
+    return;
+  }
+
+  preview.src = "";
+  preview.style.display = "none";
+  placeholder.style.display = "block";
+}
+
+function previewVideoThumbnail() {
+  const driveUrl = document
+    .getElementById("videoDriveInput")
+    .value
+    .trim();
+
+  const customThumbnail = document
+    .getElementById("videoThumbnailInput")
+    .value
+    .trim();
+
+  const thumbnailUrl =
+    customThumbnail || getGoogleDriveThumbnailUrl(driveUrl);
+
+  const preview = document.getElementById("videoThumbnailPreview");
+  const placeholder = document.getElementById(
+    "videoThumbnailPlaceholder"
+  );
+
+  if (!thumbnailUrl) {
+    clearVideoThumbnailPreview();
+    return;
+  }
+
+  preview.onload = () => {
+    preview.style.display = "block";
+    placeholder.style.display = "none";
+  };
+
+  preview.onerror = () => {
+    preview.style.display = "none";
+    placeholder.style.display = "block";
+    placeholder.textContent =
+      "Thumbnail unavailable. Check Google Drive sharing permissions.";
+  };
+
+  preview.src = thumbnailUrl;
+}
+
+async function loadVideos() {
+  const container = document.getElementById("videoGrid");
+
+  container.innerHTML =
+    `<p class="loading-text">Loading videos...</p>`;
+
+  const { data, error } = await db
+    .from("monthly_videos")
+    .select("*")
+    .order("year", { ascending: false })
+    .order("month", { ascending: false });
+
+  if (error) {
+    console.error("Load videos error:", error);
+
+    container.innerHTML = `
+      <p class="loading-text">
+        ${error.message}
+      </p>
+    `;
+
+    return;
+  }
+
+  videoData = data || [];
+  container.innerHTML = "";
+
+  if (videoData.length === 0) {
+    container.innerHTML = `
+      <p class="loading-text">
+        No videos uploaded yet.
+      </p>
+    `;
+
+    return;
+  }
+
+  videoData.forEach(video => {
+    const card = document.createElement("div");
+    card.className = "video-card";
+
+    const thumbnailUrl = getVideoThumbnail(video);
+
+    card.innerHTML = `
+      <div
+        class="video-thumb"
+        onclick="openVideoPreviewById('${video.id}')"
+      >
+        ${
+          thumbnailUrl
+            ? `
+              <img
+                src="${escapeHtmlAttribute(thumbnailUrl)}"
+                alt="${escapeHtmlAttribute(video.title)}"
+                onerror="showVideoPlaceholder(this)"
+              >
+              <div class="video-play-overlay">▶</div>
+            `
+            : `
+              <div class="video-placeholder">🎥</div>
+            `
+        }
+      </div>
+
+      <h3>${escapeHtml(video.title)}</h3>
+
+      <p>
+        ${escapeHtml(getMonthName(video.month))}
+        ${video.year || ""}
+      </p>
+
+      ${
+        video.description
+          ? `<p class="video-description">${escapeHtml(video.description)}</p>`
+          : ""
+      }
+
+      <div class="video-actions">
+        <button
+          class="upload-btn"
+          onclick="openVideoPreviewById('${video.id}')"
+        >
+          ▶ Watch
+        </button>
+
+        <button
+          class="video-edit-btn"
+          onclick="editVideo('${video.id}')"
+        >
+          ✏ Edit
+        </button>
+      </div>
+    `;
+
+    container.appendChild(card);
+  });
+}
+
+function editVideo(id) {
+  const video = videoData.find(item => item.id === id);
+
+  if (!video) {
+    alert("Video could not be found.");
+    return;
+  }
+
+  editingVideoId = video.id;
+
+  document.getElementById("videoTitleInput").value =
+    video.title || "";
+
+  document.getElementById("videoDescriptionInput").value =
+    video.description || "";
+
+  document.getElementById("videoMonthInput").value =
+    video.month || "";
+
+  document.getElementById("videoYearInput").value =
+    video.year || "";
+
+  document.getElementById("videoDriveInput").value =
+    video.drive_url || "";
+
+  document.getElementById("videoThumbnailInput").value =
+    video.thumbnail_url || "";
+
+  document.getElementById("videoModalTitle").textContent =
+    "Edit Monthly Video";
+
+  document.getElementById("videoSaveButton").textContent =
+    "Save Changes";
+
+  previewVideoThumbnail();
+
+  document.getElementById("videoModal").classList.add("active");
+}
+
+function showVideoPlaceholder(image) {
+  const container = image.parentElement;
+
+  container.innerHTML = `
+    <div class="video-placeholder">🎥</div>
+  `;
+}
+
+function escapeHtml(value = "") {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function escapeHtmlAttribute(value = "") {
+  return escapeHtml(value);
+}
+
+
+async function saveVideo() {
+  const title = document
+    .getElementById("videoTitleInput")
+    .value
+    .trim();
+
+  const description = document
+    .getElementById("videoDescriptionInput")
+    .value
+    .trim();
+
+  const month = Number(
+    document.getElementById("videoMonthInput").value
+  );
+
+  const year = Number(
+    document.getElementById("videoYearInput").value
+  );
+
+  const driveUrl = document
+    .getElementById("videoDriveInput")
+    .value
+    .trim();
+
+  const customThumbnail = document
+    .getElementById("videoThumbnailInput")
+    .value
+    .trim();
+
+  const saveButton =
+    document.getElementById("videoSaveButton");
+
+  if (!title) {
+    alert("Please enter a video title.");
+    return;
+  }
+
+  if (!driveUrl) {
+    alert("Please enter a Google Drive video link.");
+    return;
+  }
+
+  if (!getGoogleDriveFileId(driveUrl)) {
+    alert(
+      "This does not appear to be a valid Google Drive file link."
+    );
+    return;
+  }
+
+  if (!month || month < 1 || month > 12) {
+    alert("Please enter a month from 1 to 12.");
+    return;
+  }
+
+  if (!year || year < 2000) {
+    alert("Please enter a valid year.");
+    return;
+  }
+
+  const payload = {
+    title,
+    description,
+    month,
+    year,
+    drive_url: driveUrl,
+
+    // Store the automatic Drive thumbnail when no custom one is given.
+    thumbnail_url:
+      customThumbnail ||
+      getGoogleDriveThumbnailUrl(driveUrl)
+  };
+
+  try {
+    saveButton.disabled = true;
+    saveButton.textContent = editingVideoId
+      ? "Updating..."
+      : "Saving...";
+
+    let result;
+
+    if (editingVideoId) {
+      result = await db
+        .from("monthly_videos")
+        .update(payload)
+        .eq("id", editingVideoId)
+        .select();
+    } else {
+      result = await db
+        .from("monthly_videos")
+        .insert([payload])
+        .select();
+    }
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    if (!result.data || result.data.length === 0) {
+      throw new Error(
+        editingVideoId
+          ? "Nothing was updated. Check your Supabase UPDATE policy."
+          : "The video was not saved."
+      );
+    }
+
+    closeVideoModal();
+    await loadVideos();
+  } catch (error) {
+    console.error("Save video error:", error);
+    alert(error.message || "Unable to save the video.");
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = editingVideoId
+      ? "Save Changes"
+      : "Save Video";
+  }
+}
+
+function openVideoPreviewById(id) {
+  const video = videoData.find(item => item.id === id);
+
+  if (!video) {
+    alert("Video could not be found.");
+    return;
+  }
+
+  openVideoPreview(video);
+}
+
+function openVideoPreview(video) {
+  document.getElementById("previewVideoTitle").textContent = video.title;
+  document.getElementById("previewVideoDescription").textContent = video.description || "";
+  document.getElementById("previewVideoFrame").src = getGoogleDrivePreviewUrl(video.drive_url);
+  document.getElementById("videoPreviewModal").classList.add("active");
+}
+
+function closeVideoPreview() {
+  document.getElementById("previewVideoFrame").src = "";
+  document.getElementById("videoPreviewModal").classList.remove("active");
+}
+
+function getGoogleDrivePreviewUrl(url) {
+  const match = url.match(/\/d\/([^/]+)/) || url.match(/id=([^&]+)/);
+  const fileId = match ? match[1] : "";
+  return fileId ? `https://drive.google.com/file/d/${fileId}/preview` : url;
+}
+
+function formatDate(dateString) {
+  return new Date(dateString).toLocaleDateString("en-SG", {
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+}
+
+function getMonthName(monthNumber) {
+  if (!monthNumber) return "";
+  return new Date(2026, monthNumber - 1).toLocaleString("en-SG", {
+    month: "long"
+  });
+}
+
