@@ -107,7 +107,7 @@
   <div class="page-header">
     <div>
       <h1>Daily Diary</h1>
-      <p>Record our feelings, notes, and special days.</p>
+      <p>Select a date to view our diary record.</p>
     </div>
 
     <button class="upload-btn" onclick="openDiaryModal()">
@@ -115,8 +115,118 @@
     </button>
   </div>
 
-  <div id="diaryEntries" class="entry-grid">
-    <p class="loading-text">Loading diary entries...</p>
+  <div class="diary-calendar-layout">
+
+    <!-- Calendar -->
+    <section class="calendar-card">
+
+      <div class="calendar-header">
+        <button
+          class="calendar-nav-button"
+          type="button"
+          onclick="changeCalendarMonth(-1)"
+          aria-label="Previous month"
+        >
+          ‹
+        </button>
+
+        <h2 id="calendarMonthTitle"></h2>
+
+        <button
+          class="calendar-nav-button"
+          type="button"
+          onclick="changeCalendarMonth(1)"
+          aria-label="Next month"
+        >
+          ›
+        </button>
+      </div>
+
+      <div class="calendar-weekdays">
+        <span>Sun</span>
+        <span>Mon</span>
+        <span>Tue</span>
+        <span>Wed</span>
+        <span>Thu</span>
+        <span>Fri</span>
+        <span>Sat</span>
+      </div>
+
+      <div id="diaryCalendar" class="diary-calendar"></div>
+
+      <div class="calendar-legend">
+        <span>
+          <i class="legend-dot diary-dot"></i>
+          Diary entry
+        </span>
+
+        <span>
+          <i class="legend-dot special-dot"></i>
+          Special day
+        </span>
+      </div>
+
+    </section>
+
+    <!-- Selected diary preview -->
+    <section id="diaryPreviewPanel" class="diary-preview-panel">
+
+      <div id="diaryPreviewEmpty" class="diary-preview-empty">
+        <div class="preview-empty-icon">📖</div>
+        <h2>Select a date</h2>
+        <p>Dates containing diary entries are highlighted.</p>
+      </div>
+
+      <div id="diaryPreviewContent" style="display:none;">
+
+        <div class="diary-preview-heading">
+          <div>
+            <p id="previewDiaryDate" class="entry-date"></p>
+            <h2 id="previewDiaryFeeling"></h2>
+          </div>
+
+          <span
+            id="previewDiarySpecialBadge"
+            class="special-badge"
+            style="display:none;"
+          ></span>
+        </div>
+
+        <div class="diary-preview-section">
+          <h3>Small Note</h3>
+          <p id="previewDiaryNote"></p>
+        </div>
+
+        <div
+          id="previewDiaryAdditionalSection"
+          class="diary-preview-section"
+          style="display:none;"
+        >
+          <h3>Additional Information</h3>
+          <p id="previewDiaryAdditional"></p>
+        </div>
+
+        <div class="entry-actions">
+          <button
+            id="previewDiaryEditButton"
+            type="button"
+          >
+            ✏ Edit
+          </button>
+
+          <button
+            id="previewDiaryDeleteButton"
+            class="danger"
+            type="button"
+          >
+            🗑 Delete
+          </button>
+        </div>
+
+      </div>
+
+    </section>
+
   </div>
 
 </div>

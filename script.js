@@ -10,6 +10,14 @@ let currentLyrics = "";
 let editingDiaryId = null;
 let selectedMood = "";
 let diaryData = [];
+
+const today = new Date();
+
+let diaryCalendarYear = today.getFullYear();
+let diaryCalendarMonth = today.getMonth();
+
+let selectedDiaryId = null;
+
 let memoryImageSource = "file";
 let selectedMemoryFile = null;
 let editingVideoId = null;
@@ -620,77 +628,347 @@ function toggleSpecialDayType() {
 }
 
 async function loadDiaryEntries() {
-  const container = document.getElementById("diaryEntries");
-  container.innerHTML = "";
-
   const { data, error } = await db
     .from("diary_entries")
     .select("*")
-    .order("entry_date", { ascending: false });
+    .order("entry_date", { ascending: true });
 
   if (error) {
+    console.error("Load diary error:", error);
     alert(error.message);
     return;
   }
 
-  if (!data.length) {
-    container.innerHTML = `<p class="loading-text">No diary entries yet.</p>`;
+  diaryData = data || [];
+
+  renderDiaryCalendar();
+
+  if (selectedDiaryId) {
+    const selectedEntry = diaryData.find(
+      entry => entry.id === selectedDiaryId
+    );
+
+    if (selectedEntry) {
+      showDiaryPreview(selectedEntry);
+    } else {
+      clearDiaryPreview();
+    }
+  }
+}
+
+function renderDiaryCalendar() {
+  const calendar = document.getElementById("diaryCalendar");
+  const monthTitle = document.getElementById("calendarMonthTitle");
+
+  if (!calendar || !monthTitle) {
     return;
   }
-  diaryData = data;
-  data.forEach(entry => {
-    const card = document.createElement("div");
-    card.className = "entry-card";
 
-    card.innerHTML = `
+  calendar.innerHTML = "";
 
-      <div class="entry-date">
-
-      ${formatDate(entry.entry_date)}
-
-      ${entry.is_special_day ? "❤️" : ""}
-
-      </div>
-
-      <h3>${entry.feeling}</h3>
-
-      <p>${entry.note || ""}</p>
-
-      ${
-      entry.additional_information ?
-
-      `<div class="entry-extra">
-
-      ${entry.additional_information}
-
-      </div>`
-
-      : ""
-
-      }
-
-      <div class="entry-actions">
-
-      <button onclick="editDiary('${entry.id}')">
-
-      ✏ Edit
-
-      </button>
-
-      <button class="danger"
-
-      onclick="deleteDiary('${entry.id}')">
-
-      🗑 Delete
-
-      </button>
-
-      </div>
-
-      `;
-
-    container.appendChild(card);
+  const monthName = new Date(
+    diaryCalendarYear,
+    diaryCalendarMonth,
+    1
+  ).toLocaleDateString("en-SG", {
+    month: "long",
+    year: "numeric"
   });
+
+  monthTitle.textContent = monthName;
+
+  const firstDayOfMonth = new Date(
+    diaryCalendarYear,
+    diaryCalendarMonth,
+    1
+  ).getDay();
+
+  const daysInMonth = new Date(
+    diaryCalendarYear,
+    diaryCalendarMonth + 1,
+    0
+  ).getDate();
+
+  const previousMonthDays = new Date(
+    diaryCalendarYear,
+    diaryCalendarMonth,
+    0
+  ).getDate();
+
+  // Previous month's trailing days
+  for (let index = firstDayOfMonth - 1; index >= 0; index--) {
+    const day = previousMonthDays - index;
+
+    const date = new Date(
+      diaryCalendarYear,
+      diaryCalendarMonth - 1,
+      day
+    );
+
+    calendar.appendChild(
+      createCalendarDay(date, true)
+    );
+  }
+
+  // Current month
+  for (let day = 1; day <= daysInMonth; day++) {
+    const date = new Date(
+      diaryCalendarYear,
+      diaryCalendarMonth,
+      day
+    );
+
+    calendar.appendChild(
+      createCalendarDay(date, false)
+    );
+  }
+
+  // Next month's leading days, so grid ends at 42 cells
+  const currentCellCount = calendar.children.length;
+  const remainingCells = 42 - currentCellCount;
+
+  for (let day = 1; day <= remainingCells; day++) {
+    const date = new Date(
+      diaryCalendarYear,
+      diaryCalendarMonth + 1,
+      day
+    );
+
+    calendar.appendChild(
+      createCalendarDay(date, true)
+    );
+  }
+}
+
+function createCalendarDay(date, outsideMonth) {
+  const button = document.createElement("button");
+
+  button.type = "button";
+  button.className = "calendar-day";
+
+  if (outsideMonth) {
+    button.classList.add("outside-month");
+  }
+
+  const dateKey = formatDateKey(date);
+
+  const entriesForDate = diaryData.filter(
+    entry => entry.entry_date === dateKey
+  );
+
+  const hasEntry = entriesForDate.length > 0;
+
+  const hasSpecialEntry = entriesForDate.some(
+    entry => entry.is_special_day === true
+  );
+
+  const isToday =
+    dateKey === formatDateKey(new Date());
+
+  if (hasEntry) {
+    button.classList.add("has-entry");
+  }
+
+  if (hasSpecialEntry) {
+    button.classList.add("has-special-entry");
+  }
+
+  if (isToday) {
+    button.classList.add("today");
+  }
+
+  button.innerHTML = `
+    <span class="calendar-day-number">
+      ${date.getDate()}
+    </span>
+
+    ${
+      hasEntry
+        ? `
+          <span class="calendar-day-dots">
+            <i class="${
+              hasSpecialEntry
+                ? "calendar-entry-dot special"
+                : "calendar-entry-dot"
+            }"></i>
+          </span>
+        `
+        : ""
+    }
+  `;
+
+  button.onclick = () => {
+    if (outsideMonth) {
+      diaryCalendarYear = date.getFullYear();
+      diaryCalendarMonth = date.getMonth();
+      renderDiaryCalendar();
+    }
+
+    handleCalendarDateClick(dateKey);
+  };
+
+  return button;
+}
+
+function formatDateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+function changeCalendarMonth(direction) {
+  diaryCalendarMonth += direction;
+
+  if (diaryCalendarMonth < 0) {
+    diaryCalendarMonth = 11;
+    diaryCalendarYear--;
+  }
+
+  if (diaryCalendarMonth > 11) {
+    diaryCalendarMonth = 0;
+    diaryCalendarYear++;
+  }
+
+  selectedDiaryId = null;
+  clearDiaryPreview();
+  renderDiaryCalendar();
+}
+
+function handleCalendarDateClick(dateKey) {
+  const matchingEntries = diaryData.filter(
+    entry => entry.entry_date === dateKey
+  );
+
+  document
+    .querySelectorAll(".calendar-day")
+    .forEach(day => {
+      day.classList.remove("selected");
+    });
+
+  const clickedButton = Array.from(
+    document.querySelectorAll(".calendar-day")
+  ).find(button => {
+    const dayNumber = button.querySelector(
+      ".calendar-day-number"
+    )?.textContent;
+
+    if (!dayNumber) {
+      return false;
+    }
+
+    const visibleDate = new Date(
+      diaryCalendarYear,
+      diaryCalendarMonth,
+      Number(dayNumber)
+    );
+
+    return formatDateKey(visibleDate) === dateKey;
+  });
+
+  if (clickedButton) {
+    clickedButton.classList.add("selected");
+  }
+
+  if (matchingEntries.length === 0) {
+    clearDiaryPreview(dateKey);
+    return;
+  }
+
+  // Show the newest entry if more than one exists that day
+  const entry = matchingEntries
+    .slice()
+    .sort((a, b) => {
+      return new Date(b.created_at) - new Date(a.created_at);
+    })[0];
+
+  selectedDiaryId = entry.id;
+  showDiaryPreview(entry);
+}
+
+function showDiaryPreview(entry) {
+  const emptyState =
+    document.getElementById("diaryPreviewEmpty");
+
+  const content =
+    document.getElementById("diaryPreviewContent");
+
+  emptyState.style.display = "none";
+  content.style.display = "block";
+
+  document.getElementById("previewDiaryDate").textContent =
+    formatDate(entry.entry_date);
+
+  document.getElementById("previewDiaryFeeling").textContent =
+    entry.feeling || "No mood selected";
+
+  document.getElementById("previewDiaryNote").textContent =
+    entry.note || "No note was written for this day.";
+
+  const additionalSection = document.getElementById(
+    "previewDiaryAdditionalSection"
+  );
+
+  const additionalText = document.getElementById(
+    "previewDiaryAdditional"
+  );
+
+  if (entry.additional_information) {
+    additionalSection.style.display = "block";
+    additionalText.textContent =
+      entry.additional_information;
+  } else {
+    additionalSection.style.display = "none";
+    additionalText.textContent = "";
+  }
+
+  const specialBadge = document.getElementById(
+    "previewDiarySpecialBadge"
+  );
+
+  if (entry.is_special_day) {
+    specialBadge.style.display = "inline-block";
+    specialBadge.textContent =
+      entry.special_day_type || "Special Day";
+  } else {
+    specialBadge.style.display = "none";
+    specialBadge.textContent = "";
+  }
+
+  document.getElementById(
+    "previewDiaryEditButton"
+  ).onclick = () => editDiary(entry.id);
+
+  document.getElementById(
+    "previewDiaryDeleteButton"
+  ).onclick = () => deleteDiary(entry.id);
+}
+
+function clearDiaryPreview(dateKey = "") {
+  selectedDiaryId = null;
+
+  const emptyState =
+    document.getElementById("diaryPreviewEmpty");
+
+  const content =
+    document.getElementById("diaryPreviewContent");
+
+  content.style.display = "none";
+  emptyState.style.display = "grid";
+
+  const heading = emptyState.querySelector("h2");
+  const paragraph = emptyState.querySelector("p");
+
+  if (dateKey) {
+    heading.textContent = formatDate(dateKey);
+    paragraph.textContent =
+      "No diary entry was recorded on this date.";
+  } else {
+    heading.textContent = "Select a date";
+    paragraph.textContent =
+      "Dates containing diary entries are highlighted.";
+  }
 }
 
 async function saveDiaryEntry() {
@@ -739,10 +1017,23 @@ async function saveDiaryEntry() {
         return;
     }
 
+    const savedEntry = result.data?.[0];
+
+    if (savedEntry) {
+      selectedDiaryId = savedEntry.id;
+
+      const savedDate = new Date(
+        `${savedEntry.entry_date}T00:00:00`
+      );
+
+      diaryCalendarYear = savedDate.getFullYear();
+      diaryCalendarMonth = savedDate.getMonth();
+    }
+
     editingDiaryId = null;
     closeDiaryModal();
 
-    loadDiaryEntries();
+    await loadDiaryEntries();
 
 }
 
@@ -864,6 +1155,11 @@ async function deleteDiary(id) {
     alert("Nothing was deleted. Check your Supabase DELETE policy.");
     return;
   }
+
+  if (selectedDiaryId === id) {
+  selectedDiaryId = null;
+  clearDiaryPreview();
+}
 
   await loadDiaryEntries();
 }
