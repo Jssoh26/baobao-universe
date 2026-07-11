@@ -1496,33 +1496,75 @@ color:white;
   }
 
   /* Song player becomes one column */
-  .song-viewer {
-    width: 100%;
-    grid-template-columns: 1fr;
-    gap: 18px;
-  }
+  /* Spacious mobile songs layout */
+.song-buttons {
+  width: 100%;
+  margin: 20px 0 28px;
 
-  .youtube-panel,
-  .lyrics-panel {
-    padding: 18px;
-    border-radius: 22px;
-  }
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
 
-  .lyrics-panel {
-    max-height: 420px;
-  }
+  overflow: visible;
+  padding: 0;
+}
 
-  .song-buttons {
-    width: 100%;
-    justify-content: flex-start;
-    overflow-x: auto;
-    flex-wrap: nowrap !important;
-    padding-bottom: 8px;
-  }
+.song-buttons button {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
 
-  .song-buttons button {
-    min-width: max-content;
-  }
+  width: 100% !important;
+  min-width: 0;
+  min-height: 58px;
+
+  margin: 0;
+  padding: 14px 12px;
+
+  white-space: normal;
+  line-height: 1.35;
+  text-align: center;
+  border-radius: 18px;
+}
+
+.song-viewer {
+  display: flex;
+  flex-direction: column;
+
+  width: 100%;
+  gap: 24px;
+}
+
+.youtube-panel,
+.lyrics-panel {
+  width: 100%;
+  padding: 20px;
+  box-sizing: border-box;
+  border-radius: 22px;
+}
+
+.youtube-panel h2,
+.lyrics-panel h2 {
+  margin-top: 0;
+  margin-bottom: 16px;
+}
+
+.youtube-panel iframe {
+  display: block;
+  width: 100%;
+  min-height: 210px;
+  aspect-ratio: 16 / 9;
+}
+
+.lyrics-panel {
+  max-height: none;
+  min-height: 260px;
+}
+
+#lyricsContent {
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
 
   /* Diary and videos become one card per row */
   .entry-grid,
@@ -1674,6 +1716,26 @@ color:white;
     width: 100%;
     margin: 0;
   }
+
+  .song-buttons {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.song-buttons button {
+  min-height: 60px;
+  padding: 16px 14px;
+}
+
+.youtube-panel,
+.lyrics-panel {
+  padding: 18px;
+}
+
+.youtube-panel iframe {
+  min-height: 190px;
+}
+
 }
 
 .mobile-sidebar-backdrop {
