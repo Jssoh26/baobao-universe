@@ -2,11 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Happy Monthsary ❤️</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Baobao Universe</title>
   <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
+  <button
+  id="mobileMenuButton"
+  class="mobile-menu-button"
+  type="button"
+  aria-label="Open navigation"
+  onclick="toggleMobileSidebar()"
+>
+  ☰
+</button>
 <div class="hearts">
   <div class="heart">♡</div>
   <div class="heart">❤️</div>
@@ -16,6 +26,16 @@
 </div>
 
 <aside id="sidebar">
+  
+  <button
+  class="mobile-sidebar-close"
+  type="button"
+  aria-label="Close navigation"
+  onclick="closeMobileSidebar()"
+>
+  ×
+</button>
+
   <div class="sidebar-logo">
     <div class="logo-icon">💜</div>
     <div>
@@ -31,6 +51,12 @@
     <button class="nav-item" onclick="goTo(4)">🎥 Videos</button>
   </nav>
 </aside>
+
+<div
+  id="mobileSidebarBackdrop"
+  class="mobile-sidebar-backdrop"
+  onclick="closeMobileSidebar()"
+></div>
 
 
 

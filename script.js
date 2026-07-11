@@ -71,6 +71,7 @@ function prev() {
 
 function goTo(page) {
   showPage(page);
+  closeMobileSidebar();
 }
 
 /* ---------------------------
@@ -1393,4 +1394,22 @@ function getMonthName(monthNumber) {
     month: "long"
   });
 }
+
+function toggleMobileSidebar() {
+  const sidebar = document.getElementById("sidebar");
+  const backdrop = document.getElementById("mobileSidebarBackdrop");
+
+  const isOpen = sidebar.classList.toggle("mobile-open");
+  backdrop.classList.toggle("active", isOpen);
+}
+
+function closeMobileSidebar() {
+  document.getElementById("sidebar").classList.remove("mobile-open");
+  document
+    .getElementById("mobileSidebarBackdrop")
+    .classList
+    .remove("active");
+}
+
+
 

@@ -558,9 +558,10 @@ button.mode {
   padding-top: 0;
 }
 #page4 iframe {
-  width: 520px;
-  height: 620px;
-  max-width: 90vw;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  max-width: 100%;
 }
 
 .section:not(.active) {
@@ -1379,4 +1380,317 @@ color:white;
   max-height: calc(100vh - 60px);
   overflow-y: auto;
   margin: auto;
+}
+
+/* =====================================
+   Mobile Responsiveness
+===================================== */
+
+.mobile-menu-button,
+.mobile-sidebar-close {
+  display: none;
+}
+
+/* Tablet and phone */
+@media (max-width: 900px) {
+
+  body {
+    overflow-x: hidden;
+  }
+
+  /* Mobile menu button */
+  .mobile-menu-button {
+    display: grid;
+    place-items: center;
+
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 2500;
+
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    margin: 0;
+
+    border-radius: 16px;
+
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    color: white;
+
+    font-size: 23px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Sidebar becomes a slide-out menu */
+  #sidebar {
+    top: 0;
+    left: 0;
+    bottom: 0;
+
+    width: min(82vw, 310px);
+    height: 100dvh;
+
+    border-radius: 0 28px 28px 0;
+
+    transform: translateX(-110%);
+    transition: transform 0.25s ease;
+
+    overflow-y: auto;
+    z-index: 4000;
+  }
+
+  #sidebar.mobile-open {
+    transform: translateX(0);
+  }
+
+  .mobile-sidebar-close {
+    display: block;
+
+    margin-left: auto;
+    margin-bottom: 12px;
+
+    width: 42px;
+    height: 42px;
+    padding: 0;
+
+    background: rgba(255, 255, 255, 0.08);
+    color: white;
+
+    font-size: 25px;
+    box-shadow: none;
+  }
+
+  /* Remove desktop sidebar spacing */
+  .section {
+    padding:
+      82px
+      18px
+      40px
+      18px !important;
+  }
+
+  .page-center {
+    padding-left: 18px !important;
+    padding-right: 18px !important;
+  }
+
+  /* Header stacks vertically */
+  .page-header {
+    width: 100%;
+    margin-bottom: 22px;
+
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .page-header h1 {
+    font-size: clamp(30px, 9vw, 42px) !important;
+    line-height: 1.08;
+  }
+
+  .page-header .upload-btn {
+    width: 100%;
+    margin: 0;
+  }
+
+  /* Song player becomes one column */
+  .song-viewer {
+    width: 100%;
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .youtube-panel,
+  .lyrics-panel {
+    padding: 18px;
+    border-radius: 22px;
+  }
+
+  .lyrics-panel {
+    max-height: 420px;
+  }
+
+  .song-buttons {
+    width: 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    flex-wrap: nowrap !important;
+    padding-bottom: 8px;
+  }
+
+  .song-buttons button {
+    min-width: max-content;
+  }
+
+  /* Diary and videos become one card per row */
+  .entry-grid,
+  .video-grid {
+    width: 100%;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .entry-card,
+  .video-card {
+    padding: 19px;
+    border-radius: 22px;
+  }
+
+  /* Memory board */
+  .scrapbook-board {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 15px;
+  }
+
+  .scrapbook {
+    gap: 12px;
+  }
+
+  .note {
+    width: calc(50% - 14px);
+    box-sizing: border-box;
+  }
+
+  .note img {
+    height: 145px;
+  }
+
+  /* Video cards */
+  .video-thumb {
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .video-actions {
+    flex-direction: column;
+  }
+
+  .video-actions button {
+    width: 100%;
+  }
+
+  /* Modals */
+  .modal-overlay {
+    padding: 14px;
+  }
+
+  .upload-modal,
+  .memory-upload-modal,
+  .video-preview-modal,
+  #diaryModal .upload-modal,
+  #videoModal .upload-modal {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 28px);
+
+    margin: auto;
+    padding: 22px;
+
+    box-sizing: border-box;
+    border-radius: 22px;
+
+    overflow-y: auto;
+  }
+
+  .upload-modal textarea {
+    min-height: 120px;
+  }
+
+  .mood-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .mood {
+    padding: 14px 8px;
+    font-size: 30px;
+    border-radius: 18px;
+  }
+
+  .mood span {
+    font-size: 11px;
+  }
+
+  .image-source-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .file-upload-box {
+    min-height: 125px;
+  }
+
+  .video-preview-modal iframe {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  /* Prevent oversized inputs on iPhone */
+  input,
+  textarea,
+  select,
+  button {
+    font-size: 16px;
+  }
+}
+
+/* Smaller phones */
+@media (max-width: 480px) {
+
+  .section {
+    padding:
+      76px
+      12px
+      28px
+      12px !important;
+  }
+
+  .page-center {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+
+  .note {
+    width: 100%;
+  }
+
+  .note img {
+    height: 220px;
+  }
+
+  .mood-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .entry-actions {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .entry-actions button {
+    width: 100%;
+    margin: 0;
+  }
+}
+
+.mobile-sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .mobile-sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 3500;
+
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(3px);
+  }
+
+  .mobile-sidebar-backdrop.active {
+    display: block;
+  }
 }
