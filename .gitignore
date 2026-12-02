@@ -1,2 +1,5 @@
 node_modules/
 supabase/functions/.env
+# Production-shaped baselines generated from a private schema export
+supabase/tests/local/
+*.export.csv

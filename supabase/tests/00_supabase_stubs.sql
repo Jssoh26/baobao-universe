@@ -4,9 +4,14 @@
 -- request.jwt.claims; tests do exactly the same via tests.act_as().
 -- NOT a migration. Never run this against a real Supabase project.
 
-create role anon nologin;
-create role authenticated nologin;
-create role service_role nologin bypassrls;
+-- Roles are cluster-wide: create them once, reuse them in other test databases.
+do $$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
+end
+$$;
 
 create schema auth;
 create schema extensions;
@@ -16,6 +21,8 @@ create extension pgcrypto with schema extensions;
 create table auth.users (
   id uuid primary key default gen_random_uuid(),
   email text unique,
+  raw_user_meta_data jsonb not null default '{}'::jsonb,
+  raw_app_meta_data jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
 

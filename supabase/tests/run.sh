@@ -3,6 +3,12 @@
 # and runs the SQL test files. Never point this at a Supabase project.
 #
 #   PGHOST=/var/run/postgresql PGPORT=5432 PGUSER=postgres supabase/tests/run.sh
+#
+# Options (environment variables):
+#   BASELINE=path   schema the migrations start from (default: the hand-written
+#                   reconstruction; or one generated from a production export by
+#                   scripts/baseline-from-export.mjs)
+#   SQL_TESTS=none  only apply the migrations; or a space-separated list of files
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -10,13 +16,6 @@ DB="${TEST_DB:-baobao_test}"
 PSQL=(psql -X -q -v ON_ERROR_STOP=1 --no-psqlrc)
 
 "${PSQL[@]}" -d postgres -c "drop database if exists $DB" >/dev/null 2>&1
-# Roles are cluster-wide; drop leftovers from an earlier run.
-"${PSQL[@]}" -d postgres -c "do \$\$ begin
-  if exists (select 1 from pg_roles where rolname='anon') then drop owned by anon, authenticated, service_role cascade; end if;
-end \$\$" >/dev/null 2>&1 || true
-for r in anon authenticated service_role; do
-  "${PSQL[@]}" -d postgres -c "drop role if exists $r" >/dev/null 2>&1 || true
-done
 "${PSQL[@]}" -d postgres -c "create database $DB" >/dev/null
 
 run() {
@@ -27,9 +26,11 @@ run() {
 }
 
 run supabase/tests/00_supabase_stubs.sql
-run supabase/tests/01_legacy_baseline.sql
+run "${BASELINE:-supabase/tests/01_legacy_baseline.sql}"
 for m in supabase/migrations/*.sql; do run "$m"; done
-for t in supabase/tests/*.test.sql; do
+TESTS="${SQL_TESTS:-$(ls supabase/tests/*.test.sql)}"
+[ "$TESTS" = "none" ] && { echo "Migrations applied (no SQL tests requested)."; exit 0; }
+for t in $TESTS; do
   echo "→ $t"
   out=$("${PSQL[@]}" -d "$DB" -f "$t" 2>&1) || { echo "$out" | tail -20; echo "FAILED: $t"; exit 1; }
   echo "$out" | grep -c 'NOTICE:  ok - ' | sed 's/^/  assertions passed: /'
