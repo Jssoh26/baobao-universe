@@ -31,15 +31,22 @@
   };
 
   function query(table) {
-    let op = "select", payload = null, filters = [];
+    let op = "select", payload = null, filters = [], order = [];
     const builder = {
       select() { return builder; },
-      order() { return builder; },
+      order(column, options = {}) { order.push([column, options.ascending !== false]); return builder; },
       eq(col, val) { filters.push([col, val]); return builder; },
       insert(rows) { op = "insert"; payload = rows; return builder; },
       update(values) { op = "update"; payload = values; return builder; },
       delete() { op = "delete"; return builder; },
-      then(resolve, reject) { return Promise.resolve(run()).then(resolve, reject); }
+      then(resolve, reject) {
+        // With a test binding, the query runs against the real local database
+        // as the signed-in user (real row-level security).
+        const real = window.__dbQuery && uid()
+          ? window.__dbQuery(state.session.user.email, { table, op, payload, filters, order })
+          : Promise.resolve(run());
+        return real.then(resolve, reject);
+      }
     };
     function run() {
       if (!uid()) return err("permission denied for table " + table);
@@ -147,7 +154,7 @@
     },
     from: table => query(table),
     storage: {
-      from: bucket => ({
+      from: bucket => window.__storage ? realStorage(bucket) : ({
         async upload(path) {
           if (bucket !== "couple-media" || !path.startsWith(coupleOf(uid()) + "/")) return err("new row violates row-level security policy");
           state.uploads.push(path); save(); return { data: { path }, error: null };
@@ -158,6 +165,27 @@
       })
     }
   };
+
+  // Storage backed by the real storage.objects policies (see tests/web/real-backend.mjs).
+  function realStorage(bucket) {
+    const email = () => state.session?.user.email;
+    const toBase64 = async file => {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return btoa(binary);
+    };
+    return {
+      async upload(path, file, options = {}) {
+        return window.__storage(email(), { op: "upload", bucket, path, base64: await toBase64(file), contentType: options.contentType || file.type });
+      },
+      createSignedUrl: (path, expiresIn) =>
+        window.__storage(email(), { op: "sign", bucket, paths: [path], expiresIn })
+          .then(r => (r.error ? r : r.data[0].error ? { data: null, error: { message: r.data[0].error } } : { data: { signedUrl: r.data[0].signedUrl }, error: null })),
+      createSignedUrls: (paths, expiresIn) => window.__storage(email(), { op: "sign", bucket, paths, expiresIn }),
+      remove: paths => window.__storage(email(), { op: "remove", bucket, paths })
+    };
+  }
 
   window.supabase = { createClient: () => client };
   window.__mockdb = state;

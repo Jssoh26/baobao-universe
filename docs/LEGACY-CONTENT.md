@@ -100,4 +100,4 @@ To make the old photos private too (optional, recommended):
    ```
 4. Check the Memory Wall, then set `memory-images` to private (or delete it).
 
-The photos in the repo's `/images` folder and the MP3s in `/songs` are public on GitHub and on the website host. Consider moving them into `couple-media`. Phase 4 adds song uploads for the MP3s.
+The photos in the repo's `/images` folder and the MP3s in `/songs` are public on GitHub and on the website host. Consider moving them into `couple-media`. For the MP3s, use **Songs → ＋ Upload Song → Upload audio** (Phase 4). They then become private tracks that can be your background music, and the copies can be deleted from the repo.

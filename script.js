@@ -334,41 +334,144 @@ function updateLoveCounter() {
   Song Buttons
 ---------------------------- */
 
+let songData = [];
+let songSource = "file";
+let selectedSongFile = null;
+
+const SONG_AUDIO_TYPES = {
+  "audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/aac": "aac",
+  "audio/wav": "wav", "audio/x-wav": "wav", "audio/wave": "wav", "audio/ogg": "ogg", "audio/webm": "webm"
+};
+const SONG_MAX_BYTES = 50 * 1024 * 1024;
+
 function renderSongButtons(songs) {
   const container = document.getElementById("songButtons");
   container.innerHTML = "";
 
   songs.forEach(song => {
     const button = document.createElement("button");
-    button.textContent = song.title;
-
-    button.onclick = () => playYouTubeSong(song);
-
+    button.textContent = song.audio_path ? `🎧 ${song.title}` : song.title;
+    button.onclick = () => showSong(song);
     container.appendChild(button);
   });
 }
 
-function playYouTubeSong(song) {
-  document.getElementById("youtubePlayer").src =
-    `https://www.youtube.com/embed/${song.youtube_id}?autoplay=1`;
+// Existing YouTube songs play in the embed; uploaded tracks use the
+// background player so they keep playing across pages.
+function showSong(song) {
+  const isTrack = Boolean(song.audio_path);
+  const player = document.getElementById("youtubePlayer");
 
-  document.getElementById("nowPlaying").textContent =
-    "Now playing: " + song.title;
+  document.getElementById("trackPanel").hidden = !isTrack;
+  player.hidden = isTrack;
+
+  if (isTrack) {
+    player.src = "";
+    document.getElementById("nowPlaying").textContent = song.title;
+    document.getElementById("trackPlayNow").onclick = () => playTrackNow(song.id);
+    document.getElementById("trackDelete").onclick = () => deleteTrack(song);
+  } else {
+    // Two soundtracks at once would clash: pause background music for videos.
+    if (typeof pauseMusic === "function") pauseMusic();
+    player.src = `https://www.youtube.com/embed/${song.youtube_id}?autoplay=1`;
+    document.getElementById("nowPlaying").textContent = "Now playing: " + song.title;
+  }
 
   document.getElementById("lyricsTitle").textContent = song.title;
 
   // textContent (not innerHTML): lyrics are user-provided text.
   const lyrics = document.getElementById("lyricsContent");
-  lyrics.textContent = song.lyrics || "";
+  lyrics.textContent = song.lyrics || "No lyrics for this one yet.";
   lyrics.style.whiteSpace = "pre-line";
 }
 
+// Kept for any old links/callers.
+function playYouTubeSong(song) {
+  showSong(song);
+}
+
 function openUploadModal() {
+  resetSongForm();
   document.getElementById("uploadModal").classList.add("active");
 }
 
 function closeUploadModal() {
   document.getElementById("uploadModal").classList.remove("active");
+  resetSongForm();
+}
+
+function resetSongForm() {
+  selectedSongFile = null;
+  document.getElementById("songTitleInput").value = "";
+  document.getElementById("youtubeUrlInput").value = "";
+  document.getElementById("lyricsInput").value = "";
+  document.getElementById("songFileInput").value = "";
+  document.getElementById("songFileName").textContent = "No file selected";
+  setSongSource("file");
+}
+
+function setSongSource(source) {
+  songSource = source;
+  const file = source === "file";
+  document.getElementById("songFileSection").hidden = !file;
+  document.getElementById("songLinkSection").hidden = file;
+  document.getElementById("songFileTab").classList.toggle("active", file);
+  document.getElementById("songLinkTab").classList.toggle("active", !file);
+}
+
+function songFileExtension(file) {
+  return SONG_AUDIO_TYPES[file.type] || (file.name.split(".").pop() || "").toLowerCase();
+}
+
+function previewSongFile(event) {
+  const file = event.target.files[0];
+  selectedSongFile = null;
+  document.getElementById("songFileName").textContent = "No file selected";
+  if (!file) return;
+
+  const extension = songFileExtension(file);
+  if (!["mp3", "m4a", "aac", "wav", "ogg", "webm"].includes(extension)) {
+    alert("Please choose an MP3, M4A/AAC, WAV, OGG or WEBM audio file.");
+    event.target.value = "";
+    return;
+  }
+  if (file.size > SONG_MAX_BYTES) {
+    alert("The file must be 50 MB or smaller.");
+    event.target.value = "";
+    return;
+  }
+  selectedSongFile = file;
+  document.getElementById("songFileName").textContent =
+    `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB`;
+  const title = document.getElementById("songTitleInput");
+  if (!title.value.trim()) title.value = file.name.replace(/\.[^.]+$/, "");
+}
+
+function audioDuration(file) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file);
+    const probe = new Audio();
+    const done = value => { URL.revokeObjectURL(url); resolve(value); };
+    probe.preload = "metadata";
+    probe.onloadedmetadata = () => done(Number.isFinite(probe.duration) ? Math.round(probe.duration) : null);
+    probe.onerror = () => done(null);
+    setTimeout(() => done(null), 4000);
+    probe.src = url;
+  });
+}
+
+async function deleteTrack(song) {
+  if (!confirm(`Delete "${song.title}" for both of you? This removes the audio file too.`)) return;
+  const { data, error } = await db.from("songs").delete().eq("id", song.id).select();
+  if (error || !data?.length) {
+    alert(error?.message || "Nothing was deleted.");
+    return;
+  }
+  await db.storage.from("couple-media").remove([song.audio_path]);
+  document.getElementById("trackPanel").hidden = true;
+  document.getElementById("nowPlaying").textContent = "Select a song";
+  document.getElementById("lyricsContent").textContent = "Select a song to view lyrics.";
+  await loadSongs();
 }
 
 /* ---------------------------
@@ -389,8 +492,10 @@ async function loadSongs() {
     return;
 }
 
-  renderSongButtons(data);
-  setHomeCount("homeSongsCount", data.length);
+  songData = data || [];
+  renderSongButtons(songData);
+  setHomeCount("homeSongsCount", songData.length);
+  if (typeof loadMusic === "function") await loadMusic();
 
   if (!data.length) {
     document.getElementById("songButtons").innerHTML =
@@ -468,43 +573,65 @@ function updateMonthsary() {
 async function saveSong() {
   const title = document.getElementById("songTitleInput").value.trim();
   const youtubeUrl = document.getElementById("youtubeUrlInput").value.trim();
-  const lyrics = document.getElementById("lyricsInput").value.trim();
+  const lyrics = document.getElementById("lyricsInput").value.trim() || null;
+  const button = document.getElementById("songSaveButton");
 
-  if (!title || !youtubeUrl || !lyrics) {
-    alert("Please fill in all fields.");
+  if (!title) {
+    alert("Please give the song a title.");
     return;
   }
 
-  const youtubeId = extractYouTubeId(youtubeUrl);
+  const payload = { couple_id: window.baobao.coupleId, title, lyrics };
+  let uploadedPath = null;
 
-  const { data, error } = await db
-    .from("songs")
-    .insert([
-        {
-            couple_id: window.baobao.coupleId,
-            title,
-            youtube_url: youtubeUrl,
-            youtube_id: youtubeId,
-            lyrics
-        }
-    ])
-    .select();
+  try {
+    button.disabled = true;
 
-if(error){
+    if (songSource === "file") {
+      if (!selectedSongFile) {
+        alert("Please choose an audio file.");
+        return;
+      }
+      const file = selectedSongFile;
+      const extension = songFileExtension(file);
+      // Private couple folder: only the two of you can read or change it.
+      uploadedPath = `${window.baobao.coupleId}/music/${crypto.randomUUID()}.${extension}`;
+      button.textContent = "Uploading…";
+      const contentType = file.type || `audio/${extension === "mp3" ? "mpeg" : extension}`;
+      const { error: uploadError } = await db.storage
+        .from("couple-media")
+        .upload(uploadedPath, file, { contentType, cacheControl: "3600", upsert: false });
+      if (uploadError) throw uploadError;
+      Object.assign(payload, {
+        audio_path: uploadedPath,
+        audio_mime: contentType,
+        audio_bytes: file.size,
+        duration_seconds: await audioDuration(file)
+      });
+    } else {
+      const youtubeId = extractYouTubeId(youtubeUrl);
+      if (!youtubeId) {
+        alert("Please paste a YouTube link.");
+        return;
+      }
+      Object.assign(payload, { youtube_url: youtubeUrl, youtube_id: youtubeId });
+    }
 
-    alert(error.message);
+    button.textContent = "Saving…";
+    const { error } = await db.from("songs").insert([payload]).select();
+    if (error) throw error;
 
-    return;
+    closeUploadModal();
+    await loadSongs();
+  } catch (error) {
+    // Don't leave an orphaned file behind if the song could not be saved.
+    if (uploadedPath) await db.storage.from("couple-media").remove([uploadedPath]).catch(() => {});
+    alert(error.message || "Could not save the song.");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Save Song";
+  }
 }
-
-alert("Song saved successfully!");
-
-document.getElementById("songTitleInput").value = "";
-document.getElementById("youtubeUrlInput").value = "";
-document.getElementById("lyricsInput").value = "";
-
-closeUploadModal();
-loadSongs();}
 
 function extractYouTubeId(url) {
   const regex = /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([^&?/]+)/;
@@ -525,6 +652,7 @@ function openDiaryModal() {
     document.getElementById("specialDayInput").checked = false;
     document.getElementById("specialDayTypeInput").style.display = "none";
     document.getElementById("diaryShareInput").checked = false;
+    document.getElementById("diaryShareInput").closest(".checkbox-row").hidden = false;
 
     document.querySelectorAll(".mood").forEach(m=>{
         m.classList.remove("active");
@@ -1070,7 +1198,19 @@ function showDiaryDate(dateKey, entries) {
       deleteButton.textContent = "🗑 Delete";
       deleteButton.onclick = () => deleteDiary(entry.id);
 
-      actions.append(editButton, deleteButton);
+      actions.append(editButton);
+
+      // Only the author decides who can see their entry.
+      if (isMyDiaryEntry(entry)) {
+        const shareButton = document.createElement("button");
+        shareButton.type = "button";
+        shareButton.textContent = entry.is_shared ? "🔒 Make private" : "💞 Share with partner";
+        shareButton.setAttribute("aria-pressed", String(entry.is_shared === true));
+        shareButton.onclick = () => toggleDiarySharing(entry);
+        actions.appendChild(shareButton);
+      }
+
+      actions.appendChild(deleteButton);
       card.appendChild(actions);
     }
 
@@ -1119,6 +1259,31 @@ async function saveDiaryEntry() {
         return;
     }
 
+    const editingEntry = editingDiaryId
+        ? diaryData.find(entry => entry.id === editingDiaryId)
+        : null;
+    const editingLegacy = Boolean(editingEntry && !editingEntry.author_id);
+
+    if (!selectedMood && !editingLegacy) {
+        alert("Please choose how you feel today.");
+        return;
+    }
+
+    // One entry per person per day: picking a day you already wrote for
+    // offers to update that entry instead.
+    const myEntryThatDay = diaryData.find(entry =>
+        isMyDiaryEntry(entry) && entry.entry_date === entryDate && entry.id !== editingDiaryId);
+    if (myEntryThatDay) {
+        if (editingDiaryId) {
+            alert("You already have an entry on that day. Edit that one instead.");
+            return;
+        }
+        if (!confirm("You already wrote for this day. Update that entry with this one?")) {
+            return;
+        }
+        editingDiaryId = myEntryThatDay.id;
+    }
+
     const payload = {
         couple_id: window.baobao.coupleId,
         is_shared: document.getElementById("diaryShareInput").checked,
@@ -1131,6 +1296,11 @@ async function saveDiaryEntry() {
             ? specialTypeInput.value
             : null
     };
+
+    // Legacy entries (author unknown) keep their existing sharing.
+    if (editingLegacy) {
+        delete payload.is_shared;
+    }
 
     let result;
 
@@ -1154,7 +1324,11 @@ async function saveDiaryEntry() {
     }
 
     if (result.error) {
-        alert(result.error.message);
+        alert(/diary_one_entry_per_author_day/.test(result.error.message)
+            ? "You already have an entry on that day."
+            : /diary_authored_needs_emotion/.test(result.error.message)
+                ? "Please choose how you feel today."
+                : result.error.message);
         return;
     }
 
@@ -1250,6 +1424,8 @@ function editDiary(id) {
 
   editingDiaryId = entry.id;
   document.getElementById("diaryShareInput").checked = entry.is_shared === true;
+  // Legacy entries stay shared under the original rules; no toggle for them.
+  document.getElementById("diaryShareInput").closest(".checkbox-row").hidden = !entry.author_id;
   selectedMood = entry.feeling || "";
 
   document.getElementById("diaryDateInput").value = entry.entry_date;
@@ -1285,6 +1461,21 @@ function editDiary(id) {
   }
 
   document.getElementById("diaryModal").classList.add("active");
+}
+
+async function toggleDiarySharing(entry) {
+  const { data, error } = await db
+    .from("diary_entries")
+    .update({ is_shared: !entry.is_shared })
+    .eq("id", entry.id)
+    .select();
+
+  if (error || !data?.length) {
+    alert(error?.message || "Only the author can change who sees an entry.");
+    return;
+  }
+
+  await loadDiaryEntries();
 }
 
 async function deleteDiary(id) {

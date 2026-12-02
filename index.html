@@ -477,9 +477,33 @@
     <p class="loading-text">Loading songs...</p>
   </div>
 
+  <section id="bgMusicCard" class="home-card settings-card bg-music-card">
+    <h2>My background music</h2>
+    <p class="home-muted">Pick one uploaded track or a playlist. It's your own choice: your partner picks theirs. Music starts only when you press ▶ in the player, and keeps playing while you move between pages.</p>
+    <div class="bg-mode" role="radiogroup" aria-label="Background music type">
+      <label class="checkbox-row"><input type="radio" name="bgMode" value="track" checked onchange="renderMusicChooser()"> One track (repeats)</label>
+      <label class="checkbox-row"><input type="radio" name="bgMode" value="playlist" onchange="renderMusicChooser()"> Playlist (in this order)</label>
+    </div>
+    <ul id="bgTrackList" class="bg-track-list"></ul>
+    <div class="entry-actions">
+      <button class="upload-btn" type="button" onclick="saveBackgroundMusic()">Save my background music</button>
+      <button type="button" onclick="clearBackgroundMusic()">Clear</button>
+    </div>
+    <p id="bgMusicStatus" class="gate-status" role="status"></p>
+  </section>
+
   <div id="songViewer" class="song-viewer">
     <div class="youtube-panel">
       <h2 id="nowPlaying">Select a song</h2>
+
+      <div id="trackPanel" class="track-panel" hidden>
+        <p class="home-muted">🎧 Uploaded track · private to the two of you</p>
+        <div class="entry-actions">
+          <button class="upload-btn" type="button" id="trackPlayNow">▶ Play now</button>
+          <button class="danger" type="button" id="trackDelete">🗑 Delete track</button>
+        </div>
+        <p class="home-muted">"Play now" uses the music player at the bottom without changing your saved background music.</p>
+      </div>
 
       <iframe
         id="youtubePlayer"
@@ -630,6 +654,21 @@
 
 </div>
 
+<!-- BACKGROUND MUSIC PLAYER (persists across pages) -->
+<div id="musicBar" class="music-bar" hidden role="region" aria-label="Background music player">
+  <audio id="bgAudio" preload="none"></audio>
+  <div class="music-bar-title">
+    <span class="music-bar-icon" aria-hidden="true">🎵</span>
+    <span><strong id="musicTitle">Background music</strong><span id="musicSub" class="home-muted"></span></span>
+  </div>
+  <div class="music-bar-controls">
+    <button id="musicPlay" type="button" aria-label="Play">▶</button>
+    <button id="musicSkip" type="button" aria-label="Next track">⏭</button>
+    <button id="musicMute" type="button" aria-label="Mute" aria-pressed="false">🔊</button>
+    <input id="musicVolume" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volume">
+  </div>
+</div>
+
 <!-- LIGHTBOX -->
 <div id="lightbox" onclick="closeImg()">
   <img id="lightbox-img">
@@ -637,16 +676,34 @@
 
 <div id="uploadModal" class="modal-overlay">
   <div class="upload-modal">
-    <button class="modal-close" onclick="closeUploadModal()">×</button>
+    <button class="modal-close" onclick="closeUploadModal()" aria-label="Close">×</button>
 
-    <h2>Upload New Song</h2>
+    <h2>Add a song</h2>
 
-    <input id="songTitleInput" type="text" placeholder="Song title">
-    <input id="youtubeUrlInput" type="text" placeholder="YouTube link">
+    <input id="songTitleInput" type="text" placeholder="Song title" maxlength="120">
 
-    <textarea id="lyricsInput" placeholder="Paste lyrics here"></textarea>
+    <div class="image-source-tabs">
+      <button id="songFileTab" type="button" class="source-tab active" onclick="setSongSource('file')">🎧 Upload audio</button>
+      <button id="songLinkTab" type="button" class="source-tab" onclick="setSongSource('youtube')">▶ YouTube link</button>
+    </div>
 
-    <button class="upload-btn full" onclick="saveSong()">Save Song</button>
+    <div id="songFileSection">
+      <label class="file-upload-box" for="songFileInput">
+        <span class="file-upload-icon">🎵</span>
+        <strong>Choose an audio file</strong>
+        <span>MP3, M4A/AAC, WAV, OGG or WEBM · up to 50 MB</span>
+      </label>
+      <input id="songFileInput" type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/x-m4a,audio/wav,audio/x-wav,audio/ogg,audio/webm,.mp3,.m4a,.aac,.wav,.ogg,.webm" onchange="previewSongFile(event)" hidden>
+      <p id="songFileName" class="selected-file-name">No file selected</p>
+    </div>
+
+    <div id="songLinkSection" hidden>
+      <input id="youtubeUrlInput" type="text" placeholder="YouTube link">
+    </div>
+
+    <textarea id="lyricsInput" placeholder="Lyrics (optional)"></textarea>
+
+    <button id="songSaveButton" class="upload-btn full" onclick="saveSong()">Save Song</button>
   </div>
 </div>
 
@@ -917,6 +974,7 @@
 <script src="script.js"></script>
 <script src="exercise.js"></script>
 <script src="pet.js"></script>
+<script src="music.js"></script>
 <script src="app.js"></script>
 
 </body>
