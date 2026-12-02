@@ -15,6 +15,8 @@ If you already installed an older release, replace its files in the same folder 
 
 If there are still errors: open the extension’s Errors panel on chrome://extensions and copy the exact error text.
 
-VERSION 2.0.2: The pet works immediately. Optional AI needs Node.js, Ollama and the supplied local backend; read local-ai/README.md. Do not open popup.html directly.
+VERSION 2.1.0: The pet works immediately. Optional AI needs Node.js, Ollama and the supplied local backend; read local-ai/README.md. Do not open popup.html directly.
+
+Optional sync with Baobao Universe: Pet page → Link Chrome extension, then enter the code under Sync in this popup. Off unless you link; Unlink any time.
 
 Original pixel artwork and mouth retained. New wardrobe, mood profile and natural routine controls are in the popup. Refresh open webpages after updating.

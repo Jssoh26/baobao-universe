@@ -76,9 +76,21 @@ npm install          # pg, for the Node tests
 npm run test:db && npm run test:telegram && npm run test:exercise-web
 ```
 
-## Extension (Phase 3) and Google OAuth (Phase 5)
+## Xiaobaobao pet sync and the Chrome extension (Phase 3)
 
-These sections get filled in when those phases land. To prepare the Google OAuth client ahead of time, in Google Cloud Console → APIs & Services:
+There are no new secrets. `pet-sync` uses the automatic `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. It checks website users' Supabase JWTs itself, and checks extensions by their device token.
+
+```bash
+supabase functions deploy pet-sync --no-verify-jwt
+```
+
+The extension's sync endpoint is in `extension/settings.js` (`sync.endpoint`, `sync.apikey`), and its host is allowed in `extension/manifest.json` (`connect-src`). For a staging project, change both on a staging branch. `extension/tools/release.py` checks that they match.
+
+To install or update the extension, see [PHASE-3.md](PHASE-3.md#install-or-update-the-extension-load-unpacked).
+
+## Google OAuth (Phase 5)
+
+This section gets filled in when Phase 5 lands. To prepare the OAuth client ahead of time, in Google Cloud Console → APIs & Services:
 - Enable the **Google Calendar API**.
 - Create an OAuth client of type **Web application**.
 - Add the redirect URI from the table above.

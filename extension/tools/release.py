@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Validate and package a monotonic Xiaobaobao release; no dependency install required.
-python release.py PATH_TO_EXTENSION --version 2.0.2 --note 'Changes...' --out RELEASES
+python release.py PATH_TO_EXTENSION --version 2.1.0 --note 'Changes...' --out RELEASES
 Omit --version to reproduce an unchanged, not-yet-published local package.
 """
 import argparse,datetime,hashlib,json,pathlib,re,subprocess,zipfile
@@ -16,16 +16,19 @@ if a.version and (new<=version(m['version']) or not a.note):raise ValueError('Ve
 assert m['manifest_version']==3 and set(m['permissions'])=={'activeTab','scripting','storage'}
 assert not m.get('host_permissions') and not m.get('content_scripts')
 assert set(m['optional_host_permissions'])=={'https://*/*','http://*/*'}
-assert m['content_security_policy']['extension_pages']=="script-src 'self'; object-src 'none'; connect-src http://127.0.0.1:43187"
+# Network: local AI on loopback, plus the optional Baobao Universe sync endpoint (used only after linking).
+SYNC_HOST='https://xobbrvxbbbdokvgfvsga.supabase.co'
+assert m['content_security_policy']['extension_pages']==f"script-src 'self'; object-src 'none'; connect-src http://127.0.0.1:43187 {SYNC_HOST}"
+assert f"endpoint:'{SYNC_HOST}/functions/v1/pet-sync'" in (src/'settings.js').read_text()
 m['web_accessible_resources']=[{'resources':['assets/xiaobaobao-main.webp'],'matches':['http://*/*','https://*/*'],'use_dynamic_url':True}]
 assert f"version:'{v}'" in (src/'settings.js').read_text()
 assert f'<span class="version">{v}</span>' in (src/'popup.html').read_text()
-files=['00-START-HERE.txt','AGENTS.md','STYLE-GUIDE.md','manifest.json','settings.js','background.js','ai.js','life.js','motion.js','themes.js','behavior.js','popup.html','popup.css','popup.js','companion.js','icon48.png','icon128.png','assets/xiaobaobao-main.webp','README.md','PRIVACY.md','SECURITY.md','CHANGELOG.md','local-ai/server.mjs','local-ai/README.md','local-ai/START-LOCAL-AI.cmd','local-ai/test-server.mjs','tests/life.cjs','tests/background.cjs','tools/release.py']
+files=['00-START-HERE.txt','AGENTS.md','STYLE-GUIDE.md','manifest.json','settings.js','background.js','ai.js','life.js','motion.js','themes.js','behavior.js','popup.html','popup.css','popup.js','companion.js','sync.js','icon48.png','icon128.png','assets/xiaobaobao-main.webp','README.md','PRIVACY.md','SECURITY.md','CHANGELOG.md','local-ai/server.mjs','local-ai/README.md','local-ai/START-LOCAL-AI.cmd','local-ai/test-server.mjs','tests/life.cjs','tests/background.cjs','tests/sync.cjs','tools/release.py']
 for n in files:
  assert (src/n).is_file(),f'Missing {n}'
  if n.endswith(('.js','.mjs','.cjs')):
   subprocess.run(['node','--check',str(src/n)],check=True,capture_output=True)
-  if n not in ['ai.js','local-ai/server.mjs'] and not n.startswith(('tests/','local-ai/test-')):
+  if n not in ['ai.js','sync.js','local-ai/server.mjs'] and not n.startswith(('tests/','local-ai/test-')):
    assert not re.search(r'\b(fetch|XMLHttpRequest|WebSocket|eval|sendBeacon)\s*\(',(src/n).read_text()),f'Unexpected network/dynamic code: {n}'
 assert 'https://' not in (src/'popup.html').read_text()
 # This exact lossless atlas was compared against the supplied original's visible pixels.

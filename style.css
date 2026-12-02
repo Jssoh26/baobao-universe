@@ -3030,3 +3030,240 @@ button:disabled {
     min-height: 40px;
   }
 }
+
+/* =====================================================================
+   Phase 3 · Xiaobaobao
+   The original pixel atlas is shown at whole-pixel scale with
+   image-rendering: pixelated; growth only scales the whole bear.
+   ===================================================================== */
+
+.pet-layout {
+  width: 90%;
+  max-width: 1200px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.pet-adopt,
+.pet-devices {
+  width: 90%;
+  max-width: 1200px;
+  margin-bottom: 18px;
+}
+
+.pet-room-card {
+  grid-row: span 2;
+}
+
+.pet-room {
+  position: relative;
+  height: 330px;
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 24px;
+  box-sizing: border-box;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.5) 0 1px, transparent 2px),
+    radial-gradient(circle at 70% 30%, rgba(255, 255, 255, 0.4) 0 1px, transparent 2px),
+    radial-gradient(circle at 40% 60%, rgba(255, 255, 255, 0.35) 0 1px, transparent 2px),
+    radial-gradient(ellipse at 50% 100%, rgba(167, 139, 250, 0.45), transparent 55%),
+    linear-gradient(180deg, #1e1b4b, #312e81 70%, #4338ca);
+}
+
+.pet-figure {
+  --pet-growth: 1;
+  position: relative;
+  width: 96px;
+  height: 104px;
+  transform: scale(calc(2 * var(--pet-growth)));
+  transform-origin: 50% 100%;
+  transition: transform 0.6s ease;
+}
+
+.pet-sprite {
+  position: absolute;
+  inset: 0;
+  width: 96px;
+  height: 104px;
+  background-image: url("assets/xiaobaobao-main.webp");
+  background-size: 768px 1144px;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  image-rendering: pixelated;
+  transform-origin: 48px 64px;
+}
+
+.pet-wear {
+  position: absolute;
+  left: 34px;
+  top: 5px;
+  font: 25px/1 system-ui, sans-serif;
+  color: #f2cf7b;
+  filter: drop-shadow(0 1px 1px #60471e);
+  pointer-events: none;
+}
+
+.pet-wear.scarf {
+  top: 55px;
+}
+
+.pet-food {
+  position: absolute;
+  left: 58px;
+  top: 52px;
+  font: 18px/1 system-ui, sans-serif;
+}
+
+.pet-snore {
+  position: absolute;
+  right: -10px;
+  top: 0;
+  font: 700 12px/1 system-ui, sans-serif;
+  color: #e0e7ff;
+}
+
+.pet-mood-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.pet-mood-row h2 {
+  margin: 0;
+}
+
+.pet-meters {
+  display: grid;
+  gap: 8px;
+}
+
+.pet-meters label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pet-meters meter {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 12px;
+}
+
+.pet-feed-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.pet-feed-row select {
+  flex: 1;
+  min-width: 0;
+}
+
+.pet-feed-row .upload-btn {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.pet-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+
+.pet-actions button,
+.pet-wardrobe button {
+  margin: 0;
+  padding: 11px 12px;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  box-shadow: none;
+}
+
+.pet-wardrobe {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+
+.pet-wardrobe button {
+  font-size: 13px;
+  border-radius: 14px;
+  text-align: left;
+}
+
+.pet-wardrobe button[aria-pressed="true"] {
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  outline: 2px solid #c4b5fd;
+}
+
+.pet-keepsakes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+.pet-keepsakes li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 13px;
+}
+
+.pet-keepsakes li.locked {
+  opacity: 0.65;
+}
+
+.pet-keepsake-icon {
+  font-size: 22px;
+}
+
+.pet-partner-row {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.pet-mini {
+  position: relative;
+  flex: none;
+  width: 96px;
+  height: 104px;
+}
+
+@media (max-width: 900px) {
+  .pet-layout,
+  .pet-adopt,
+  .pet-devices {
+    width: 100%;
+  }
+
+  .pet-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .pet-room-card {
+    grid-row: auto;
+  }
+
+  .pet-room {
+    height: 290px;
+  }
+}

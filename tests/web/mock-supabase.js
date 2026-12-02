@@ -137,6 +137,14 @@
       if (window.__dbRpc) return window.__dbRpc(state.session.user.email, name, args || {});
       return rpcs[name] ? rpcs[name](args || {}) : err(`function public.${name} does not exist`);
     },
+    // Edge Functions: forwarded to a real handler when a test exposes __fnInvoke.
+    functions: {
+      async invoke(name, options = {}) {
+        if (!uid()) return err("Please sign in again.");
+        if (window.__fnInvoke) return window.__fnInvoke(state.session.user.email, name, options.body || {});
+        return err(`Function ${name} is not available in this mock.`);
+      }
+    },
     from: table => query(table),
     storage: {
       from: bucket => ({

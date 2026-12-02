@@ -1,4 +1,4 @@
-importScripts('settings.js','life.js','ai.js');
+importScripts('settings.js','life.js','ai.js','sync.js');
 'use strict';
 const FILES=XiaobaobaoConfig.files;
 let registrationQueue=Promise.resolve(), lifeQueue=Promise.resolve(), bulkQueue=Promise.resolve();
@@ -56,6 +56,8 @@ async function autoVisit(id){
 async function initialize(){await reconcile();await visitOpenTabs();}
 chrome.runtime.onInstalled.addListener(()=>safe(initialize()));
 chrome.runtime.onStartup.addListener(()=>safe(initialize()));
+// Optional cloud sync: retry anything queued while offline when Chrome starts.
+chrome.runtime.onStartup.addListener(()=>safe(XiaobaobaoSync.flush()));
 chrome.tabs.onActivated.addListener(info=>safe(autoVisit(info.tabId)));
 chrome.tabs.onUpdated.addListener((id,change)=>{if(change.status==='complete')safe(autoVisit(id));});
 chrome.permissions.onAdded.addListener(()=>safe(reconcile()));
@@ -70,11 +72,23 @@ function lifeAction(action){
   const raw=stored.companionProfile||{nextMealAt:stored.nextSnackAt||undefined};
   const act={...action};
   if(act.type==='tick')act.autonomy=!!(act.autonomy&&cfg.enabled&&cfg.naturalRoutine&&cfg.reactions&&!cfg.quiet);
+  if(act.type==='wear'){
+   await chrome.storage.local.set({accessory:act.accessory});
+   await XiaobaobaoSync.enqueue({type:'wear',accessory:act.accessory});
+   const keys=Object.keys(XiaobaobaoLife.foods);return {ok:true,state:XiaobaobaoLife.normalize(raw),profile:XiaobaobaoLife.summary(XiaobaobaoLife.normalize(raw)),event:'wear',food:keys[0]};
+  }
   const result=XiaobaobaoLife.transition(raw,act);
   await chrome.storage.local.set({companionProfile:result.state});
+  // When linked, care is also queued for the cloud (applied there exactly once).
+  if(['feed','cuddle','play','nap','wake'].includes(act.type))await XiaobaobaoSync.enqueue({type:act.type,food:act.food});
+  if(act.type==='tick')XiaobaobaoSync.tick(act).catch(()=>{});
   const keys=Object.keys(XiaobaobaoLife.foods);return {ok:true,...result,food:keys[Math.floor(Math.random()*keys.length)]};
  });return lifeQueue;
 }
+XiaobaobaoSync.useLifeRunner(fn=>{lifeQueue=lifeQueue.catch(()=>{}).then(fn);return lifeQueue;});
+// Extension pages (the popup, even when opened in a tab) — never content scripts on websites.
+function fromExtensionPage(s){if(!s.tab)return true;try{return typeof s.url==='string'&&s.url.startsWith(chrome.runtime.getURL(''));}catch{return false;}}
+async function withTimeout(promise,ms){let timer;try{return await Promise.race([promise,new Promise(r=>{timer=setTimeout(r,ms);})]);}finally{clearTimeout(timer);}}
 chrome.runtime.onMessage.addListener((m,s,reply)=>{
  if(s.id!==chrome.runtime.id)return;
  if(m?.type==='xb-register'){
@@ -82,11 +96,27 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
    await reconcile();return {ok:true,...(m.visitOpenTabs?await visitOpenTabs():{})};})().then(reply,e=>reply({ok:false,error:e.message}));return true;
  }
  if(m?.type==='xb-life'){
-  const allowed=['get','tick','feed','cuddle','nap','wake'];if(!allowed.includes(m.action))return;
+  const allowed=['get','tick','feed','cuddle','nap','wake','play','wear'];if(!allowed.includes(m.action))return;
   if(m.action==='tick'&&!s.tab)return;
-  lifeAction({type:m.action,elapsedMs:m.elapsedMs,autonomy:m.autonomy,busy:m.busy,food:Object.hasOwn(XiaobaobaoLife.foods,m.food)?m.food:'onigiri'}).then(reply,e=>reply({ok:false,error:e.message}));return true;
+  const accessories=['none','crown','bow','star','halo','headphones','scarf'];
+  if(m.action==='wear'&&!accessories.includes(m.accessory))return;
+  // A linked browser refreshes from the cloud first (popup: always; tabs: when stale), never waiting more than 4 s.
+  const before=m.action==='get'?withTimeout(XiaobaobaoSync.refresh(fromExtensionPage(s)).catch(()=>{}),4000):Promise.resolve();
+  before.then(()=>lifeAction({type:m.action,elapsedMs:m.elapsedMs,autonomy:m.autonomy,busy:m.busy,accessory:m.accessory,food:Object.hasOwn(XiaobaobaoLife.foods,m.food)?m.food:'onigiri'})).then(reply,e=>reply({ok:false,error:e.message}));return true;
  }
  if(m?.type==='xb-profile-import'&&!s.tab){
-  (async()=>{if(!m.profile||m.profile.schema!==1||typeof m.profile.energy!=='number'||JSON.stringify(m.profile).length>12000)throw Error('This is not a valid Xiaobaobao profile.');const state=XiaobaobaoLife.normalize(m.profile);await chrome.storage.local.set({companionProfile:state});return {ok:true,profile:XiaobaobaoLife.summary(state)};})().then(reply,e=>reply({ok:false,error:e.message}));return true;
+  (async()=>{if(await XiaobaobaoSync.isLinked())throw Error('This browser is linked to Baobao Universe. Unlink it before restoring a backup.');if(!m.profile||m.profile.schema!==1||typeof m.profile.energy!=='number'||JSON.stringify(m.profile).length>12000)throw Error('This is not a valid Xiaobaobao profile.');const state=XiaobaobaoLife.normalize(m.profile);await chrome.storage.local.set({companionProfile:state});return {ok:true,profile:XiaobaobaoLife.summary(state)};})().then(reply,e=>reply({ok:false,error:e.message}));return true;
+ }
+ if(m?.type==='xb-sync'&&fromExtensionPage(s)){
+  // Only the trusted popup can link, choose or unlink; pages and content scripts cannot.
+  const ops={
+   pair:()=>XiaobaobaoSync.pair(m.code,m.deviceName),
+   choose:()=>{if(!['imported','start_fresh','keep_cloud','use_extension'].includes(m.choice))throw Error('Choose an option.');return XiaobaobaoSync.choose(m.choice);},
+   unlink:()=>XiaobaobaoSync.unlink(),
+   status:()=>XiaobaobaoSync.status(),
+   now:async()=>{await XiaobaobaoSync.flush();await XiaobaobaoSync.refresh(true);return XiaobaobaoSync.status();}
+  };
+  if(!ops[m.op])return;
+  Promise.resolve().then(ops[m.op]).then(result=>reply({ok:true,result}),e=>reply({ok:false,error:e.message}));return true;
  }
 });

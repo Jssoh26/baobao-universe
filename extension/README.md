@@ -1,4 +1,4 @@
-# Xiaobaobao — Version 2.0.2
+# Xiaobaobao — Version 2.1.0
 A gentle pixel bear, ruler of the Baobao Universe. Independent project, not an official OpenAI or Google product.
 
 ## Install or update
@@ -33,6 +33,15 @@ See STYLE-GUIDE.md. The original pixel sheet is retained. His little straight mo
 
 ## Gentle controls
 Short local strolls, shared reaction cooldown (40s by default; 20/60 options), 650ms hover dwell, suppressed gestures in text fields, quiet mode, reduced-motion support, pause, hide and size controls. Speech stays close to him, scales with his size and enters with a small translation; the text remains visible if animations are paused. Long AI replies are shortened on-page and fully available in the popup. Escape hides him only while his controls are focused.
+
+## Optional Baobao Universe sync (2.1.0)
+1. Sign in to Baobao Universe, open **Pet**, and choose **Link Chrome extension**. A code appears that works once, for 10 minutes.
+2. In Chrome, open Xiaobaobao → **Sync**, enter the code and choose **Link this browser**.
+3. Choose once:
+   - If your account has no Xiaobaobao yet: **Import this browser's Xiaobaobao** or **Start fresh**.
+   - If it already has one: **Keep the website's** or **Use this browser's**. The other is set aside (archived on the server, or kept as a local backup), never merged.
+4. From then on, feeding, cuddles, play, naps and the wardrobe match on both sides. Chrome applies care instantly and confirms it with the server. The popup refreshes when it opens, and pages within about 20 seconds.
+5. Offline care is queued and sent once when you're back. To stop syncing, use **Unlink** (here or on the website); he stays here as he is.
 
 ## Optional local AI
 Read local-ai/README.md. Install Node.js 20+ and Ollama yourself, download/warm gemma3:1b, launch the supplied loopback backend with your extension ID and pair using its temporary code. AI is not preinstalled or automatically running. It uses no cloud key.

@@ -97,7 +97,7 @@ try {
   await bot.handleUpdate(update({ message: video }));
   await bot.handleUpdate(update({ message: message({ from: alice, chat: groupChat, text: "/log situps 15", reply_to_message: video }) }));
 
-  await a.page.click("text=↻ Refresh");
+  await a.page.click("#page7 >> text=↻ Refresh");
   await a.page.waitForFunction(() => document.querySelector("#telegramAccountState").textContent.includes("@alice_tg"));
   let board = await boardText(a.page, "Alice");
   assert.match(board, /Sit-ups\s+5 to go/);

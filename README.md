@@ -10,6 +10,7 @@ Telegram exercise challenge with carry-over and daily reminders.
 - Phase 1 changes and manual test flow: [docs/PHASE-1.md](docs/PHASE-1.md)
 - Phase 2 exercise challenge: [docs/PHASE-2.md](docs/PHASE-2.md)
 - Phase 2b exercise stats: [docs/PHASE-2B.md](docs/PHASE-2B.md)
+- Phase 3 Xiaobaobao pet + Chrome extension sync: [docs/PHASE-3.md](docs/PHASE-3.md)
 - Telegram bot, webhook and reminder setup: [docs/TELEGRAM-SETUP.md](docs/TELEGRAM-SETUP.md)
 
 Database changes live in `supabase/migrations` (apply with `supabase db push`,
@@ -22,4 +23,7 @@ npm run test:telegram      # bot + reminders against the local DB, mock Telegram
 npm run test:web           # browser smoke test with a mock Supabase client
 npm run test:exercise-web  # exercise page against the local DB
 npm run test:stats-web     # stats dashboard against the local DB
+npm run test:extension     # the Chrome extension's own tests (extension/)
+npm run test:pets          # pet sync: website + real extension background vs local DB
+npm run test:pet-web       # Pet page + the real extension loaded in Chromium
 ```

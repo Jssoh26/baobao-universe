@@ -457,8 +457,14 @@ function resetPrivateViews() {
   // Clear anything private that was rendered for the previous account.
   if (typeof exerciseOverview !== "undefined") exerciseOverview = null;
   if (typeof exerciseStats !== "undefined") exerciseStats = null;
+  if (typeof petData !== "undefined") {
+    petData = null;
+    if ($("petMain")) $("petMain").hidden = true;
+    if ($("petPartner")) $("petPartner").hidden = true;
+    if ($("petPairBox")) $("petPairBox").hidden = true;
+  }
   ["songButtons", "scrapbook", "videoGrid", "diaryCalendar", "diaryPreviewList", "lyricsContent",
-   "exerciseBoards", "myExerciseList", "statsCompare", "statsPeople"]
+   "exerciseBoards", "myExerciseList", "statsCompare", "statsPeople", "petDevices", "petKeepsakes"]
     .forEach(id => { if ($(id)) $(id).innerHTML = ""; });
   if (typeof diaryData !== "undefined") diaryData = [];
   if ($("youtubePlayer")) $("youtubePlayer").src = "";

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0 — 2026-12-05
+- Optional Baobao Universe sync. Link from the website's Pet page with a 10-minute, single-use code in the new Sync tab. Choose once whether to import this browser's Xiaobaobao, or which one to keep if a cloud pet already exists (a local copy is kept either way).
+- When linked, care is applied immediately, queued with unique action ids, and confirmed by the server, so it counts once across tabs, retries, offline time and the website.
+- Unlink here or on the website at any time; he stays on this computer as he is.
+- Only his game profile and accessory are synced. Site permissions, page position, preferences and local AI pairing never leave the browser.
+- New gentle "play" care (Dance / Ball), sharing the 1-minute care cooldown. The original artwork and mouth are unchanged.
+
 ## 2.0.2 — 2026-10-26
 - Preserve the exact original pixel bear and straight mouth; add natural mood-aware routines, hourly meals, 5–15 minute naps with Z/ZZ/ZZZ and gentle waking, friendship/stats/backups, optional wardrobe, expanding ball attention and kicks, visible-tab/startup recovery, readable scaled speech, shared lossless artwork and bounded animation/injection.
 

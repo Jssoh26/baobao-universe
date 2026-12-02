@@ -1,4 +1,12 @@
-# Version 2.0.2 — verification and performance
+# Version 2.1.0 — verification and performance
+
+## Optional sync (2.1.0)
+- **Network:** the one network endpoint added is the configured Baobao Universe pet-sync URL. It's listed in the extension CSP and in tools/release.py, and is used only by the background service worker after the user links.
+- **Linking:** the pairing code is single-use and expires in 10 minutes. The device token (256-bit random) is stored only as a SHA-256 hash on the server and can be revoked from either side. A revoked token makes the extension forget the link and keep working locally.
+- **Who can control sync:** only extension pages can link, choose or unlink. Content scripts on websites can't.
+- **Correctness:** care actions carry random ids and are applied once by the server, with optimistic version checks. The local queue survives restarts and offline time.
+- **Data sent:** only the pet profile, accessory and actions.
+
 
 ## Boundaries
 Manifest V3; required permissions remain activeTab, scripting and storage. Website/local-AI access is optional. No remote JavaScript, eval, telemetry, cloud AI, cookie/history API, native messaging, OS startup registration or page-message bridge. Browser tab activation/completed-load events restore only already-approved visits; URLs are checked transiently, never retained or used for analytics. No tab titles are collected.

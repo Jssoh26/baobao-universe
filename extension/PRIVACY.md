@@ -1,7 +1,14 @@
 # Xiaobaobao privacy policy
-Effective: 26 October 2026. Version 2.0.2.
+Effective: 5 December 2026. Version 2.1.0.
 
-Xiaobaobao is a local browser companion. No analytics, advertising, remote scripts, cloud account, cloud AI, cookie reading or browsing-history collection is included.
+Xiaobaobao is a local browser companion. No analytics, advertising, remote scripts, cloud AI, cookie reading or browsing-history collection is included.
+
+Optional Baobao Universe sync (off by default). Only if you link this browser with a code from your Baobao Universe Pet page, the extension sends to that service's pet-sync endpoint (your Supabase project):
+- his game profile (happiness, energy, friendship, snacks, nap and meal times)
+- his chosen accessory
+- your care actions, each with a random id
+
+It receives the saved pet back. The link is a random device token stored in this browser's extension storage. It is never included in profile exports, and you can revoke it here (Unlink) or on the website. Nothing is sent before linking or after unlinking. Site permissions, the pet's page position, your settings, the local AI pairing code, page content, URLs and browsing history are never sent. Unlinking keeps the pet on this computer as he is. A copy of the browser's own pet from before linking is kept locally.
 
 Local storage holds preferences, selected automatic website patterns, a normalized shared bear position, and a current companion profile (happiness, energy, friendship, totals and routine timestamps). These are game values, not inferred human emotions. No mouse/click/scroll histories, typed keys, page text, AI questions/answers, tab titles or navigation history are recorded. No affection is lost because of time away. Profile backups contain only the game profile; website permissions, browsing data and AI credentials are excluded. Imports are normalized to known fields.
 

@@ -46,6 +46,7 @@
 
   <nav class="sidebar-nav">
     <button class="nav-item active" data-page="5" onclick="goTo(5)">🏠 Home</button>
+    <button class="nav-item" data-page="8" onclick="goTo(8)">🐻 Pet</button>
     <button class="nav-item" data-page="7" onclick="goTo(7)">💪 Exercise</button>
     <button class="nav-item" data-page="1" onclick="goTo(1)">🎵 Songs</button>
     <button class="nav-item" data-page="2" onclick="goTo(2)">📖 Diary</button>
@@ -248,6 +249,99 @@
       <button class="upload-btn full secondary-btn" type="button" onclick="signOut()">Sign out</button>
     </section>
   </div>
+</div>
+
+<!-- PAGE 8: XIAOBAOBAO PET -->
+<div class="section page-center" id="page8">
+  <div class="page-header">
+    <div>
+      <h1>Xiaobaobao</h1>
+      <p id="petSubtitle">Your own little galaxy bear.</p>
+    </div>
+    <button class="upload-btn" type="button" onclick="loadPet(true)">↻ Refresh</button>
+  </div>
+
+  <p id="petStatus" class="gate-status exercise-status" role="status" aria-live="polite"></p>
+
+  <section id="petAdopt" class="home-card pet-adopt" hidden>
+    <h2>Adopt Xiaobaobao</h2>
+    <p class="home-muted">Start a new Xiaobaobao here. If he already lives in your Chrome extension, link the extension below instead and import him; you'll be asked which one to keep.</p>
+    <button class="upload-btn" type="button" onclick="adoptPet()">🐻 Adopt a new Xiaobaobao</button>
+  </section>
+
+  <div id="petMain" class="pet-layout" hidden>
+    <section class="home-card pet-room-card" aria-labelledby="petMood">
+      <div class="pet-room" id="petRoom">
+        <div class="pet-figure" id="petFigure">
+          <div class="pet-sprite" id="petSprite" role="img" aria-label="Xiaobaobao"></div>
+          <span class="pet-wear" id="petWear" aria-hidden="true"></span>
+          <span class="pet-food" id="petFood" aria-hidden="true" hidden></span>
+          <span class="pet-snore" id="petSnore" aria-hidden="true" hidden>Z</span>
+        </div>
+      </div>
+      <div class="pet-mood-row">
+        <h2 id="petMood">✦ Content</h2>
+        <span id="petBond" class="visibility-badge shared"></span>
+      </div>
+      <p id="petMoodHelp" class="home-muted"></p>
+      <div class="pet-meters">
+        <label>Happiness <span id="petHappyText"></span><meter id="petHappy" min="0" max="100"></meter></label>
+        <label>Energy <span id="petEnergyText"></span><meter id="petEnergy" min="0" max="100"></meter></label>
+        <label>Friendship <span id="petFriendText"></span><meter id="petFriend" min="0" max="100"></meter></label>
+      </div>
+      <p id="petNap" class="home-muted"></p>
+    </section>
+
+    <section class="home-card settings-card pet-care">
+      <h2>Care</h2>
+      <div class="pet-feed-row">
+        <label class="visually-hidden" for="petFoodSelect">Food</label>
+        <select id="petFoodSelect"></select>
+        <button class="upload-btn" type="button" data-pet-action="feed">🍙 Feed</button>
+      </div>
+      <div class="pet-actions">
+        <button type="button" data-pet-action="cuddle">♡ Cuddle</button>
+        <button type="button" data-pet-action="play">⚽ Play</button>
+        <button type="button" data-pet-action="nap">☾ Nap</button>
+        <button type="button" data-pet-action="wake">☀ Wake gently</button>
+      </div>
+      <p class="home-muted">Burgers and onigiri are his favourites. Friendship grows at most once a minute, and nothing is lost while you're away.</p>
+
+      <h3 class="exercise-subhead">Wardrobe</h3>
+      <div id="petWardrobe" class="pet-wardrobe" role="group" aria-label="What he wears"></div>
+    </section>
+
+    <section class="home-card settings-card pet-growth">
+      <h2>Growing together</h2>
+      <p><b id="petStage"></b> <span id="petStageNext" class="home-muted"></span></p>
+      <div class="exercise-bar" role="progressbar" id="petStageBar" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+      <p id="petCounters" class="home-muted"></p>
+      <h3 class="exercise-subhead">Keepsakes</h3>
+      <ul id="petKeepsakes" class="pet-keepsakes"></ul>
+    </section>
+
+    <section class="home-card settings-card pet-partner" id="petPartner" hidden>
+      <h2 id="petPartnerTitle">Partner's Xiaobaobao</h2>
+      <div class="pet-partner-row">
+        <div class="pet-mini"><div class="pet-sprite" id="petPartnerSprite" role="img" aria-label="Partner's Xiaobaobao"></div><span class="pet-wear" id="petPartnerWear" aria-hidden="true"></span></div>
+        <p id="petPartnerText" class="home-muted"></p>
+      </div>
+      <p class="home-muted">Look, don't touch: only your partner can care for their Xiaobaobao.</p>
+    </section>
+  </div>
+
+  <section class="home-card settings-card pet-devices">
+    <h2>Chrome extension</h2>
+    <p class="home-muted">Optional. Link your Xiaobaobao Chrome extension (2.1.0 or newer) so he's the same bear in Chrome and here. Only his care, progress and accessory sync. Site permissions, his page position, browser settings and local AI pairing stay in Chrome.</p>
+    <button class="upload-btn" type="button" onclick="createPetPairCode()">🔗 Link Chrome extension</button>
+    <div id="petPairBox" class="telegram-code-box" hidden>
+      <p>In Chrome, open the Xiaobaobao extension → <b>Sync</b> → enter this code:</p>
+      <code id="petPairCode" class="telegram-code"></code>
+      <p id="petPairExpiry" class="home-muted"></p>
+    </div>
+    <h3 class="exercise-subhead">Linked browsers</h3>
+    <ul id="petDevices" class="exercise-log-list"></ul>
+  </section>
 </div>
 
 <!-- PAGE 7: EXERCISE CHALLENGE -->
@@ -822,6 +916,7 @@
 <script src="supabase.js"></script>
 <script src="script.js"></script>
 <script src="exercise.js"></script>
+<script src="pet.js"></script>
 <script src="app.js"></script>
 
 </body>

@@ -60,6 +60,6 @@ Google OAuth ──callback──▶ Edge Function google-calendar (tokens encry
 | **1 (this branch)** | Individual sign-in, couple spaces with invite links, RLS on all existing tables, private media bucket, protected Home dashboard, a procedure for legacy content |
 | **2 (done, local only)** | Telegram linking (single-use codes), group linking, `/log` replies to videos, DM guided flow, idempotent logging, corrections, targets with history, carry-over balances, server-side reminders |
 | **2b (done, local only)** | Exercise dashboard: balances, history, weekly totals, on-time rate, streaks, % of goal comparison, optional labelled calorie estimate |
-| 3 | Xiaobaobao on the website, server-owned pet state, idempotent care actions, extension device linking, one-time import with conflict choice |
+| **3 (done, local only)** | Xiaobaobao on the website, server-owned pet state, idempotent care actions, extension device linking, one-time import with conflict choice |
 | 4 | Couple music library with uploads, persistent background player; diary with one entry per person per day, emotions, per-entry sharing |
 | 5 | Google Calendar per partner: calendar choice, busy-only by default, details opt-in, disconnect and revoke |

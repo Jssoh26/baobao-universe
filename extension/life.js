@@ -67,6 +67,12 @@ var XiaobaobaoLife = (() => {
       if(type==='feed'){state.energy=clamp(state.energy+10,0,100);state.snacks++;state.nextMealAt=now+60*MINUTE;if(favorite)state.lastFavoriteAt=now;event=favorite?'favorite':'eat';}
       else event='cuddle';
     }
+    if(type==='play') {
+      // Gentle play: shares the care cooldown, costs a little energy, never lowers bond.
+      if(state.napUntil>now){state.napUntil=0;state.napStartedAt=0;state.awakeMs=0;}
+      if(!state.lastCareAt||now-state.lastCareAt>=MINUTE){state.friendship=clamp(state.friendship+1,0,100);state.happiness=clamp(state.happiness+6,0,100);state.lastCareAt=now;}
+      state.energy=clamp(state.energy-3,0,100);event='play';
+    }
     return {state,profile:summary(state,now),event};
   }
   return Object.freeze({MINUTE,foods,normalize,transition,summary});

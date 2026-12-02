@@ -64,6 +64,11 @@ function showPage(page) {
   currentPage = page;
 
   updateRoadmap();
+
+  // Refresh Xiaobaobao (care given in Chrome) whenever the Pet page opens.
+  if (page === 8 && typeof loadPet === "function" && window.baobao?.coupleId) {
+    loadPet();
+  }
 }
 
 function next() {
@@ -402,7 +407,8 @@ async function loadCoupleContent() {
     loadDiaryEntries(),
     loadMemories(),
     loadVideos(),
-    typeof loadExercise === "function" ? loadExercise() : null
+    typeof loadExercise === "function" ? loadExercise() : null,
+    typeof loadPet === "function" ? loadPet() : null
   ]);
   results
     .filter(result => result.status === "rejected")

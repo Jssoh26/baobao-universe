@@ -3,13 +3,17 @@
   "private": true,
   "description": "A private couple space: songs, diary, memories, videos, and more.",
   "scripts": {
-    "check": "node --check script.js && node --check app.js && node --check exercise.js && node --check supabase.js && node --check tests/web/mock-supabase.js && node --check supabase/functions/_shared/telegram-bot.mjs && node --check supabase/functions/_shared/reminders.mjs",
+    "check": "node --check script.js && node --check app.js && node --check exercise.js && node --check pet.js && node --check supabase.js && node --check tests/web/mock-supabase.js && node --check supabase/functions/_shared/telegram-bot.mjs && node --check supabase/functions/_shared/reminders.mjs && node scripts/build-life-module.mjs --check",
     "test:db": "bash supabase/tests/run.sh",
     "test:telegram": "node --test tests/telegram/bot.test.mjs",
     "test:web": "node tests/web/phase1-smoke.cjs",
     "test:exercise-web": "node tests/web/phase2-exercise.mjs",
-    "test": "npm run check && npm run test:db && npm run test:telegram && npm run test:web && npm run test:exercise-web && npm run test:stats-web",
-    "test:stats-web": "node tests/web/phase2b-stats.mjs"
+    "test": "npm run check && npm run test:extension && npm run test:db && npm run test:telegram && npm run test:pets && npm run test:web && npm run test:exercise-web && npm run test:stats-web && npm run test:pet-web",
+    "test:stats-web": "node tests/web/phase2b-stats.mjs",
+    "test:pets": "node --test tests/pets/pet-sync.test.mjs",
+    "test:pet-web": "node tests/web/phase3-pet-extension.mjs",
+    "test:extension": "cd extension && node tests/life.cjs && node tests/background.cjs && node tests/sync.cjs && node local-ai/test-server.mjs",
+    "build:life": "node scripts/build-life-module.mjs"
   },
   "devDependencies": {
     "pg": "^8.13.1"
