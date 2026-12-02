@@ -12,6 +12,7 @@ Telegram exercise challenge with carry-over and daily reminders.
 - Phase 2b exercise stats: [docs/PHASE-2B.md](docs/PHASE-2B.md)
 - Phase 3 Xiaobaobao pet + Chrome extension sync: [docs/PHASE-3.md](docs/PHASE-3.md)
 - Phase 4 music library, background player and diary: [docs/PHASE-4.md](docs/PHASE-4.md)
+- Phase 5 read-only Google Calendar + setup and staging test: [docs/PHASE-5.md](docs/PHASE-5.md)
 - Telegram bot, webhook and reminder setup: [docs/TELEGRAM-SETUP.md](docs/TELEGRAM-SETUP.md)
 
 Database changes live in `supabase/migrations` (apply with `supabase db push`,
@@ -28,4 +29,6 @@ npm run test:extension     # the Chrome extension's own tests (extension/)
 npm run test:pets          # pet sync: website + real extension background vs local DB
 npm run test:pet-web       # Pet page + the real extension loaded in Chromium
 npm run test:music-diary-web  # uploads, background player, diary vs local DB + storage policies
+npm run test:calendar      # Google Calendar handler vs local DB + mock Google
+npm run test:calendar-web  # Calendar page, two time zones, sharing changes, two couples
 ```

@@ -62,4 +62,4 @@ Google OAuth ──callback──▶ Edge Function google-calendar (tokens encry
 | **2b (done, local only)** | Exercise dashboard: balances, history, weekly totals, on-time rate, streaks, % of goal comparison, optional labelled calorie estimate |
 | **3 (done, local only)** | Xiaobaobao on the website, server-owned pet state, idempotent care actions, extension device linking, one-time import with conflict choice |
 | **4 (done, local only)** | Couple music library with uploads, persistent background player; diary with one entry per person per day, emotions, per-entry sharing |
-| 5 | Google Calendar per partner: calendar choice, busy-only by default, details opt-in, disconnect and revoke |
+| **5 (done, local only)** | Google Calendar per partner: calendar choice, busy-only by default, details opt-in, disconnect and revoke |

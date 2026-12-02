@@ -17,7 +17,7 @@ Secrets never go in the static site or in git. The browser only gets the Supabas
 | `REMINDER_CRON_SECRET` | Edge Function secret, plus a Vault secret read by `pg_cron` | 2 | Authorises the scheduler's call to `send-reminders` |
 | `GOOGLE_CLIENT_ID` | Edge Function secret | 5 | OAuth client (Web application) |
 | `GOOGLE_CLIENT_SECRET` | Edge Function secret | 5 | OAuth client secret |
-| `GOOGLE_REDIRECT_URI` | Edge Function secret | 5 | `https://<project-ref>.functions.supabase.co/google-calendar/callback` |
+| `GOOGLE_REDIRECT_URI` | Edge Function secret | 5 | `https://<project-ref>.supabase.co/functions/v1/google-calendar/callback` |
 | `TOKEN_ENCRYPTION_KEY` | Edge Function secret | 5 | 32-byte base64 key. Encrypts Google refresh tokens at rest. |
 
 Phases 2–5 will add a `supabase/functions/.env.example` that lists these, and each phase's notes will say exactly which ones it needs.
@@ -88,10 +88,6 @@ The extension's sync endpoint is in `extension/settings.js` (`sync.endpoint`, `s
 
 To install or update the extension, see [PHASE-3.md](PHASE-3.md#install-or-update-the-extension-load-unpacked).
 
-## Google OAuth (Phase 5)
+## Google Calendar (Phase 5)
 
-This section gets filled in when Phase 5 lands. To prepare the OAuth client ahead of time, in Google Cloud Console → APIs & Services:
-- Enable the **Google Calendar API**.
-- Create an OAuth client of type **Web application**.
-- Add the redirect URI from the table above.
-- Add both of you as test users while the app is in "Testing".
+See [PHASE-5.md](PHASE-5.md#google-oauth-setup) for the Google Cloud steps, the secrets (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `TOKEN_ENCRYPTION_KEY`, `APP_BASE_URL`) and the deploy command (`supabase functions deploy google-calendar --no-verify-jwt`).

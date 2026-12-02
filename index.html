@@ -47,6 +47,7 @@
   <nav class="sidebar-nav">
     <button class="nav-item active" data-page="5" onclick="goTo(5)">🏠 Home</button>
     <button class="nav-item" data-page="8" onclick="goTo(8)">🐻 Pet</button>
+    <button class="nav-item" data-page="9" onclick="goTo(9)">📅 Calendar</button>
     <button class="nav-item" data-page="7" onclick="goTo(7)">💪 Exercise</button>
     <button class="nav-item" data-page="1" onclick="goTo(1)">🎵 Songs</button>
     <button class="nav-item" data-page="2" onclick="goTo(2)">📖 Diary</button>
@@ -249,6 +250,63 @@
       <button class="upload-btn full secondary-btn" type="button" onclick="signOut()">Sign out</button>
     </section>
   </div>
+</div>
+
+<!-- PAGE 9: GOOGLE CALENDAR (read-only) -->
+<div class="section page-center" id="page9">
+  <div class="page-header">
+    <div>
+      <h1>Our Schedule</h1>
+      <p id="calTzLine">Read-only, from Google Calendar.</p>
+    </div>
+  </div>
+
+  <p id="calStatus" class="gate-status exercise-status" role="status" aria-live="polite"></p>
+
+
+  <section class="home-card cal-card cal-schedule">
+    <div class="cal-toolbar">
+      <div class="stats-range cal-tabs" role="tablist" aria-label="Whose schedule">
+        <button type="button" role="tab" id="calTabMine" aria-selected="true" onclick="setCalendarTab('mine')">My schedule</button>
+        <button type="button" role="tab" id="calTabPartner" aria-selected="false" onclick="setCalendarTab('partner')">Partner's schedule</button>
+      </div>
+      <div class="cal-nav">
+        <button type="button" aria-label="Previous week" onclick="moveCalendarWeek(-1)">‹</button>
+        <button type="button" onclick="moveCalendarWeek(0)">Today</button>
+        <button type="button" aria-label="Next week" onclick="moveCalendarWeek(1)">›</button>
+      </div>
+    </div>
+    <p id="calRangeLine" class="home-muted"></p>
+    <div id="calAgenda" class="cal-agenda" role="tabpanel" aria-live="polite"></div>
+  </section>
+
+  <section id="calConnectCard" class="home-card settings-card cal-card" hidden>
+    <h2 id="calConnectTitle">Connect your Google Calendar</h2>
+    <p class="home-muted" id="calConnectText">Baobao Universe asks Google for <b>read-only</b> access to your calendar list and events. It can never create, change or delete anything. Your calendars stay private until you choose to share them, and then only as busy times unless you allow details.</p>
+    <button class="upload-btn" type="button" id="calConnectButton" onclick="connectGoogleCalendar()">📅 Connect Google Calendar</button>
+  </section>
+
+  <section id="calSettingsCard" class="home-card settings-card cal-card" hidden>
+    <h2>My calendars &amp; sharing</h2>
+    <p id="calAccount" class="home-muted"></p>
+    <label class="checkbox-row cal-share-toggle">
+      <input type="checkbox" id="calShareToggle">
+      <span id="calShareLabel">Share with my partner</span>
+    </label>
+    <p class="home-muted">Off by default. When on, your partner sees only what each calendar allows below. "Busy only" shows time blocks with no titles, places, notes, guests or meeting links. Events marked private in Google are always busy-only.</p>
+    <div id="calCalendarList" class="cal-calendar-list"></div>
+    <div class="entry-actions">
+      <button class="upload-btn" type="button" onclick="saveCalendarSettings()">Save</button>
+      <button type="button" id="calPreviewButton" onclick="previewPartnerView()">👀 Preview what my partner sees</button>
+    </div>
+    <div id="calPreview" class="cal-preview" hidden>
+      <h3 class="exercise-subhead" id="calPreviewTitle">What your partner sees</h3>
+      <div id="calPreviewAgenda" class="cal-agenda"></div>
+    </div>
+    <hr class="cal-divider">
+    <button type="button" class="danger" onclick="disconnectGoogleCalendar()">Disconnect Google Calendar</button>
+    <p class="home-muted">Disconnecting revokes access at Google, deletes stored tokens and cached events, and immediately removes your partner's view.</p>
+  </section>
 </div>
 
 <!-- PAGE 8: XIAOBAOBAO PET -->
@@ -975,6 +1033,7 @@
 <script src="exercise.js"></script>
 <script src="pet.js"></script>
 <script src="music.js"></script>
+<script src="calendar.js"></script>
 <script src="app.js"></script>
 
 </body>

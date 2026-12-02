@@ -29,11 +29,32 @@ export function createHarness() {
     }
   }
 
-  // Same contract as supabase/functions/_shared/supabase-rpc.js
+  // Same contract as supabase/functions/_shared/supabase-rpc.mjs. Like
+  // PostgREST, arguments are matched to the function's declared parameter
+  // types: jsonb gets JSON, arrays get Postgres arrays.
+  const argTypes = new Map();
+  async function typesFor(name) {
+    if (!argTypes.has(name)) {
+      const { rows } = await pool.query(
+        `select a.name, a.type from pg_proc p,
+           lateral unnest(p.proargnames, p.proargtypes::regtype[]::text[]) as a(name, type)
+          where p.proname = $1 and p.pronamespace = 'public'::regnamespace`, [name]);
+      argTypes.set(name, Object.fromEntries(rows.map((r) => [r.name, r.type])));
+    }
+    return argTypes.get(name);
+  }
+
   async function rpc(name, args = {}) {
+    const types = await typesFor(name);
     const keys = Object.keys(args);
-    const sql = `select public.${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join(", ")}) as r`;
-    const values = keys.map((k) => (args[k] !== null && typeof args[k] === "object" ? JSON.stringify(args[k]) : args[k]));
+    const cast = (k) => (types[k] ? `::${types[k]}` : "");
+    const sql = `select public.${name}(${keys.map((k, i) => `${k} => $${i + 1}${cast(k)}`).join(", ")}) as r`;
+    const values = keys.map((k) => {
+      const v = args[k];
+      if (v === null || v === undefined) return null;
+      if (types[k] === "jsonb" || types[k] === "json") return JSON.stringify(v);
+      return v;
+    });
     const result = await inRole("service_role", null, sql, values);
     return result.rows[0].r;
   }

@@ -462,6 +462,7 @@ function resetPrivateViews() {
     renderMusicChooser.initialised = false;
   }
   if (typeof songData !== "undefined") songData = [];
+  if (typeof resetCalendar === "function") resetCalendar();
   if (typeof petData !== "undefined") {
     petData = null;
     if ($("petMain")) $("petMain").hidden = true;

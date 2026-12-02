@@ -69,6 +69,11 @@ function showPage(page) {
   if (page === 8 && typeof loadPet === "function" && window.baobao?.coupleId) {
     loadPet();
   }
+
+  // The schedule is fetched when the Calendar page opens (never cached in the page).
+  if (page === 9 && typeof loadCalendarEvents === "function" && window.baobao?.coupleId) {
+    loadCalendarEvents();
+  }
 }
 
 function next() {
@@ -513,7 +518,8 @@ async function loadCoupleContent() {
     loadMemories(),
     loadVideos(),
     typeof loadExercise === "function" ? loadExercise() : null,
-    typeof loadPet === "function" ? loadPet() : null
+    typeof loadPet === "function" ? loadPet() : null,
+    typeof loadCalendar === "function" ? loadCalendar() : null
   ]);
   results
     .filter(result => result.status === "rejected")
