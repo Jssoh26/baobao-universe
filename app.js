@@ -455,7 +455,9 @@ function resetPrivateViews() {
     profile: null, members: [], activeInvite: null
   });
   // Clear anything private that was rendered for the previous account.
-  ["songButtons", "scrapbook", "videoGrid", "diaryCalendar", "diaryPreviewList", "lyricsContent"]
+  if (typeof exerciseOverview !== "undefined") exerciseOverview = null;
+  ["songButtons", "scrapbook", "videoGrid", "diaryCalendar", "diaryPreviewList", "lyricsContent",
+   "exerciseBoards", "myExerciseList"]
     .forEach(id => { if ($(id)) $(id).innerHTML = ""; });
   if (typeof diaryData !== "undefined") diaryData = [];
   if ($("youtubePlayer")) $("youtubePlayer").src = "";

@@ -13,7 +13,7 @@ The site is static: `index.html`, `style.css` and `script.js`, served by a stati
 | Memory Wall | `public.memories` (image_url, caption, memory_date, location, created_at). Files go to the **public** bucket `memory-images/uploads/…` and are shown via public URLs. | Older static photos are in `/images` (the commented-out list in `script.js`). |
 | Monthly Videos | `public.monthly_videos` (title, description, month, year, drive_url, thumbnail_url, created_at) | Google Drive preview links. Videos stay in Drive. |
 
-**Access model today.** There is no sign-in. Every read and write uses the anon role, so the live policies must allow anon to read and write all four tables. In practice, anyone who finds the URL (and the key in the page source) can read and change your diary.
+**Access model today (UNVERIFIED).** The site has no sign-in, and every read and write goes through the publishable key. That suggests the live policies allow the anon role to read and write all four tables, which would let anyone with the URL (and the key in the page source) read and change the diary. **This hasn't been confirmed.** The live policies couldn't be read from here, and the site may rely on settings this review can't see. It stays marked unverified until the export in [`LEGACY-CONTENT.md`](LEGACY-CONTENT.md#1-export-the-live-schema-and-policies) is inspected.
 
 **Bugs and risks found and fixed in Phase 1**
 - **XSS (script injection):** lyrics, memory captions and image URLs were inserted with `innerHTML`. They are now escaped or set as text. This matters once a second account can write data.
@@ -58,7 +58,7 @@ Google OAuth ──callback──▶ Edge Function google-calendar (tokens encry
 | Phase | Scope |
 | --- | --- |
 | **1 (this branch)** | Individual sign-in, couple spaces with invite links, RLS on all existing tables, private media bucket, protected Home dashboard, a procedure for legacy content |
-| 2 | Telegram linking (single-use codes), group linking, `/log` replies to videos, DM guided flow, idempotent logging, corrections, targets with history, carry-over balances, server-side reminders |
+| **2 (done, local only)** | Telegram linking (single-use codes), group linking, `/log` replies to videos, DM guided flow, idempotent logging, corrections, targets with history, carry-over balances, server-side reminders |
 | 2b | Exercise dashboard: balances, history, weekly totals, on-time rate, streaks, % of goal comparison, optional labelled calorie estimate |
 | 3 | Xiaobaobao on the website, server-owned pet state, idempotent care actions, extension device linking, one-time import with conflict choice |
 | 4 | Couple music library with uploads, persistent background player; diary with one entry per person per day, emotions, per-entry sharing |

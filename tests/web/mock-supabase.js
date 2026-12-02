@@ -130,7 +130,13 @@
       async signInWithOtp() { return { data: {}, error: null }; },
       async signOut() { state.session = null; save(); emit("SIGNED_OUT"); return { error: null }; }
     },
-    rpc: async (name, args) => (uid() ? rpcs[name](args || {}) : err("permission denied for function " + name)),
+    // When a test exposes window.__dbRpc, RPCs run against the real local test
+    // database as the signed-in user (see tests/web/phase2-exercise.mjs).
+    rpc: async (name, args) => {
+      if (!uid()) return err("permission denied for function " + name);
+      if (window.__dbRpc) return window.__dbRpc(state.session.user.email, name, args || {});
+      return rpcs[name] ? rpcs[name](args || {}) : err(`function public.${name} does not exist`);
+    },
     from: table => query(table),
     storage: {
       from: bucket => ({

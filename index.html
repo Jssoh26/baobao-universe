@@ -46,6 +46,7 @@
 
   <nav class="sidebar-nav">
     <button class="nav-item active" data-page="5" onclick="goTo(5)">🏠 Home</button>
+    <button class="nav-item" data-page="7" onclick="goTo(7)">💪 Exercise</button>
     <button class="nav-item" data-page="1" onclick="goTo(1)">🎵 Songs</button>
     <button class="nav-item" data-page="2" onclick="goTo(2)">📖 Diary</button>
     <button class="nav-item" data-page="3" onclick="goTo(3)">📷 Memories</button>
@@ -168,6 +169,11 @@
       </div>
     </section>
 
+    <button class="home-card home-tile home-tile-wide" type="button" onclick="goTo(7)">
+      <span class="home-tile-icon">💪</span>
+      <strong id="homeExerciseRemaining">—</strong>
+      <span id="homeExerciseLabel">reps left today</span>
+    </button>
     <button class="home-card home-tile" type="button" onclick="goTo(1)">
       <span class="home-tile-icon">🎵</span>
       <strong id="homeSongsCount">—</strong>
@@ -240,6 +246,92 @@
         <p id="inviteStatus" class="gate-status" role="status"></p>
       </div>
       <button class="upload-btn full secondary-btn" type="button" onclick="signOut()">Sign out</button>
+    </section>
+  </div>
+</div>
+
+<!-- PAGE 7: EXERCISE CHALLENGE -->
+<div class="section page-center" id="page7">
+  <div class="page-header">
+    <div>
+      <h1>Exercise Challenge</h1>
+      <p id="exerciseDayLine">Your daily reps, with carry-over.</p>
+    </div>
+    <button class="upload-btn" type="button" onclick="loadExercise()">↻ Refresh</button>
+  </div>
+
+  <p id="exerciseStatus" class="gate-status exercise-status" role="status"></p>
+
+  <div id="exerciseBoards" class="exercise-boards"></div>
+
+  <div class="settings-grid exercise-settings">
+    <section class="home-card settings-card">
+      <h2>Log reps here</h2>
+      <p class="home-muted">For when you are not in Telegram. Telegram check-ins show up here too.</p>
+      <form id="webLogForm" onsubmit="return submitWebLog(event)">
+        <label class="gate-label" for="webLogExercise">Exercise</label>
+        <select id="webLogExercise" required></select>
+        <label class="gate-label" for="webLogReps">Reps</label>
+        <input id="webLogReps" type="number" min="1" max="10000" inputmode="numeric" required>
+        <button class="upload-btn full" type="submit">＋ Log</button>
+      </form>
+    </section>
+
+    <section class="home-card settings-card">
+      <h2>My exercises</h2>
+      <p class="home-muted">Target changes start tomorrow, so today and your history stay as they were.</p>
+      <div id="myExerciseList" class="my-exercise-list"></div>
+      <form id="addExerciseForm" onsubmit="return submitAddExercise(event)">
+        <label class="gate-label" for="addExercisePreset">Add an exercise</label>
+        <select id="addExercisePreset" onchange="toggleCustomExercise()">
+          <option value="Push-ups">Push-ups</option>
+          <option value="Sit-ups">Sit-ups</option>
+          <option value="Jumping jacks">Jumping jacks</option>
+          <option value="__custom">Custom…</option>
+        </select>
+        <input id="addExerciseCustom" type="text" maxlength="40" placeholder="e.g. Squats" hidden>
+        <label class="gate-label" for="addExerciseTarget">Daily target (reps)</label>
+        <input id="addExerciseTarget" type="number" min="1" max="10000" inputmode="numeric" value="10" required>
+        <button class="upload-btn full" type="submit">Add exercise</button>
+      </form>
+    </section>
+
+    <section class="home-card settings-card">
+      <h2>Daily reminder</h2>
+      <form id="reminderForm" onsubmit="return submitReminder(event)">
+        <label class="checkbox-row">
+          <input id="reminderEnabled" type="checkbox" checked>
+          Send me a daily reminder
+        </label>
+        <label class="gate-label" for="reminderTime">Time (<span id="reminderTimezone">our timezone</span>)</label>
+        <input id="reminderTime" type="time" value="08:00" required>
+        <label class="gate-label" for="reminderDestination">Send it to</label>
+        <select id="reminderDestination">
+          <option value="dm">My Telegram DM</option>
+          <option value="group">Our linked Telegram group</option>
+        </select>
+        <button class="upload-btn full" type="submit">Save reminder</button>
+      </form>
+    </section>
+
+    <section class="home-card settings-card">
+      <h2>Telegram</h2>
+      <div id="telegramAccountState" class="home-muted"></div>
+      <div class="entry-actions">
+        <button id="telegramLinkButton" type="button" onclick="createTelegramCode('account')">🔗 Link my Telegram</button>
+        <button id="telegramUnlinkButton" type="button" class="danger" onclick="unlinkTelegram()" hidden>Unlink</button>
+      </div>
+      <div id="telegramGroupState" class="home-muted"></div>
+      <div class="entry-actions">
+        <button id="telegramGroupButton" type="button" onclick="createTelegramCode('group')">👥 Link our group</button>
+        <button id="telegramGroupUnlinkButton" type="button" class="danger" onclick="unlinkTelegramGroup()" hidden>Unlink group</button>
+      </div>
+      <div id="telegramCodeBox" class="telegram-code-box" hidden>
+        <p id="telegramCodeHelp"></p>
+        <code id="telegramCode" class="telegram-code"></code>
+        <a id="telegramDeepLink" class="upload-btn" target="_blank" rel="noopener" hidden>Open Telegram</a>
+        <p id="telegramCodeExpiry" class="home-muted"></p>
+      </div>
     </section>
   </div>
 </div>
@@ -701,6 +793,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="supabase.js"></script>
 <script src="script.js"></script>
+<script src="exercise.js"></script>
 <script src="app.js"></script>
 
 </body>

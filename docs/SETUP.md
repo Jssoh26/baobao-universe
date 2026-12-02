@@ -9,6 +9,7 @@ Secrets never go in the static site or in git. The browser only gets the Supabas
 | `SUPABASE_URL` | `supabase.js` constant (public); auto-injected into Edge Functions | 1 | Project URL |
 | `SUPABASE_ANON_KEY` | `supabase.js` constant (public); auto-injected into Edge Functions | 1 | Publishable key. Safe to expose only because RLS covers every table. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Edge Functions only (auto-injected). **Never** in the browser or the extension. | 2+ | Server-side writes after verifying Telegram, Google or the extension |
+| `TELEGRAM_BOT_USERNAME` (website) | `supabase.js` constant (public) | 2 | Bot username for the "Open Telegram" links. Empty = show the code only. |
 | `APP_BASE_URL` | Edge Function secret | 2+ | Public site URL, e.g. `https://jssoh26.github.io/baobao-universe/`, used for links in bot messages and OAuth redirects |
 | `TELEGRAM_BOT_TOKEN` | Edge Function secret | 2 | From @BotFather |
 | `TELEGRAM_BOT_USERNAME` | Edge Function secret | 2 | Bot username without `@`. Used to build `t.me` links. |
@@ -63,12 +64,22 @@ This uses Playwright and Chromium. The test swaps the Supabase CDN script for `t
 npm run test:web
 ```
 
-## Telegram (Phase 2), scheduler (Phase 2), extension (Phase 3), Google OAuth (Phase 5)
+## Telegram and the reminder scheduler (Phase 2)
 
-These sections are filled in as each phase lands. The variable names above are fixed now so you can create the bot and the Google OAuth client ahead of time:
-- **Telegram:** @BotFather → `/newbot`. In the bot settings, turn **Group Privacy** *off* so the bot can see `/log` replies in your group.
-- **Google:** Google Cloud Console → APIs & Services:
-  - Enable the **Google Calendar API**.
-  - Create an OAuth client of type **Web application**.
-  - Add the redirect URI above.
-  - Add both of you as test users while the app is in "Testing".
+See [TELEGRAM-SETUP.md](TELEGRAM-SETUP.md) for the BotFather steps, secrets, function deploys, `setWebhook`, the pg_cron/pg_net schedule and a live test.
+
+Local tests need no Telegram or Supabase credentials:
+
+```bash
+export PGHOST=/var/run/postgresql PGUSER=postgres
+npm install          # pg, for the Node tests
+npm run test:db && npm run test:telegram && npm run test:exercise-web
+```
+
+## Extension (Phase 3) and Google OAuth (Phase 5)
+
+These sections get filled in when those phases land. To prepare the Google OAuth client ahead of time, in Google Cloud Console → APIs & Services:
+- Enable the **Google Calendar API**.
+- Create an OAuth client of type **Web application**.
+- Add the redirect URI from the table above.
+- Add both of you as test users while the app is in "Testing".

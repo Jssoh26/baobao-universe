@@ -396,12 +396,17 @@ async function loadSongs() {
 // Called by app.js once a signed-in member's couple space is known.
 // Row-level security scopes every query below to that couple.
 async function loadCoupleContent() {
-  await Promise.all([
+  // One failing section must not stop the others from rendering.
+  const results = await Promise.allSettled([
     loadSongs(),
     loadDiaryEntries(),
     loadMemories(),
-    loadVideos()
+    loadVideos(),
+    typeof loadExercise === "function" ? loadExercise() : null
   ]);
+  results
+    .filter(result => result.status === "rejected")
+    .forEach(result => console.error("Could not load a section:", result.reason));
 
   updateRoadmap();
   updateLoveCounter();

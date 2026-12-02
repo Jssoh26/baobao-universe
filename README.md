@@ -1,12 +1,15 @@
 # baobao-universe
 A place to record down our relationship — now a private space for two:
-individual sign-in, an invite link for your partner, and songs, diary,
-memories and monthly videos that only the two of you can see.
+individual sign-in, an invite link for your partner, songs, diary,
+memories and monthly videos that only the two of you can see, and a
+Telegram exercise challenge with carry-over and daily reminders.
 
 - Review and roadmap: [docs/REPO-REVIEW.md](docs/REPO-REVIEW.md)
 - Setup and environment variables: [docs/SETUP.md](docs/SETUP.md)
 - Moving existing content into your space: [docs/LEGACY-CONTENT.md](docs/LEGACY-CONTENT.md)
 - Phase 1 changes and manual test flow: [docs/PHASE-1.md](docs/PHASE-1.md)
+- Phase 2 exercise challenge: [docs/PHASE-2.md](docs/PHASE-2.md)
+- Telegram bot, webhook and reminder setup: [docs/TELEGRAM-SETUP.md](docs/TELEGRAM-SETUP.md)
 
 Database changes live in `supabase/migrations` (apply with `supabase db push`,
 staging first). `songs.sql` is the original songs table, kept for reference.
@@ -14,5 +17,7 @@ staging first). `songs.sql` is the original songs table, kept for reference.
 ```bash
 npm run check      # syntax
 npm run test:db    # migrations + RLS on a local PostgreSQL (two couples)
-npm run test:web   # browser smoke test with a mock Supabase client
+npm run test:telegram      # bot + reminders against the local DB, mock Telegram
+npm run test:web           # browser smoke test with a mock Supabase client
+npm run test:exercise-web  # exercise page against the local DB
 ```
