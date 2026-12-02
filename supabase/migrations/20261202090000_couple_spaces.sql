@@ -7,6 +7,12 @@
 --
 -- All writes that need cross-row checks go through SECURITY DEFINER RPCs so
 -- the rules live in the database and can be reused by a future mobile app.
+--
+-- Production already has profiles, couples and couple_members (unused, no
+-- rows) plus an auth.users sign-up trigger that inserts a profile with
+-- display_name = '' when no name is given. This migration ADOPTS those
+-- tables: it creates them only where missing, adds the missing columns, and
+-- normalises names so the existing sign-up trigger keeps working.
 
 create extension if not exists pgcrypto with schema extensions;
 
@@ -14,26 +20,44 @@ create extension if not exists pgcrypto with schema extensions;
 -- Tables
 -- ---------------------------------------------------------------------------
 
-create table public.profiles (
+create table if not exists public.profiles (
   id            uuid primary key references auth.users (id) on delete cascade,
-  display_name  text not null check (char_length(btrim(display_name)) between 1 and 40),
-  avatar_emoji  text not null default '🐻' check (char_length(avatar_emoji) between 1 and 8),
+  display_name  text,
+  avatar_emoji  text not null default '🐻',
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
+alter table public.profiles
+  add column if not exists display_name text,
+  add column if not exists avatar_emoji text not null default '🐻',
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+-- A profile made at sign-up has no name yet (NULL) until the person sets one.
+alter table public.profiles alter column display_name drop not null;
+update public.profiles
+   set display_name = nullif(left(btrim(display_name), 40), '')
+ where display_name is distinct from nullif(left(btrim(display_name), 40), '');
 
-create table public.couples (
+create table if not exists public.couples (
   id             uuid primary key default gen_random_uuid(),
-  name           text not null default 'Baobao Universe'
-                 check (char_length(btrim(name)) between 1 and 60),
+  name           text not null default 'Baobao Universe',
   timezone       text not null default 'Asia/Singapore',
   together_since date,
   created_by     uuid references auth.users (id) on delete set null,
   created_at     timestamptz not null default now(),
   updated_at     timestamptz not null default now()
 );
+alter table public.couples
+  add column if not exists name text not null default 'Baobao Universe',
+  add column if not exists timezone text not null default 'Asia/Singapore',
+  add column if not exists together_since date,
+  add column if not exists created_by uuid,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+-- Deleting an account must not be blocked by a couple it created.
+alter table public.couples alter column created_by drop not null;
 
-create table public.couple_members (
+create table if not exists public.couple_members (
   couple_id  uuid not null references public.couples (id) on delete cascade,
   user_id    uuid not null references auth.users (id) on delete cascade,
   joined_at  timestamptz not null default now(),
@@ -41,6 +65,51 @@ create table public.couple_members (
   -- One couple space per person keeps "my data" unambiguous everywhere.
   constraint couple_members_one_space_per_user unique (user_id)
 );
+alter table public.couple_members add column if not exists joined_at timestamptz not null default now();
+
+do $$
+declare
+  fk record;
+begin
+  if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and conname = 'profiles_display_name_length') then
+    alter table public.profiles add constraint profiles_display_name_length
+      check (display_name is null or char_length(display_name) between 1 and 40);
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and conname = 'profiles_avatar_emoji_length') then
+    alter table public.profiles add constraint profiles_avatar_emoji_length check (char_length(avatar_emoji) between 1 and 8);
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.couples'::regclass and conname = 'couples_name_length') then
+    alter table public.couples add constraint couples_name_length check (char_length(btrim(name)) between 1 and 60);
+  end if;
+
+  -- couples.created_by -> auth.users with ON DELETE SET NULL (replacing any other action).
+  for fk in
+    select con.conname from pg_constraint con
+     where con.conrelid = 'public.couples'::regclass and con.contype = 'f'
+       and con.confrelid = 'auth.users'::regclass
+       and con.conkey = array[(select attnum from pg_attribute where attrelid = 'public.couples'::regclass and attname = 'created_by')]
+  loop
+    execute format('alter table public.couples drop constraint %I', fk.conname);
+  end loop;
+  alter table public.couples add constraint couples_created_by_fkey
+    foreign key (created_by) references auth.users (id) on delete set null;
+
+  -- One couple per person: production already has UNIQUE (user_id); add it only if missing.
+  if not exists (
+    select 1 from pg_index i
+     where i.indrelid = 'public.couple_members'::regclass and i.indisunique and i.indnkeyatts = 1
+       and i.indkey[0] = (select attnum from pg_attribute where attrelid = 'public.couple_members'::regclass and attname = 'user_id')
+  ) then
+    alter table public.couple_members add constraint couple_members_one_space_per_user unique (user_id);
+  end if;
+
+  -- Start from no policies on these tables (permissive policies are OR-ed).
+  for fk in select policyname, tablename from pg_policies
+             where schemaname = 'public' and tablename in ('profiles', 'couples', 'couple_members') loop
+    execute format('drop policy %I on public.%I', fk.policyname, fk.tablename);
+  end loop;
+end;
+$$;
 
 create table public.couple_invites (
   id          uuid primary key default gen_random_uuid(),
@@ -134,13 +203,34 @@ begin
 end;
 $$;
 
+drop trigger if exists couples_guard on public.couples;
 create trigger couples_guard
 before insert or update on public.couples
 for each row execute function public.couples_guard();
 
-create trigger profiles_touch
-before update on public.profiles
-for each row execute function public.touch_updated_at();
+-- Names from any source (including the existing sign-up trigger, which
+-- inserts '' when no name was given) are trimmed, capped at 40 characters,
+-- and stored as NULL when blank, so sign-up can never fail on them.
+create or replace function public.profiles_normalize()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.display_name := nullif(left(btrim(coalesce(new.display_name, '')), 40), '');
+  new.avatar_emoji := coalesce(nullif(left(btrim(coalesce(new.avatar_emoji, '')), 8), ''), '🐻');
+  if tg_op = 'UPDATE' then
+    new.updated_at := now();
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_touch on public.profiles;
+drop trigger if exists profiles_normalize on public.profiles;
+create trigger profiles_normalize
+before insert or update on public.profiles
+for each row execute function public.profiles_normalize();
 
 -- ---------------------------------------------------------------------------
 -- Row-level security
@@ -152,9 +242,23 @@ alter table public.couple_members  enable row level security;
 alter table public.couple_invites  enable row level security;
 
 revoke all on public.profiles, public.couples, public.couple_members, public.couple_invites from anon;
-revoke all on public.couple_members, public.couple_invites from authenticated;
+revoke all on public.profiles, public.couple_members, public.couple_invites from authenticated;
 revoke all on public.couples from authenticated;
-grant select, insert, update on public.profiles to authenticated;
+
+-- Partners may read each other's profile, but not columns such as the email
+-- address the existing sign-up trigger copies into production's profiles.
+do $$
+declare
+  v_cols text;
+begin
+  select string_agg(quote_ident(column_name), ', ' order by ordinal_position) into v_cols
+    from information_schema.columns
+   where table_schema = 'public' and table_name = 'profiles' and column_name not in ('email');
+  execute format('grant select (%s) on public.profiles to authenticated', v_cols);
+end;
+$$;
+grant insert (id, display_name, avatar_emoji) on public.profiles to authenticated;
+grant update (display_name, avatar_emoji) on public.profiles to authenticated;
 grant select, update (name, timezone, together_since) on public.couples to authenticated;
 grant select on public.couple_members to authenticated;
 grant select (id, couple_id, created_by, created_at, expires_at, used_at, used_by, revoked_at)
@@ -203,6 +307,9 @@ declare
 begin
   if v_uid is null then
     raise exception 'Please sign in first.' using errcode = '42501';
+  end if;
+  if nullif(btrim(coalesce(p_display_name, '')), '') is null then
+    raise exception 'Please enter your name.' using errcode = '22023';
   end if;
   insert into public.profiles (id, display_name, avatar_emoji)
   values (v_uid, btrim(p_display_name), coalesce(nullif(btrim(p_avatar_emoji), ''), '🐻'))
@@ -356,7 +463,8 @@ set search_path = ''
 as $$
   select jsonb_build_object(
     'user_id', auth.uid(),
-    'profile', (select to_jsonb(p) from public.profiles p where p.id = auth.uid()),
+    'profile', (select jsonb_build_object('id', p.id, 'display_name', p.display_name, 'avatar_emoji', p.avatar_emoji)
+                  from public.profiles p where p.id = auth.uid()),
     'couple',  (select to_jsonb(c) from public.couples c where c.id = public.current_couple_id()),
     'members', coalesce((
        select jsonb_agg(jsonb_build_object(

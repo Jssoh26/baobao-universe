@@ -40,23 +40,33 @@ select c.id as couple_id, c.name, u.email, m.user_id
 
 ## 6. Preview, then assign
 
+Production's export (December 2026) shows 28 records to assign: **21 songs, 2 memories, 2 monthly videos and 3 diary entries**. There are no users or couples yet, so none of them has a couple, a creator or an author.
+
+The migrations keep each diary entry's existing `visibility`:
+- `public` becomes **shared**: both of you can read it, and both can edit it while its author is unknown.
+- `private` stays **private**. While its author is unknown, **neither of you sees it**, because only the author may see a private entry. It stays hidden, and can't be edited or deleted from the app, until you record who wrote it.
+
 ```sql
 -- Dry run: shows how many rows would move. Changes nothing.
+-- Expected now: songs 21, memories 2, monthly_videos 2, diary_entries 3,
+-- and "diary_entries (private, author unknown)" = how many of the 3 are private.
 select * from public.admin_assign_legacy_content('<couple_id>');
 
--- Assign. Existing diary entries stay SHARED. With no author they are
--- labelled "Written together (before accounts)" and both of you can edit them.
+-- Assign everything to your couple. Nobody is recorded as creator or author.
 select * from public.admin_assign_legacy_content('<couple_id>', null, false);
 
--- OR, if one person wrote every old diary entry, attribute them to that person:
+-- OR, if one person wrote every old diary entry, attribute them all to that person:
 -- select * from public.admin_assign_legacy_content('<couple_id>', '<user_id>', false);
 ```
 
-To attribute only some entries, update them individually after assigning. For example:
+To see which old entries are private, and attribute them one by one:
 
 ```sql
+select id, entry_date, visibility from public.diary_entries where author_id is null order by entry_date;
 update public.diary_entries set author_id = '<user_id>' where id in ('…', '…');
 ```
+
+An attributed entry follows the normal rules: its author sees and edits it, and the partner sees it only if it's shared.
 
 The function only runs from the SQL editor or with the service role. Signed-in users and anonymous visitors can't call it.
 

@@ -153,17 +153,22 @@ export function buildBaseline(entries, { data = true, maxRows = 200 } = {}) {
     out.push(`insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values (${lit(b.name)}, ${lit(b.name)}, ${parts.public === "true"}, ${parts.size_limit || "null"}, ${mime}) on conflict (id) do nothing;`);
   }
 
-  if (data) out.push(...syntheticData(tables, constraints, by("rows"), by("enum"), maxRows));
+  if (data) out.push(...syntheticData(tables, constraints, by("rows"), by("enum"), by("objects"), maxRows));
   return out.join("\n") + "\n";
 }
 
 // Synthetic rows that respect the schema: foreign keys point at existing
 // synthetic rows, rows violating constraints are skipped (and counted).
-function syntheticData(tables, constraints, rowCounts, enums, maxRows) {
+function syntheticData(tables, constraints, rowCounts, enums, objects, maxRows) {
   const out = ["", "-- ---------------- synthetic data (never real data)"];
   const counts = Object.fromEntries(rowCounts.map((r) => [r.name, Number(r.detail) || 0]));
-  const users = Math.max(4, Math.min(50, counts["auth.users"] || 4));
-  out.push(`insert into auth.users (email) select 'synthetic-' || g || '@example.test' from generate_series(1, ${users}) g on conflict do nothing;`);
+  // Exactly as many sign-ups as production (capped); none if production has none.
+  const users = Math.min(50, counts["auth.users"] || 0);
+  if (users) out.push(`insert into auth.users (email) select 'synthetic-' || g || '@example.test' from generate_series(1, ${users}) g on conflict do nothing;`);
+  for (const o of objects) {
+    const n = Math.min(maxRows, Number(o.detail) || 0);
+    if (n) out.push(`insert into storage.objects (bucket_id, name, owner) select ${lit(o.name)}, 'uploads/synthetic-' || g || '.jpg', null from generate_series(1, ${n}) g on conflict do nothing;`);
+  }
 
   const fks = constraints.filter((c) => c.type === "f").map((c) => {
     const m = c.def.match(/^FOREIGN KEY \(([^)]+)\) REFERENCES ([\w."]+)\(([^)]+)\)/);
@@ -187,6 +192,9 @@ function syntheticData(tables, constraints, rowCounts, enums, maxRows) {
     const fk = fks.find((f) => f.table === table && f.columns.length === 1 && f.columns[0] === col.name);
     if (fk) {
       const ref = fk.ref.includes(".") ? fk.ref : `public.${fk.ref}`;
+      // Production has no rows to point at: keep it empty, as in production.
+      const refCount = counts[ref === "auth.users" ? "auth.users" : ref.replace(/^public\./, "")] || 0;
+      if (!refCount && !col.notNull) return "null";
       const where = ref === "auth.users" ? " where email like 'synthetic-%'" : "";
       return `(select ${q(fk.refColumns[0])} from ${ref.split(".").map(q).join(".")}${where} order by md5(${q(fk.refColumns[0])}::text || $1::text) limit 1)`;
     }
