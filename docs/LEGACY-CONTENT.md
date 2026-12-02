@@ -6,31 +6,7 @@ Do every step on a **staging copy first** (a second Supabase project, or a branc
 
 ## 1. Export the live schema and policies
 
-In the Supabase dashboard, open **SQL Editor** and run the query below. Save the result and share it before applying the migrations to production, so they can be checked against the real tables.
-
-```sql
-select 'column' as kind, table_name as name, column_name || ' ' || data_type
-       || case when is_nullable = 'NO' then ' not null' else '' end
-       || coalesce(' default ' || column_default, '') as detail
-  from information_schema.columns
- where table_schema = 'public'
-   and table_name in ('songs', 'diary_entries', 'memories', 'monthly_videos')
-union all
-select 'policy', schemaname || '.' || tablename || ' · ' || policyname,
-       cmd || ' to ' || array_to_string(roles, ',') || ' using (' || coalesce(qual, '') || ') check (' || coalesce(with_check, '') || ')'
-  from pg_policies
- where schemaname in ('public', 'storage')
-union all
-select 'bucket', id, 'public=' || public from storage.buckets
-union all
-select 'rows', 'songs', count(*)::text from public.songs
-union all select 'rows', 'diary_entries', count(*)::text from public.diary_entries
-union all select 'rows', 'memories', count(*)::text from public.memories
-union all select 'rows', 'monthly_videos', count(*)::text from public.monthly_videos
-order by 1, 2;
-```
-
-The Supabase CLI works too: `supabase db dump --schema-only -f live-schema.sql`.
+Run [`supabase/admin/export_live_schema.sql`](../supabase/admin/export_live_schema.sql) in the production project's **SQL Editor** and download the result as CSV. The query is read-only: a single `SELECT` that lists structure, security settings and row *counts*, never row contents or secrets. The step-by-step version is in [STAGING-RUNBOOK.md](STAGING-RUNBOOK.md).
 
 ## 2. Back up
 
