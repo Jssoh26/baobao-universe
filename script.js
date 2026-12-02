@@ -1,7 +1,7 @@
 /* ---------------------------
    STATE
 ---------------------------- */
-let currentPage = 1;
+let currentPage = 5;
 const totalPages = 6;
 
 let playMode = "once";
@@ -17,6 +17,7 @@ let diaryCalendarYear = today.getFullYear();
 let diaryCalendarMonth = today.getMonth();
 
 let selectedDiaryId = null;
+let selectedDiaryDate = null;
 
 let memoryImageSource = "file";
 let selectedMemoryFile = null;
@@ -87,12 +88,11 @@ function goTo(page) {
 ---------------------------- */
 
 function updateRoadmap() {
-  document.querySelectorAll(".nav-item").forEach((item, index) => {
-    item.classList.remove("active");
-
-    if (index + 1 === currentPage) {
-      item.classList.add("active");
-    }
+  document.querySelectorAll(".nav-item").forEach(item => {
+    item.classList.toggle(
+      "active",
+      Number(item.dataset.page) === currentPage
+    );
   });
 }
 
@@ -188,20 +188,62 @@ async function loadMemories() {
 
   if (!data.length) {
     container.innerHTML = `<p class="loading-text">No memories yet.</p>`;
+    setHomeCount("homeMemoriesCount", 0);
     return;
   }
+
+  const signedUrls = await getSignedMediaUrls(
+    data.map(memory => memory.storage_path).filter(Boolean)
+  );
 
   data.forEach(memory => {
     const div = document.createElement("div");
     div.className = "note";
 
+    const imageUrl = memory.storage_path
+      ? signedUrls[memory.storage_path] || ""
+      : memory.image_url;
+
     div.innerHTML = `
-      <img src="${memory.image_url}" onclick="openImg(this)">
-      <div class="caption">${memory.caption || ""}</div>
+      <img src="${escapeHtmlAttribute(imageUrl)}" alt="${escapeHtmlAttribute(memory.caption || "Memory")}" onclick="openImg(this)">
+      <div class="caption">${escapeHtml(memory.caption || "")}</div>
     `;
 
     container.appendChild(div);
   });
+
+  setHomeCount("homeMemoriesCount", data.length);
+}
+
+// Private media lives in the "couple-media" bucket and is shown through
+// short-lived signed URLs, so only couple members can open it.
+async function getSignedMediaUrls(paths) {
+  if (!paths.length) {
+    return {};
+  }
+
+  const { data, error } = await db.storage
+    .from("couple-media")
+    .createSignedUrls(paths, 60 * 60);
+
+  if (error) {
+    console.error("Signed URL error:", error);
+    return {};
+  }
+
+  return Object.fromEntries(
+    (data || [])
+      .filter(item => item.signedUrl)
+      .map(item => [item.path, item.signedUrl])
+  );
+}
+
+function setHomeCount(id, value) {
+  const element = document.getElementById(id);
+
+  if (element) {
+    element.textContent = String(value);
+  }
 }
 
 /* ---------------------------
@@ -220,9 +262,26 @@ function closeImg() {
 /* ---------------------------
    LOVE COUNTER
 ---------------------------- */
+let loveCounterTimer = null;
+
+function getTogetherSince() {
+  const value = window.baobao?.couple?.together_since;
+  return value ? new Date(`${value}T00:00:00`) : null;
+}
+
 function updateLoveCounter() {
 
-  const startDate = new Date("2026-02-06T00:00:00");
+  clearInterval(loveCounterTimer);
+
+  const startDate = getTogetherSince();
+  const counter = document.getElementById("loveDays");
+
+  if (!startDate) {
+    if (counter) {
+      counter.innerHTML = "";
+    }
+    return;
+  }
 
   function refreshCounter() {
 
@@ -252,7 +311,7 @@ function updateLoveCounter() {
     if (counter) {
 
       counter.innerHTML = `
-        <div>${days} days</div>
+        <div>${days} days together</div>
         <div style="font-size:20px; margin-top:8px;">
           ${hours}h ${minutes}m ${seconds}s
         </div>
@@ -263,7 +322,7 @@ function updateLoveCounter() {
 
   refreshCounter();
 
-  setInterval(refreshCounter, 1000);
+  loveCounterTimer = setInterval(refreshCounter, 1000);
 }
 
 /* ---------------------------
@@ -293,8 +352,10 @@ function playYouTubeSong(song) {
 
   document.getElementById("lyricsTitle").textContent = song.title;
 
-  document.getElementById("lyricsContent").innerHTML =
-    song.lyrics.replace(/\n/g, "<br>");
+  // textContent (not innerHTML): lyrics are user-provided text.
+  const lyrics = document.getElementById("lyricsContent");
+  lyrics.textContent = song.lyrics || "";
+  lyrics.style.whiteSpace = "pre-line";
 }
 
 function openUploadModal() {
@@ -324,25 +385,43 @@ async function loadSongs() {
 }
 
   renderSongButtons(data);
+  setHomeCount("homeSongsCount", data.length);
+
+  if (!data.length) {
+    document.getElementById("songButtons").innerHTML =
+      `<p class="loading-text">No songs yet. Upload your first one!</p>`;
+  }
 }
 
-window.onload = async () => {
-  await loadSongs();
-
-  await loadDiaryEntries();
-  await loadMemories();
-  await loadVideos();
+// Called by app.js once a signed-in member's couple space is known.
+// Row-level security scopes every query below to that couple.
+async function loadCoupleContent() {
+  await Promise.all([
+    loadSongs(),
+    loadDiaryEntries(),
+    loadMemories(),
+    loadVideos()
+  ]);
 
   updateRoadmap();
   updateLoveCounter();
   updateMonthsary();
-
-  showPage(1);
-};
+}
 
 function updateMonthsary() {
 
-  const startDate = new Date("2026-02-06");
+  const startDate = getTogetherSince();
+  const targets = [
+    document.getElementById("monthsaryText"),
+    document.getElementById("homeMonthsary")
+  ].filter(Boolean);
+
+  if (!startDate) {
+    targets.forEach(target => {
+      target.innerText = "";
+    });
+    return;
+  }
 
   const today = new Date();
 
@@ -370,8 +449,9 @@ function updateMonthsary() {
     suffix = "rd";
   }
 
-  document.getElementById("monthsaryText").innerText =
-    `This is our ${months}${suffix} month together!`;
+  targets.forEach(target => {
+    target.innerText = `This is our ${months}${suffix} month together!`;
+  });
 }
 
 async function saveSong() {
@@ -390,6 +470,7 @@ async function saveSong() {
     .from("songs")
     .insert([
         {
+            couple_id: window.baobao.coupleId,
             title,
             youtube_url: youtubeUrl,
             youtube_id: youtubeId,
@@ -397,9 +478,6 @@ async function saveSong() {
         }
     ])
     .select();
-
-console.log(data);
-console.log(error);
 
 if(error){
 
@@ -435,6 +513,7 @@ function openDiaryModal() {
 
     document.getElementById("specialDayInput").checked = false;
     document.getElementById("specialDayTypeInput").style.display = "none";
+    document.getElementById("diaryShareInput").checked = false;
 
     document.querySelectorAll(".mood").forEach(m=>{
         m.classList.remove("active");
@@ -642,18 +721,37 @@ async function loadDiaryEntries() {
   diaryData = data || [];
 
   renderDiaryCalendar();
+  setHomeCount("homeDiaryCount", diaryData.length);
 
-  if (selectedDiaryId) {
-    const selectedEntry = diaryData.find(
-      entry => entry.id === selectedDiaryId
-    );
-
-    if (selectedEntry) {
-      showDiaryPreview(selectedEntry);
-    } else {
-      clearDiaryPreview();
-    }
+  if (selectedDiaryDate) {
+    handleCalendarDateClick(selectedDiaryDate);
   }
+}
+
+function isMyDiaryEntry(entry) {
+  return entry.author_id === window.baobao?.userId;
+}
+
+// Legacy entries (written before accounts) have no author and stay editable
+// by both partners. Everything else is editable only by its author.
+function canEditDiaryEntry(entry) {
+  return !entry.author_id || isMyDiaryEntry(entry);
+}
+
+function diaryAuthorLabel(entry) {
+  if (!entry.author_id) {
+    return "💜 Written together (before accounts)";
+  }
+
+  const member = (window.baobao?.members || []).find(
+    item => item.user_id === entry.author_id
+  );
+
+  const name = member
+    ? `${member.avatar_emoji || ""} ${member.display_name}`.trim()
+    : "Former member";
+
+  return isMyDiaryEntry(entry) ? `${name} (you)` : name;
 }
 
 function renderDiaryCalendar() {
@@ -762,6 +860,10 @@ function createCalendarDay(date, outsideMonth) {
     entry => entry.is_special_day === true
   );
 
+  const hasPartnerEntry = entriesForDate.some(
+    entry => entry.author_id && !isMyDiaryEntry(entry)
+  );
+
   const isToday =
     dateKey === formatDateKey(new Date());
 
@@ -791,6 +893,7 @@ function createCalendarDay(date, outsideMonth) {
                 ? "calendar-entry-dot special"
                 : "calendar-entry-dot"
             }"></i>
+            ${hasPartnerEntry ? `<i class="calendar-entry-dot partner"></i>` : ""}
           </span>
         `
         : ""
@@ -873,80 +976,100 @@ function handleCalendarDateClick(dateKey) {
 
   if (matchingEntries.length === 0) {
     clearDiaryPreview(dateKey);
+    selectedDiaryDate = dateKey;
     return;
   }
 
-  // Show the newest entry if more than one exists that day
-  const entry = matchingEntries
+  selectedDiaryDate = dateKey;
+
+  // Show every visible entry for the day: mine first, then my partner's.
+  const entries = matchingEntries
     .slice()
     .sort((a, b) => {
-      return new Date(b.created_at) - new Date(a.created_at);
-    })[0];
+      const mineFirst = Number(isMyDiaryEntry(b)) - Number(isMyDiaryEntry(a));
+      return mineFirst || new Date(a.created_at) - new Date(b.created_at);
+    });
 
-  selectedDiaryId = entry.id;
-  showDiaryPreview(entry);
+  showDiaryDate(dateKey, entries);
 }
 
-function showDiaryPreview(entry) {
-  const emptyState =
-    document.getElementById("diaryPreviewEmpty");
-
-  const content =
-    document.getElementById("diaryPreviewContent");
-
-  emptyState.style.display = "none";
-  content.style.display = "block";
+function showDiaryDate(dateKey, entries) {
+  document.getElementById("diaryPreviewEmpty").style.display = "none";
+  document.getElementById("diaryPreviewContent").style.display = "block";
 
   document.getElementById("previewDiaryDate").textContent =
-    formatDate(entry.entry_date);
+    formatDate(dateKey);
 
-  document.getElementById("previewDiaryFeeling").textContent =
-    entry.feeling || "No mood selected";
+  const list = document.getElementById("diaryPreviewList");
+  list.innerHTML = "";
 
-  document.getElementById("previewDiaryNote").textContent =
-    entry.note || "No note was written for this day.";
+  entries.forEach(entry => {
+    const card = document.createElement("article");
+    card.className = "diary-entry-card";
 
-  const additionalSection = document.getElementById(
-    "previewDiaryAdditionalSection"
-  );
+    if (!isMyDiaryEntry(entry) && entry.author_id) {
+      card.classList.add("partner-entry");
+    }
 
-  const additionalText = document.getElementById(
-    "previewDiaryAdditional"
-  );
+    const visibility = !entry.author_id
+      ? ""
+      : entry.is_shared
+        ? `<span class="visibility-badge shared">Shared</span>`
+        : `<span class="visibility-badge">🔒 Private</span>`;
 
-  if (entry.additional_information) {
-    additionalSection.style.display = "block";
-    additionalText.textContent =
-      entry.additional_information;
-  } else {
-    additionalSection.style.display = "none";
-    additionalText.textContent = "";
-  }
+    card.innerHTML = `
+      <div class="diary-preview-heading">
+        <div>
+          <p class="diary-author">${escapeHtml(diaryAuthorLabel(entry))}</p>
+          <h2>${escapeHtml(entry.feeling || "No mood selected")}</h2>
+        </div>
+        <div class="diary-badges">
+          ${visibility}
+          ${entry.is_special_day
+            ? `<span class="special-badge">${escapeHtml(entry.special_day_type || "Special Day")}</span>`
+            : ""}
+        </div>
+      </div>
 
-  const specialBadge = document.getElementById(
-    "previewDiarySpecialBadge"
-  );
+      <div class="diary-preview-section">
+        <h3>Small Note</h3>
+        <p>${escapeHtml(entry.note || "No note was written for this day.")}</p>
+      </div>
 
-  if (entry.is_special_day) {
-    specialBadge.style.display = "inline-block";
-    specialBadge.textContent =
-      entry.special_day_type || "Special Day";
-  } else {
-    specialBadge.style.display = "none";
-    specialBadge.textContent = "";
-  }
+      ${entry.additional_information
+        ? `<div class="diary-preview-section">
+             <h3>Additional Information</h3>
+             <p>${escapeHtml(entry.additional_information)}</p>
+           </div>`
+        : ""}
+    `;
 
-  document.getElementById(
-    "previewDiaryEditButton"
-  ).onclick = () => editDiary(entry.id);
+    if (canEditDiaryEntry(entry)) {
+      const actions = document.createElement("div");
+      actions.className = "entry-actions";
 
-  document.getElementById(
-    "previewDiaryDeleteButton"
-  ).onclick = () => deleteDiary(entry.id);
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.textContent = "✏ Edit";
+      editButton.onclick = () => editDiary(entry.id);
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "danger";
+      deleteButton.textContent = "🗑 Delete";
+      deleteButton.onclick = () => deleteDiary(entry.id);
+
+      actions.append(editButton, deleteButton);
+      card.appendChild(actions);
+    }
+
+    list.appendChild(card);
+  });
 }
 
 function clearDiaryPreview(dateKey = "") {
   selectedDiaryId = null;
+  selectedDiaryDate = null;
 
   const emptyState =
     document.getElementById("diaryPreviewEmpty");
@@ -980,7 +1103,14 @@ async function saveDiaryEntry() {
     const specialCheckbox = document.getElementById("specialDayInput");
     const specialTypeInput = document.getElementById("specialDayTypeInput");
 
+    if (!entryDate) {
+        alert("Please choose a date.");
+        return;
+    }
+
     const payload = {
+        couple_id: window.baobao.coupleId,
+        is_shared: document.getElementById("diaryShareInput").checked,
         entry_date: entryDate,
         feeling: selectedMood,
         note,
@@ -1019,8 +1149,14 @@ async function saveDiaryEntry() {
 
     const savedEntry = result.data?.[0];
 
+    if (editingDiaryId && !savedEntry) {
+        alert("Nothing was saved. You can only edit your own diary entries.");
+        return;
+    }
+
     if (savedEntry) {
       selectedDiaryId = savedEntry.id;
+      selectedDiaryDate = savedEntry.entry_date;
 
       const savedDate = new Date(
         `${savedEntry.entry_date}T00:00:00`
@@ -1051,6 +1187,8 @@ function resetDiaryForm() {
   specialCheckbox.checked = false;
   specialTypeInput.value = "Monthsary";
   specialTypeInput.style.display = "none";
+
+  document.getElementById("diaryShareInput").checked = false;
 
   document.querySelectorAll(".mood").forEach(mood => {
     mood.classList.remove("active");
@@ -1094,7 +1232,13 @@ function editDiary(id) {
     return;
   }
 
+  if (!canEditDiaryEntry(entry)) {
+    alert("Only the person who wrote this entry can edit it.");
+    return;
+  }
+
   editingDiaryId = entry.id;
+  document.getElementById("diaryShareInput").checked = entry.is_shared === true;
   selectedMood = entry.feeling || "";
 
   document.getElementById("diaryDateInput").value = entry.entry_date;
@@ -1152,7 +1296,7 @@ async function deleteDiary(id) {
   }
 
   if (!data || data.length === 0) {
-    alert("Nothing was deleted. Check your Supabase DELETE policy.");
+    alert("Nothing was deleted. You can only delete your own diary entries.");
     return;
   }
 
@@ -1171,10 +1315,12 @@ async function uploadMemoryImage(file) {
   const uniqueFileName =
     `${Date.now()}-${crypto.randomUUID()}.${extension}`;
 
-  const filePath = `uploads/${uniqueFileName}`;
+  // Folder = couple id: storage policies only let members of this couple
+  // read or write here.
+  const filePath = `${window.baobao.coupleId}/memories/${uniqueFileName}`;
 
   const { error: uploadError } = await db.storage
-    .from("memory-images")
+    .from("couple-media")
     .upload(filePath, file, {
       contentType: file.type,
       cacheControl: "3600",
@@ -1185,15 +1331,7 @@ async function uploadMemoryImage(file) {
     throw uploadError;
   }
 
-  const { data } = db.storage
-    .from("memory-images")
-    .getPublicUrl(filePath);
-
-  if (!data?.publicUrl) {
-    throw new Error("Unable to generate the image URL.");
-  }
-
-  return data.publicUrl;
+  return filePath;
 }
 
 async function saveMemory() {
@@ -1214,6 +1352,7 @@ async function saveMemory() {
     document.getElementById("memorySaveButton");
 
   let imageUrl = "";
+  let storagePath = null;
 
   try {
     saveButton.disabled = true;
@@ -1227,7 +1366,10 @@ async function saveMemory() {
 
       saveButton.textContent = "Uploading image...";
 
-      imageUrl = await uploadMemoryImage(selectedMemoryFile);
+      storagePath = await uploadMemoryImage(selectedMemoryFile);
+      // image_url keeps a non-empty value for older clients; the private
+      // file is always opened through storage_path + a signed URL.
+      imageUrl = `couple-media/${storagePath}`;
     } else {
       imageUrl = document
         .getElementById("memoryImageInput")
@@ -1253,7 +1395,9 @@ async function saveMemory() {
       .from("memories")
       .insert([
         {
+          couple_id: window.baobao.coupleId,
           image_url: imageUrl,
+          storage_path: storagePath,
           caption,
           memory_date: memoryDate || null,
           location
@@ -1396,6 +1540,7 @@ async function loadVideos() {
 
   videoData = data || [];
   container.innerHTML = "";
+  setHomeCount("homeVideosCount", videoData.length);
 
   if (videoData.length === 0) {
     container.innerHTML = `
@@ -1589,6 +1734,7 @@ async function saveVideo() {
   }
 
   const payload = {
+    couple_id: window.baobao.coupleId,
     title,
     description,
     month,
@@ -1677,7 +1823,13 @@ function getGoogleDrivePreviewUrl(url) {
 }
 
 function formatDate(dateString) {
-  return new Date(dateString).toLocaleDateString("en-SG", {
+  // "YYYY-MM-DD" is parsed as UTC by Date(); parse it as a local date so the
+  // label never shifts by a day.
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(dateString)
+    ? new Date(`${dateString}T00:00:00`)
+    : new Date(dateString);
+
+  return date.toLocaleDateString("en-SG", {
     day: "numeric",
     month: "long",
     year: "numeric"

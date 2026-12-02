@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 
-<body>
+<body class="signed-out">
   <button
   id="mobileMenuButton"
   class="mobile-menu-button"
@@ -40,16 +40,23 @@
     <div class="logo-icon">💜</div>
     <div>
       <h2>Baobao Universe</h2>
-      <p>Couple Diary</p>
+      <p id="sidebarCoupleName">Couple Diary</p>
     </div>
   </div>
 
   <nav class="sidebar-nav">
-    <button class="nav-item active" onclick="goTo(1)">🎵 Songs</button>
-    <button class="nav-item" onclick="goTo(2)">📖 Diary</button>
-    <button class="nav-item" onclick="goTo(3)">📷 Memories</button>
-    <button class="nav-item" onclick="goTo(4)">🎥 Videos</button>
+    <button class="nav-item active" data-page="5" onclick="goTo(5)">🏠 Home</button>
+    <button class="nav-item" data-page="1" onclick="goTo(1)">🎵 Songs</button>
+    <button class="nav-item" data-page="2" onclick="goTo(2)">📖 Diary</button>
+    <button class="nav-item" data-page="3" onclick="goTo(3)">📷 Memories</button>
+    <button class="nav-item" data-page="4" onclick="goTo(4)">🎥 Videos</button>
+    <button class="nav-item" data-page="6" onclick="goTo(6)">💞 Our Space</button>
   </nav>
+
+  <div class="sidebar-account">
+    <span id="sidebarUser" class="sidebar-user"></span>
+    <button class="sidebar-signout" type="button" onclick="signOut()">Sign out</button>
+  </div>
 </aside>
 
 <div
@@ -60,6 +67,182 @@
 
 
 
+
+<!-- AUTH GATE: nothing private renders until a session and couple exist -->
+<div id="bootScreen" class="gate-screen active" aria-live="polite">
+  <div class="gate-card gate-loading">
+    <div class="logo-icon">💜</div>
+    <p>Opening Baobao Universe…</p>
+  </div>
+</div>
+
+<div id="authScreen" class="gate-screen" aria-labelledby="authTitle">
+  <form class="gate-card" id="authForm" onsubmit="return submitAuth(event)">
+    <div class="gate-brand">
+      <div class="logo-icon">💜</div>
+      <div>
+        <h1 id="authTitle">Baobao Universe</h1>
+        <p>A private little universe for two.</p>
+      </div>
+    </div>
+
+    <p id="authInviteNote" class="gate-note" hidden>
+      💌 You've been invited to a couple space. Sign in or create an account to join.
+    </p>
+
+    <div class="gate-tabs" role="tablist">
+      <button type="button" id="authTabSignIn" class="source-tab active" role="tab" aria-selected="true" onclick="setAuthMode('signin')">Sign in</button>
+      <button type="button" id="authTabSignUp" class="source-tab" role="tab" aria-selected="false" onclick="setAuthMode('signup')">Create account</button>
+    </div>
+
+    <label class="gate-label" for="authEmail">Email</label>
+    <input id="authEmail" type="email" autocomplete="email" required>
+
+    <label class="gate-label" for="authPassword">Password</label>
+    <input id="authPassword" type="password" autocomplete="current-password" minlength="8" required>
+
+    <button id="authSubmit" class="upload-btn full" type="submit">Sign in</button>
+    <button class="gate-link" type="button" onclick="sendMagicLink()">Email me a sign-in link instead</button>
+
+    <p id="authStatus" class="gate-status" role="status"></p>
+  </form>
+</div>
+
+<div id="setupScreen" class="gate-screen" aria-labelledby="setupTitle">
+  <div class="gate-card">
+    <div class="gate-brand">
+      <div class="logo-icon">💞</div>
+      <div>
+        <h1 id="setupTitle">Your couple space</h1>
+        <p id="setupSubtitle">Create a private space, then invite your partner.</p>
+      </div>
+    </div>
+
+    <form id="joinForm" onsubmit="return submitJoin(event)" hidden>
+      <p class="gate-note">💌 You're joining your partner's space with an invite link.</p>
+      <label class="gate-label" for="joinName">Your name</label>
+      <input id="joinName" type="text" maxlength="40" required placeholder="e.g. Baobao">
+      <button class="upload-btn full" type="submit">Join our space</button>
+      <button class="gate-link" type="button" onclick="discardInvite()">Create my own space instead</button>
+    </form>
+
+    <form id="createSpaceForm" onsubmit="return submitCreateSpace(event)">
+      <label class="gate-label" for="setupName">Your name</label>
+      <input id="setupName" type="text" maxlength="40" required placeholder="e.g. Xiaobaobao">
+
+      <label class="gate-label" for="setupSpaceName">Space name</label>
+      <input id="setupSpaceName" type="text" maxlength="60" value="Baobao Universe" required>
+
+      <label class="gate-label" for="setupTimezone">Our timezone (used for daily goals and reminders)</label>
+      <select id="setupTimezone" required></select>
+
+      <label class="gate-label" for="setupTogetherSince">Together since (optional)</label>
+      <input id="setupTogetherSince" type="date">
+
+      <button class="upload-btn full" type="submit">Create our space</button>
+      <p class="gate-hint">Has your partner already made one? Open the invite link they sent you on this device.</p>
+    </form>
+
+    <p id="setupStatus" class="gate-status" role="status"></p>
+    <button class="gate-link" type="button" onclick="signOut()">Sign out</button>
+  </div>
+</div>
+
+<!-- PAGE 5: HOME DASHBOARD -->
+<div class="section page-center" id="page5">
+  <div class="page-header">
+    <div>
+      <h1 id="homeGreeting">Welcome home</h1>
+      <p id="homeCoupleLine"></p>
+    </div>
+  </div>
+
+  <div class="home-grid">
+    <section class="home-card home-couple">
+      <div id="homeMembers" class="home-members"></div>
+      <div id="loveDays" class="home-counter"></div>
+      <p id="homeMonthsary" class="home-muted"></p>
+      <div id="homeInviteCta" class="home-invite" hidden>
+        <p>Your partner hasn't joined yet.</p>
+        <button class="upload-btn" type="button" onclick="goTo(6)">💌 Invite your partner</button>
+      </div>
+    </section>
+
+    <button class="home-card home-tile" type="button" onclick="goTo(1)">
+      <span class="home-tile-icon">🎵</span>
+      <strong id="homeSongsCount">—</strong>
+      <span>Songs</span>
+    </button>
+    <button class="home-card home-tile" type="button" onclick="goTo(2)">
+      <span class="home-tile-icon">📖</span>
+      <strong id="homeDiaryCount">—</strong>
+      <span>Diary entries you can see</span>
+    </button>
+    <button class="home-card home-tile" type="button" onclick="goTo(3)">
+      <span class="home-tile-icon">📷</span>
+      <strong id="homeMemoriesCount">—</strong>
+      <span>Memories</span>
+    </button>
+    <button class="home-card home-tile" type="button" onclick="goTo(4)">
+      <span class="home-tile-icon">🎥</span>
+      <strong id="homeVideosCount">—</strong>
+      <span>Monthly videos</span>
+    </button>
+  </div>
+</div>
+
+<!-- PAGE 6: OUR SPACE SETTINGS -->
+<div class="section page-center" id="page6">
+  <div class="page-header">
+    <div>
+      <h1>Our Space</h1>
+      <p>Your profile, your shared space, and partner invites.</p>
+    </div>
+  </div>
+
+  <div class="settings-grid">
+    <form class="home-card settings-card" onsubmit="return saveMyProfile(event)">
+      <h2>My profile</h2>
+      <label class="gate-label" for="profileName">Display name</label>
+      <input id="profileName" type="text" maxlength="40" required>
+      <label class="gate-label" for="profileEmoji">Avatar emoji</label>
+      <input id="profileEmoji" type="text" maxlength="8">
+      <p id="profileEmail" class="home-muted"></p>
+      <button class="upload-btn full" type="submit">Save profile</button>
+      <p id="profileStatus" class="gate-status" role="status"></p>
+    </form>
+
+    <form class="home-card settings-card" onsubmit="return saveCoupleSettings(event)">
+      <h2>Couple space</h2>
+      <label class="gate-label" for="spaceName">Space name</label>
+      <input id="spaceName" type="text" maxlength="60" required>
+      <label class="gate-label" for="spaceTimezone">Timezone</label>
+      <select id="spaceTimezone" required></select>
+      <label class="gate-label" for="spaceTogetherSince">Together since</label>
+      <input id="spaceTogetherSince" type="date">
+      <button class="upload-btn full" type="submit">Save space settings</button>
+      <p id="spaceStatus" class="gate-status" role="status"></p>
+    </form>
+
+    <section class="home-card settings-card">
+      <h2>Partner</h2>
+      <div id="spaceMembers" class="home-members"></div>
+      <div id="invitePanel">
+        <p class="home-muted">Invite links work once and expire after 3 days. Making a new link cancels the old one.</p>
+        <button class="upload-btn full" type="button" onclick="createInviteLink()">💌 Create invite link</button>
+        <div id="inviteResult" class="invite-result" hidden>
+          <input id="inviteLink" type="text" readonly aria-label="Invite link">
+          <div class="entry-actions">
+            <button type="button" onclick="copyInviteLink()">📋 Copy</button>
+            <button type="button" class="danger" onclick="revokeInviteLink()">Cancel link</button>
+          </div>
+        </div>
+        <p id="inviteStatus" class="gate-status" role="status"></p>
+      </div>
+      <button class="upload-btn full secondary-btn" type="button" onclick="signOut()">Sign out</button>
+    </section>
+  </div>
+</div>
 
 <!-- PAGE 1: MUSIC & LYRICS -->
 <div class="section active page-center" id="page1">
@@ -164,6 +347,11 @@
           <i class="legend-dot special-dot"></i>
           Special day
         </span>
+
+        <span>
+          <i class="legend-dot partner-dot"></i>
+          Partner's shared entry
+        </span>
       </div>
 
     </section>
@@ -178,51 +366,8 @@
       </div>
 
       <div id="diaryPreviewContent" style="display:none;">
-
-        <div class="diary-preview-heading">
-          <div>
-            <p id="previewDiaryDate" class="entry-date"></p>
-            <h2 id="previewDiaryFeeling"></h2>
-          </div>
-
-          <span
-            id="previewDiarySpecialBadge"
-            class="special-badge"
-            style="display:none;"
-          ></span>
-        </div>
-
-        <div class="diary-preview-section">
-          <h3>Small Note</h3>
-          <p id="previewDiaryNote"></p>
-        </div>
-
-        <div
-          id="previewDiaryAdditionalSection"
-          class="diary-preview-section"
-          style="display:none;"
-        >
-          <h3>Additional Information</h3>
-          <p id="previewDiaryAdditional"></p>
-        </div>
-
-        <div class="entry-actions">
-          <button
-            id="previewDiaryEditButton"
-            type="button"
-          >
-            ✏ Edit
-          </button>
-
-          <button
-            id="previewDiaryDeleteButton"
-            class="danger"
-            type="button"
-          >
-            🗑 Delete
-          </button>
-        </div>
-
+        <p id="previewDiaryDate" class="entry-date"></p>
+        <div id="diaryPreviewList" class="diary-preview-list"></div>
       </div>
 
     </section>
@@ -352,6 +497,11 @@
 
     <textarea id="diaryNoteInput" placeholder="Small note for today"></textarea>
     <textarea id="diaryAdditionalInput" placeholder="Additional information"></textarea>
+
+    <label class="checkbox-row">
+      <input id="diaryShareInput" type="checkbox">
+      Share this entry with my partner
+    </label>
 
     <label class="checkbox-row">
       <input id="specialDayInput" type="checkbox" onchange="toggleSpecialDayType()">
@@ -548,9 +698,10 @@
 
 <!-- SCRIPTS -->
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="supabase.js"></script>
 <script src="script.js"></script>
+<script src="app.js"></script>
 
 </body>
 </html>

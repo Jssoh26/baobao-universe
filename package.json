@@ -1,0 +1,11 @@
+{
+  "name": "baobao-universe",
+  "private": true,
+  "description": "A private couple space: songs, diary, memories, videos, and more.",
+  "scripts": {
+    "check": "node --check script.js && node --check app.js && node --check supabase.js && node --check tests/web/mock-supabase.js",
+    "test:db": "bash supabase/tests/run.sh",
+    "test:web": "node tests/web/phase1-smoke.cjs",
+    "test": "npm run check && npm run test:db && npm run test:web"
+  }
+}

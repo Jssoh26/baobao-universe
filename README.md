@@ -1,2 +1,18 @@
 # baobao-universe
-A place to record down our relationship
+A place to record down our relationship — now a private space for two:
+individual sign-in, an invite link for your partner, and songs, diary,
+memories and monthly videos that only the two of you can see.
+
+- Review and roadmap: [docs/REPO-REVIEW.md](docs/REPO-REVIEW.md)
+- Setup and environment variables: [docs/SETUP.md](docs/SETUP.md)
+- Moving existing content into your space: [docs/LEGACY-CONTENT.md](docs/LEGACY-CONTENT.md)
+- Phase 1 changes and manual test flow: [docs/PHASE-1.md](docs/PHASE-1.md)
+
+Database changes live in `supabase/migrations` (apply with `supabase db push`,
+staging first). `songs.sql` is the original songs table, kept for reference.
+
+```bash
+npm run check      # syntax
+npm run test:db    # migrations + RLS on a local PostgreSQL (two couples)
+npm run test:web   # browser smoke test with a mock Supabase client
+```

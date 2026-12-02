@@ -2091,3 +2091,402 @@ color:white;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* =====================================================================
+   Phase 1 · Sign-in, couple setup, Home and Our Space
+   ===================================================================== */
+
+/* Private shell stays hidden until a signed-in member has a couple space. */
+body.signed-out #sidebar,
+body.signed-out .section,
+body.signed-out .mobile-menu-button,
+body.signed-out .mobile-sidebar-backdrop {
+  display: none !important;
+}
+
+.gate-screen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  overflow-y: auto;
+  padding: 24px 16px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+}
+
+.gate-screen.active {
+  display: flex;
+}
+
+.gate-card {
+  width: 100%;
+  max-width: 440px;
+  margin: auto;
+  padding: 28px;
+  box-sizing: border-box;
+  border-radius: 28px;
+  background: rgba(15, 18, 35, 0.88);
+  border: 1px solid rgba(160, 120, 255, 0.35);
+  box-shadow: 0 25px 80px rgba(80, 70, 255, 0.35);
+  backdrop-filter: blur(18px);
+  color: white;
+}
+
+.gate-card form {
+  margin: 0;
+}
+
+.gate-loading {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.gate-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.gate-brand h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.gate-brand p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.gate-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.gate-tabs .source-tab {
+  flex: 1;
+  margin: 0;
+}
+
+.gate-label {
+  display: block;
+  margin: 14px 0 6px;
+  font-size: 13px;
+  color: #c4b5fd;
+  font-weight: 700;
+}
+
+.gate-card input,
+.gate-card select,
+.settings-card input,
+.settings-card select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 15px;
+  border-radius: 16px;
+  border: 1px solid rgba(160, 120, 255, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  color: white;
+  font-size: 16px; /* 16px stops iOS zooming into fields */
+  outline: none;
+}
+
+.gate-card select option,
+.settings-card select option {
+  color: #111827;
+}
+
+.gate-card input:focus,
+.gate-card select:focus,
+.settings-card input:focus,
+.settings-card select:focus {
+  border-color: #a78bfa;
+  box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.25);
+}
+
+.gate-link {
+  display: block;
+  width: 100%;
+  margin: 10px 0 0;
+  padding: 10px;
+  background: transparent;
+  box-shadow: none;
+  color: #c4b5fd;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.gate-link:hover {
+  transform: none;
+  color: white;
+}
+
+.gate-note {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(244, 114, 182, 0.14);
+  border: 1px solid rgba(244, 114, 182, 0.35);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.gate-hint {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.gate-status {
+  min-height: 1.2em;
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #bae6fd;
+}
+
+.gate-status.error {
+  color: #fda4af;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+  transform: none;
+}
+
+/* Sidebar account footer */
+#sidebar {
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-account {
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px solid rgba(160, 120, 255, 0.2);
+  display: grid;
+  gap: 8px;
+}
+
+.sidebar-user {
+  font-size: 14px;
+  color: white;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-signout {
+  margin: 0;
+  padding: 9px 14px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+  box-shadow: none;
+  border-radius: 14px;
+}
+
+/* Home + settings cards */
+.home-grid,
+.settings-grid {
+  width: 90%;
+  max-width: 1200px;
+  display: grid;
+  gap: 18px;
+}
+
+.home-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.settings-grid {
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  align-items: start;
+}
+
+.home-card {
+  margin: 0;
+  padding: 22px;
+  box-sizing: border-box;
+  border-radius: 24px;
+  background: rgba(15, 18, 35, 0.62);
+  border: 1px solid rgba(160, 120, 255, 0.28);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18);
+  color: white;
+}
+
+.home-card h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.home-couple {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+
+.home-members {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+
+.settings-card .home-members {
+  justify-content: flex-start;
+}
+
+.member-chip {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.35), rgba(37, 99, 235, 0.35));
+  border: 1px solid rgba(160, 120, 255, 0.35);
+  font-weight: 700;
+}
+
+.home-counter {
+  font-size: 30px;
+  font-weight: 800;
+  color: #fbcfe8;
+}
+
+.home-muted {
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.home-invite {
+  margin-top: 12px;
+}
+
+.home-invite p {
+  margin: 0 0 6px;
+  color: #fbcfe8;
+}
+
+.home-tile {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  text-align: center;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.home-tile strong {
+  font-size: 28px;
+  color: white;
+}
+
+.home-tile-icon {
+  font-size: 28px;
+}
+
+.invite-result {
+  margin-top: 12px;
+}
+
+.invite-result input {
+  font-size: 13px;
+}
+
+.secondary-btn {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+}
+
+/* Diary: several visible entries per date */
+.diary-preview-list {
+  display: grid;
+  gap: 18px;
+}
+
+.diary-entry-card {
+  padding: 18px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.diary-entry-card.partner-entry {
+  border-color: rgba(251, 191, 36, 0.4);
+}
+
+.diary-entry-card .diary-preview-heading {
+  margin-bottom: 8px;
+}
+
+.diary-author {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #c4b5fd;
+}
+
+.diary-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.visibility-badge {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-muted);
+}
+
+.visibility-badge.shared {
+  background: rgba(56, 189, 248, 0.18);
+  color: #bae6fd;
+}
+
+.calendar-entry-dot.partner,
+.legend-dot.partner-dot {
+  background: #fbbf24;
+}
+
+@media (max-width: 900px) {
+  .home-grid {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings-grid {
+    width: 100%;
+    grid-template-columns: 1fr;
+  }
+
+  .home-counter {
+    font-size: 24px;
+  }
+
+  .sidebar-account {
+    margin-top: 24px;
+  }
+}
+
+#loveDays.home-counter {
+  font-size: 34px;
+  line-height: 1.15;
+  margin: 6px 0;
+}
+
+@media (max-width: 900px) {
+  #loveDays.home-counter {
+    font-size: 26px;
+  }
+}
