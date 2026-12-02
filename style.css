@@ -2724,3 +2724,309 @@ button:disabled {
   grid-column: 1 / -1;
   font-weight: 700;
 }
+
+/* =====================================================================
+   Phase 2b · Exercise stats
+   Day cells use one hue, lighter = more of the day's target done; status is
+   also carried by an icon (✓ ✗ – …), never by colour alone.
+   ===================================================================== */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.stats-panel {
+  width: 90%;
+  max-width: 1200px;
+  margin-bottom: 18px;
+}
+
+.stats-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.stats-head p {
+  margin: 4px 0 0;
+}
+
+.stats-range {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.stats-range button {
+  margin: 0;
+  padding: 8px 16px;
+  background: transparent;
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+.stats-range button[aria-pressed="true"] {
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  color: white;
+}
+
+.stats-compare-rows {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.stats-compare-row {
+  display: grid;
+  grid-template-columns: minmax(70px, 140px) 1fr 48px;
+  align-items: center;
+  gap: 10px;
+}
+
+.stats-compare-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.stats-compare-value {
+  text-align: right;
+  font-weight: 800;
+}
+
+.stats-meter {
+  height: 12px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.stats-meter span {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: #a78bfa;
+}
+
+.stats-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.stats-person {
+  padding: 16px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(160, 120, 255, 0.2);
+  min-width: 0;
+}
+
+.stats-person h3 {
+  margin: 0 0 12px;
+}
+
+.stats-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.stat-tile {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.stat-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #c4b5fd;
+}
+
+.stat-tile strong {
+  font-size: 24px;
+}
+
+.stat-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.stats-subhead {
+  margin: 18px 0 8px;
+  font-size: 14px;
+  color: #93c5fd;
+}
+
+.day-strip {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.day-strip.month {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+
+.day-cell {
+  margin: 0;
+  padding: 4px 0;
+  min-height: 44px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  gap: 0;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: none;
+  border: 2px solid transparent;
+}
+
+.day-cell:hover {
+  transform: none;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.day-cell .day-icon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.day-cell.level-none { background: transparent; color: var(--text-muted); border: 1px dashed rgba(255, 255, 255, 0.2); }
+.day-cell.level-zero { background: rgba(255, 255, 255, 0.08); color: #e2e8f0; }
+.day-cell.level-low  { background: #4c3d8f; color: #f5f3ff; }
+.day-cell.level-high { background: #7a62d6; color: #ffffff; }
+.day-cell.level-full { background: #c4b5fd; color: #1e1b4b; }
+.day-cell.today { border: 2px solid #fbcfe8; }
+.day-cell.selected { outline: 2px solid white; outline-offset: 1px; }
+
+.day-detail {
+  min-height: 1.4em;
+  margin: 8px 0 0;
+}
+
+.day-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+
+.day-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+  margin-left: 6px;
+}
+
+.day-swatch.level-zero { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); }
+.day-swatch.level-low  { background: #4c3d8f; }
+.day-swatch.level-high { background: #7a62d6; }
+.day-swatch.level-full { background: #c4b5fd; }
+
+.weekly-table-wrap {
+  overflow-x: auto;
+}
+
+.weekly-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.weekly-table th,
+.weekly-table td {
+  padding: 8px 10px;
+  text-align: right;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  white-space: nowrap;
+}
+
+.weekly-table th:first-child {
+  text-align: left;
+}
+
+.weekly-table thead th {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.stats-history {
+  margin-top: 14px;
+}
+
+.stats-history summary,
+.stats-explainer summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #c4b5fd;
+}
+
+.stats-history ol {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.stats-history li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 14px;
+}
+
+.stats-explainer {
+  margin-top: 18px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.stats-explainer ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  line-height: 1.6;
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .stats-panel {
+    width: 100%;
+  }
+
+  .stats-people {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .day-strip,
+  .day-strip.month {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+
+  .day-cell {
+    min-height: 40px;
+  }
+}

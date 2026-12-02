@@ -8,7 +8,8 @@
     "test:telegram": "node --test tests/telegram/bot.test.mjs",
     "test:web": "node tests/web/phase1-smoke.cjs",
     "test:exercise-web": "node tests/web/phase2-exercise.mjs",
-    "test": "npm run check && npm run test:db && npm run test:telegram && npm run test:web && npm run test:exercise-web"
+    "test": "npm run check && npm run test:db && npm run test:telegram && npm run test:web && npm run test:exercise-web && npm run test:stats-web",
+    "test:stats-web": "node tests/web/phase2b-stats.mjs"
   },
   "devDependencies": {
     "pg": "^8.13.1"

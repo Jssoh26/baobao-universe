@@ -45,6 +45,7 @@ async function loadExercise() {
   renderReminderForm();
   renderTelegramState();
   renderExerciseHomeTile();
+  await loadExerciseStats();
 }
 
 /* ------------------------------ boards ------------------------------ */
@@ -356,4 +357,211 @@ async function unlinkTelegramGroup() {
   if (!confirm("Unlink the group? Check-ins posted there will no longer count.")) return;
   exEl("telegramCodeBox").hidden = true;
   await exerciseRpc("unlink_couple_telegram_group", {}, "Group unlinked.");
+}
+
+/* ------------------------------ stats ------------------------------ */
+
+let exerciseStatsDays = 7;
+let exerciseStats = null;
+
+const pct = value => (value === null || value === undefined ? "—" : `${Math.round(Number(value) * 100)}%`);
+
+function shortDay(isoDate, options = { weekday: "short", day: "numeric", month: "short" }) {
+  return new Date(`${isoDate}T00:00:00`).toLocaleDateString("en-SG", options);
+}
+
+async function loadExerciseStats(days = exerciseStatsDays) {
+  if (!window.baobao?.coupleId) return;
+  exerciseStatsDays = days;
+  document.querySelectorAll("[data-stats-days]").forEach(button => {
+    button.setAttribute("aria-pressed", String(Number(button.dataset.statsDays) === days));
+  });
+
+  const { data, error } = await db.rpc("get_exercise_stats", { p_days: days });
+  if (error) {
+    exEl("statsPeople").innerHTML = `<p class="home-muted">${escapeHtml(error.message)}</p>`;
+    return;
+  }
+  exerciseStats = data;
+  exEl("statsRangeLine").textContent =
+    `${shortDay(data.window_from)} – ${shortDay(data.window_to)} (finished days), plus today in progress`;
+  renderStatsCompare();
+  renderStatsPeople();
+}
+
+// Consistency first (on-time rate), completion as the tie-breaker. Both are
+// relative to each person's own goals, so different exercises compare fairly.
+function statsLeader(members) {
+  const ranked = members
+    .filter(m => m.summary.scheduled_days > 0)
+    .map(m => ({ m, rate: Number(m.summary.on_time_rate), completion: Number(m.summary.avg_completion) }))
+    .sort((a, b) => b.rate - a.rate || b.completion - a.completion);
+  if (ranked.length < 2) return { text: ranked.length ? "" : "Add exercises to start comparing.", leaderId: null };
+  const [first, second] = ranked;
+  if (first.rate === second.rate && first.completion === second.completion) {
+    return { text: "Neck and neck: you're equally consistent. 🤝", leaderId: null };
+  }
+  const by = first.rate !== second.rate
+    ? `on-time ${pct(first.rate)} vs ${pct(second.rate)}`
+    : `same on-time rate; completion ${pct(first.completion)} vs ${pct(second.completion)}`;
+  return { text: `${first.m.display_name} is ahead on consistency (${by}).`, leaderId: first.m.user_id };
+}
+
+function renderStatsCompare() {
+  const members = exerciseStats.members;
+  const leader = statsLeader(members);
+  const container = exEl("statsCompare");
+  container.innerHTML = `
+    <h3 class="exercise-subhead">Fair play: each of you vs your own goals</h3>
+    <div class="stats-compare-rows"></div>
+    <p class="home-muted">${escapeHtml(leader.text)}</p>
+  `;
+  const rows = container.querySelector(".stats-compare-rows");
+  members.forEach(member => {
+    const rate = member.summary.on_time_rate;
+    const row = document.createElement("div");
+    row.className = "stats-compare-row";
+    row.innerHTML = `
+      <span class="stats-compare-name">${escapeHtml(member.display_name)}${member.user_id === leader.leaderId ? " 🏆" : ""}</span>
+      <span class="stats-meter" role="img"
+            aria-label="${escapeHtmlAttribute(`${member.display_name}: on time ${pct(rate)} of ${member.summary.scheduled_days} days with a goal`)}">
+        <span style="width:${rate === null ? 0 : Math.round(rate * 100)}%"></span>
+      </span>
+      <span class="stats-compare-value">${pct(rate)}</span>
+    `;
+    rows.appendChild(row);
+  });
+}
+
+function dayCellLevel(day) {
+  if (!day.scheduled) return "none";
+  const c = Number(day.completion || 0);
+  if (c >= 1) return "full";
+  if (c >= 0.5) return "high";
+  if (c > 0) return "low";
+  return "zero";
+}
+
+function dayDescription(day) {
+  if (!day.scheduled) return `${shortDay(day.date)}: no goal set`;
+  const status = day.in_progress ? (day.on_time ? "done on time" : "in progress") : (day.on_time ? "on time" : "not on time");
+  const carry = day.carryover ? `, ${day.carryover} carried over` : "";
+  return `${shortDay(day.date)}: ${pct(day.completion)} of the day's target${carry}, ${status}`;
+}
+
+function dayIcon(day) {
+  if (!day.scheduled) return "–";
+  if (day.on_time) return "✓";
+  return day.in_progress ? "…" : "✗";
+}
+
+function renderStatsPeople() {
+  const container = exEl("statsPeople");
+  container.innerHTML = "";
+
+  exerciseStats.members.forEach(member => {
+    const s = member.summary;
+    const card = document.createElement("article");
+    card.className = "stats-person";
+    card.innerHTML = `
+      <h3>${escapeHtml(`${member.avatar_emoji || "🐻"} ${member.display_name}`)}${member.is_me ? " (you)" : ""}</h3>
+      <div class="stats-tiles">
+        <div class="stat-tile"><span class="stat-label">On-time rate</span><strong>${pct(s.on_time_rate)}</strong>
+          <span class="stat-sub">${s.on_time_days} of ${s.scheduled_days} days with a goal</span></div>
+        <div class="stat-tile"><span class="stat-label">Avg completion</span><strong>${pct(s.avg_completion)}</strong>
+          <span class="stat-sub">of each day's target, max 100%</span></div>
+        <div class="stat-tile"><span class="stat-label">Current streak</span><strong>${s.current_streak} 🔥</strong>
+          <span class="stat-sub">on-time days in a row</span></div>
+        <div class="stat-tile"><span class="stat-label">Longest streak</span><strong>${s.longest_streak}</strong>
+          <span class="stat-sub">all time</span></div>
+        <div class="stat-tile"><span class="stat-label">Reps</span><strong>${s.total_reps}</strong>
+          <span class="stat-sub">this range, incl. today</span></div>
+        <div class="stat-tile"><span class="stat-label">Carried into today</span><strong>${s.carryover_today ?? 0}</strong>
+          <span class="stat-sub">owed from earlier days</span></div>
+      </div>
+      <h4 class="stats-subhead">Daily goal completion</h4>
+      <div class="day-strip ${exerciseStatsDays === 30 ? "month" : ""}"></div>
+      <p class="day-detail home-muted" aria-live="polite">Tap a day for details.</p>
+      <p class="day-legend home-muted">
+        <span class="day-swatch level-zero"></span>0%
+        <span class="day-swatch level-low"></span>&lt;50%
+        <span class="day-swatch level-high"></span>50–99%
+        <span class="day-swatch level-full"></span>100%
+        · ✓ on time · ✗ not on time · – no goal · … today
+      </p>
+      <h4 class="stats-subhead">Weekly reps by exercise</h4>
+      <div class="weekly-table-wrap"></div>
+      <details class="stats-history">
+        <summary>Workout history</summary>
+        <ol></ol>
+      </details>
+    `;
+
+    const strip = card.querySelector(".day-strip");
+    const detail = card.querySelector(".day-detail");
+    member.days.forEach(day => {
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = `day-cell level-${dayCellLevel(day)}${day.in_progress ? " today" : ""}`;
+      cell.innerHTML = `<span class="day-num">${new Date(`${day.date}T00:00:00`).getDate()}</span><span class="day-icon">${dayIcon(day)}</span>`;
+      const description = dayDescription(day);
+      cell.title = description;
+      cell.setAttribute("aria-label", description);
+      cell.onclick = () => {
+        strip.querySelectorAll(".day-cell").forEach(c => c.classList.remove("selected"));
+        cell.classList.add("selected");
+        detail.textContent = `${description}${day.scheduled ? " · " + exerciseSummary(day) : ""}`;
+      };
+      strip.appendChild(cell);
+    });
+
+    card.querySelector(".weekly-table-wrap").appendChild(renderWeeklyTable(member.weekly));
+
+    const history = card.querySelector(".stats-history ol");
+    member.days.slice().reverse().filter(day => day.scheduled).forEach(day => {
+      const item = document.createElement("li");
+      item.innerHTML = `
+        <b>${escapeHtml(shortDay(day.date))}</b>
+        <span>${pct(day.completion)} · ${day.in_progress ? (day.on_time ? "✓ done" : "… in progress") : (day.on_time ? "✓ on time" : "✗ not on time")}</span>
+        <span class="home-muted">${escapeHtml(exerciseSummary(day))}</span>
+      `;
+      history.appendChild(item);
+    });
+    if (!history.children.length) {
+      history.outerHTML = `<p class="home-muted">No days with a goal in this range yet.</p>`;
+    }
+
+    container.appendChild(card);
+  });
+}
+
+function exerciseSummary(day) {
+  return day.exercises
+    .filter(e => e.scheduled)
+    .map(e => `${e.name} ${e.logged}/${e.daily_target}${e.carryover ? ` (+${e.carryover} carried)` : ""}`)
+    .join(", ");
+}
+
+function renderWeeklyTable(weekly) {
+  if (!weekly.length) {
+    const empty = document.createElement("p");
+    empty.className = "home-muted";
+    empty.textContent = "No check-ins in this range.";
+    return empty;
+  }
+  const weeks = [...new Set(weekly.map(w => w.week_start))].sort();
+  const exercises = [...new Set(weekly.map(w => w.exercise))].sort();
+  const table = document.createElement("table");
+  table.className = "weekly-table";
+  table.innerHTML = `
+    <caption class="visually-hidden">Reps per exercise for each week (weeks start Monday)</caption>
+    <thead><tr><th scope="col">Exercise</th>${weeks.map(w => `<th scope="col">w/c ${escapeHtml(shortDay(w, { day: "numeric", month: "short" }))}</th>`).join("")}</tr></thead>
+    <tbody>${exercises.map(exercise => `
+      <tr><th scope="row">${escapeHtml(exercise)}</th>${weeks.map(week => {
+        const found = weekly.find(w => w.week_start === week && w.exercise === exercise);
+        return `<td>${found ? found.reps : "–"}</td>`;
+      }).join("")}</tr>`).join("")}
+    </tbody>
+  `;
+  return table;
 }

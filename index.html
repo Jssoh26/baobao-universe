@@ -264,6 +264,34 @@
 
   <div id="exerciseBoards" class="exercise-boards"></div>
 
+  <section class="home-card stats-panel" aria-labelledby="statsTitle">
+    <div class="stats-head">
+      <div>
+        <h2 id="statsTitle">Stats</h2>
+        <p id="statsRangeLine" class="home-muted"></p>
+      </div>
+      <div class="stats-range" role="group" aria-label="Time range">
+        <button type="button" data-stats-days="7" aria-pressed="true" onclick="loadExerciseStats(7)">7 days</button>
+        <button type="button" data-stats-days="30" aria-pressed="false" onclick="loadExerciseStats(30)">30 days</button>
+      </div>
+    </div>
+
+    <div id="statsCompare" class="stats-compare"></div>
+    <div id="statsPeople" class="stats-people"></div>
+
+    <details class="stats-explainer">
+      <summary>How the scoring works</summary>
+      <ul>
+        <li><b>Daily completion</b> is how much of <i>that day's own target</i> you did, averaged over your exercises, and never above 100%. Carry-over isn't included; it's shown separately.</li>
+        <li><b>On time</b> means you finished the day with nothing left: today's target <i>and</i> any carried-over reps. If you owe reps from yesterday, today only counts as on time once those are cleared too. So carry-over makes the next day harder to be on time, but never lowers its completion.</li>
+        <li><b>On-time rate</b> is on-time days ÷ days with a goal, over the finished days in the range. Today shows as "in progress" and isn't counted until tomorrow.</li>
+        <li><b>Streaks</b> count on-time days in a row. Days with no goal (before you started, or while an exercise was removed) are skipped: they don't break a streak or add to it. An unfinished today doesn't break your current streak. Finishing it on time adds it.</li>
+        <li><b>Fair play:</b> you each have your own exercises and targets, so you're compared on <i>consistency</i> (on-time rate), with average completion as the tie-breaker. Raw rep counts aren't used to rank.</li>
+        <li>Fixing or removing a check-in recalculates every day after it. Target changes only affect days from when they start.</li>
+      </ul>
+    </details>
+  </section>
+
   <div class="settings-grid exercise-settings">
     <section class="home-card settings-card">
       <h2>Log reps here</h2>

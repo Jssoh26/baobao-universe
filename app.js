@@ -456,8 +456,9 @@ function resetPrivateViews() {
   });
   // Clear anything private that was rendered for the previous account.
   if (typeof exerciseOverview !== "undefined") exerciseOverview = null;
+  if (typeof exerciseStats !== "undefined") exerciseStats = null;
   ["songButtons", "scrapbook", "videoGrid", "diaryCalendar", "diaryPreviewList", "lyricsContent",
-   "exerciseBoards", "myExerciseList"]
+   "exerciseBoards", "myExerciseList", "statsCompare", "statsPeople"]
     .forEach(id => { if ($(id)) $(id).innerHTML = ""; });
   if (typeof diaryData !== "undefined") diaryData = [];
   if ($("youtubePlayer")) $("youtubePlayer").src = "";
