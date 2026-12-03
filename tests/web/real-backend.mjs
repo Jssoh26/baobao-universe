@@ -59,14 +59,15 @@ export function createRealBackend(h, root) {
         : "";
       if (op === "select") {
         const orderBy = order.length ? " order by " + order.map(([c, asc]) => `${ident(c)} ${asc ? "asc" : "desc"}`).join(", ") : "";
-        return { data: await h.asUser(email, `select * from ${t}${where}${orderBy}`, params), error: null };
+        const sql = `select * from ${t}${where}${orderBy}`;
+        return { data: email ? await h.asUser(email, sql, params) : await h.asAnon(sql, params), error: null };
       }
       if (op === "insert") {
         const out = [];
         for (const row of [].concat(payload)) {
           const cols = Object.keys(row).map(ident).join(", ");
-          out.push(...await h.asUser(email,
-            `insert into ${t} (${cols}) select ${cols} from json_populate_record(null::${t}, $1::json) returning *`, [JSON.stringify(row)]));
+          const sql = `insert into ${t} (${cols}) select ${cols} from json_populate_record(null::${t}, $1::json) returning *`;
+          out.push(...(email ? await h.asUser(email, sql, [JSON.stringify(row)]) : await h.asAnon(sql, [JSON.stringify(row)])));
         }
         return { data: out, error: null };
       }
@@ -76,10 +77,12 @@ export function createRealBackend(h, root) {
         const set = cols.length === 1
           ? `${cols[0]} = (select ${cols[0]} from json_populate_record(null::${t}, $${params.length}::json))`
           : `(${cols.join(", ")}) = (select ${cols.join(", ")} from json_populate_record(null::${t}, $${params.length}::json))`;
-        return { data: await h.asUser(email, `update ${t} set ${set}${where} returning *`, params), error: null };
+        const sql = `update ${t} set ${set}${where} returning *`;
+        return { data: email ? await h.asUser(email, sql, params) : await h.asAnon(sql, params), error: null };
       }
       if (op === "delete") {
-        return { data: await h.asUser(email, `delete from ${t}${where} returning *`, params), error: null };
+        const sql = `delete from ${t}${where} returning *`;
+        return { data: email ? await h.asUser(email, sql, params) : await h.asAnon(sql, params), error: null };
       }
       throw new Error(`Unsupported op ${op}`);
     } catch (error) {

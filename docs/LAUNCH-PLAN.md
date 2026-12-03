@@ -1,0 +1,151 @@
+# Launch plan: full migration to production (no free Supabase slot)
+
+Both free project slots are in use, so there's no hosted staging project. This plan keeps production untouched until a short, planned cutover, and rehearses everything before it:
+
+- **Real Supabase locally:** the CLI's local stack runs Auth, the database API, Storage and Edge Functions on your computer, for free.
+- **Production's exact schema:** the tests here run the migrations on a rebuild of production's schema from your export.
+
+> **Alternative:** if you can free a slot (for example by deleting or pausing a project you don't need; check that a paused project no longer counts), create `baobao-universe-staging` and use [STAGING-RUNBOOK.md](STAGING-RUNBOOK.md) instead of Part B. Parts A, C and D stay the same.
+
+## Part A: decisions before launch (no changes)
+
+| Decision | Default if undecided |
+| --- | --- |
+| Who wrote the 3 old diary entries | Nobody is recorded. Shared ones are visible to both of you; private ones stay hidden until attributed |
+| Keep or remove the unused `pairing_requests` table | Kept, untouched, closed |
+| Apply the [diary stopgap](STOPGAP-DIARY.md) now | Recommended; it's compatible with the migration |
+| Maintenance window (about 30–45 minutes, both of you available) | — |
+| Allow new sign-ups after you've both joined | Turn sign-ups **off** afterwards (Auth → Providers → Email) |
+
+## Part B: rehearsal on your computer (no production changes)
+
+Needs [Docker Desktop](https://docs.docker.com/desktop/), the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), Node 20+, and this branch checked out.
+
+1. **Production-shaped checks.** Put the export at `supabase/tests/local/prod.export.csv` (git-ignored), then:
+   ```bash
+   npm install
+   ```
+   ```bash
+   npm test
+   ```
+   **Works when:** every suite prints `PASS`, including `production shape … 42` and `Stopgap tests passed`. This uses a plain local Postgres. The commands are in [SETUP.md](SETUP.md#database-tests-no-supabase-needed).
+2. **Real Supabase stack:**
+   ```bash
+   supabase init
+   ```
+   Answer *No* to the editor prompts; this creates `supabase/config.toml`.
+   ```bash
+   supabase start
+   ```
+   **Works when:** it prints `API URL: http://127.0.0.1:54321` and a publishable (anon) key, and every migration is applied with no error. The first migration creates the legacy tables in production's shape, so a fresh stack takes the same path as production.
+3. **Real sign-in rehearsal:** in `supabase/config.toml` set `[auth] site_url = "http://localhost:8000"`, then `supabase stop` and `supabase start`. Serve the site:
+   ```bash
+   python3 -m http.server 8000
+   ```
+   Open `http://localhost:8000/?backend=local&key=<the publishable key from supabase status>`. A yellow **Local backend** badge confirms you're not on production. Sign-up confirmation emails go to the local inbox at `http://127.0.0.1:54324` (Mailpit/Inbucket).
+4. **Run the Phase 1 flow:**
+   - create two accounts, a space and an invite link; join with the second account
+   - a third account can't reuse the link
+   - a diary entry is private by default; sharing it makes it visible to the partner
+   - a second couple sees nothing of yours
+5. **Optional, Edge Functions locally:**
+   ```bash
+   supabase functions serve --env-file supabase/functions/.env --no-verify-jwt
+   ```
+   Then try Pet and Calendar. Google needs a real OAuth client; the redirect URI for local is `http://127.0.0.1:54321/functions/v1/google-calendar/callback`.
+6. **Stop:**
+   ```bash
+   supabase stop
+   ```
+   Nothing here touches the hosted projects.
+
+## Part C: production cutover
+
+Every command that changes production is in **bold** and comes after a check that the CLI is linked to the right project.
+
+**T-1 day**
+1. Merge-ready pull request from `claude/compassionate-mccarthy-g82jnl` into `main`, reviewed but **not merged**.
+2. Production Auth settings (they don't affect the current site):
+   - Authentication → URL Configuration: **Site URL** `https://jssoh26.github.io/baobao-universe/`, plus the same in **Redirect URLs**.
+   - Providers → Email: **Confirm email** on.
+
+**Cutover (window)**
+
+3. **Back up.** Keep these files out of git (`backups/` is git-ignored):
+   ```bash
+   supabase link --project-ref xobbrvxbbbdokvgfvsga
+   ```
+   ```bash
+   cat supabase/.temp/project-ref
+   ```
+   **Must print** `xobbrvxbbbdokvgfvsga`. Stop if it doesn't.
+   ```bash
+   mkdir -p backups
+   ```
+   ```bash
+   supabase db dump --linked -f backups/prod-schema.sql
+   ```
+   ```bash
+   supabase db dump --linked --data-only -f backups/prod-data.sql
+   ```
+   Also download the two files in Storage → `memory-images` → `uploads/`. **Works when:** both `.sql` files exist and `prod-data.sql` contains `diary_entries`.
+4. **Confirm the target, then dry run:**
+   ```bash
+   cat supabase/.temp/project-ref
+   ```
+   ```bash
+   supabase migration list
+   ```
+   **Expect** 11 local migrations (from `20261201000000` to `20261207090000`) and none on Remote.
+   ```bash
+   supabase db push --dry-run
+   ```
+   **Expect** it to list exactly those 11 files, with no errors.
+5. **Apply:**
+   ```bash
+   supabase db push
+   ```
+   **Expect** each migration listed as applied, then `Finished supabase db push.` Each file runs in its own transaction. If one fails, stop there and send me the error. The current site keeps working until the content migration (`20261202090100`) applies.
+6. **Publish the new site immediately:** merge the pull request. GitHub Pages redeploys in about a minute. Between steps 5 and 6 the old site shows errors; that's expected.
+7. **Verify:**
+   - Run `bash supabase/admin/stopgap_probe.sh`: all diary lines **BLOCKED**. `songs: read` now also shows **BLOCKED**, which is expected: everything is private after the migration.
+   - In the SQL Editor, run `supabase/admin/export_live_schema.sql` and keep the CSV. Then on your computer, compare it with the rehearsal: `npm run test:prod-shape` uses the pre-launch export; the new export is for our records.
+8. **Your accounts:**
+   - Person 1: sign up on the live site, confirm the email, then **Create our space** with *Together since*.
+   - Person 1: **Our Space → Create invite link**. Person 2 opens it, signs up and joins.
+9. **Legacy content** (SQL Editor; see [LEGACY-CONTENT.md](LEGACY-CONTENT.md#6-preview-then-assign)):
+   - Dry run. **Expect** `songs 21, memories 2, monthly_videos 2, diary_entries 3`, plus how many diary entries are private with no author.
+   - Assign with no author, or with your chosen author.
+   - **Works when:** you both see the 21 songs, 2 memories and 2 videos, and the shared diary entries.
+10. **Isolation spot check:**
+    - Create a throwaway third account: it sees an empty "Create a space" screen and none of your content.
+    - Delete it in Authentication → Users.
+    - Turn **off** new sign-ups.
+
+**After launch (separately, any day)**
+
+11. Edge Functions and secrets: `pet-sync`, `google-calendar`, `telegram-webhook`, `send-reminders` ([TELEGRAM-SETUP.md](TELEGRAM-SETUP.md), [PHASE-5.md](PHASE-5.md#google-oauth-setup)). Until they're deployed, the Pet and Calendar pages show a "not available" message; everything else works.
+12. Storage: optionally move the 2 legacy images into the private bucket ([LEGACY-CONTENT.md](LEGACY-CONTENT.md#7-legacy-memory-images)). Upload the MP3s from the repo as private tracks.
+13. Extension 2.1.0: load unpacked and link from the Pet page ([PHASE-3.md](PHASE-3.md#install-or-update-the-extension-load-unpacked)).
+
+## Part D: if something goes wrong
+
+| Situation | What to do |
+| --- | --- |
+| `db push` stops on a migration | Earlier files stay applied; the failing file is rolled back. Don't merge the site. Send me the error. If migration `20261202090100` hasn't applied, the old site still works. |
+| Migrations applied, but the new site is broken | Leave the database as it is (it's secure) and fix forward. The old site can't safely run on the new schema. |
+| You need production back exactly as before | Restore from `backups/prod-schema.sql` and `backups/prod-data.sql` in a new project or after resetting the schema. This is manual; ask me to prepare a tested restore script before the window if you want this option ready. |
+
+## What's been verified, and what hasn't
+
+- **Verified locally:**
+  - every migration on a rebuild of production's schema (synthetic data) and on an empty database
+  - the 42 production-shape checks
+  - the stopgap, and the migration on top of it
+  - every app test suite on both database shapes
+  - the first migration changes nothing on production's shape
+- **Not yet verified (needs Part B step 2+ or the cutover):**
+  - real Supabase Auth emails and redirects
+  - the real database API (PostgREST) and storage policies
+  - Edge Functions in the Supabase runtime
+  - `supabase db push` against a database without migration history

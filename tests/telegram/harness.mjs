@@ -82,7 +82,12 @@ export function createHarness() {
     return rows[0].r;
   }
 
-  return { pool, rpc, user, asUser, webRpc, end: () => pool.end() };
+  // As an anonymous visitor (the `anon` role, no JWT), like the public key alone.
+  async function asAnon(sql, params = []) {
+    return (await inRole("anon", null, sql, params)).rows;
+  }
+
+  return { pool, rpc, user, asUser, asAnon, webRpc, end: () => pool.end() };
 }
 
 // Records every Bot API call. `failNext(method)` makes the next call fail.

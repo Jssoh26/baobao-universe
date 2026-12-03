@@ -42,8 +42,9 @@
       then(resolve, reject) {
         // With a test binding, the query runs against the real local database
         // as the signed-in user (real row-level security).
-        const real = window.__dbQuery && uid()
-          ? window.__dbQuery(state.session.user.email, { table, op, payload, filters, order })
+        // __anonQueries: signed-out pages (like the original site) query as the anon role.
+        const real = window.__dbQuery && (uid() || window.__anonQueries)
+          ? window.__dbQuery(uid() ? state.session.user.email : null, { table, op, payload, filters, order })
           : Promise.resolve(run());
         return real.then(resolve, reject);
       }
@@ -187,6 +188,6 @@
     };
   }
 
-  window.supabase = { createClient: () => client };
+  window.supabase = { createClient: (url, key) => { window.__createClientArgs = [url, key]; return client; } };
   window.__mockdb = state;
 })();

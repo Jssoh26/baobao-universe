@@ -8,8 +8,9 @@
 #   BASELINE=path   schema the migrations start from (default: the hand-written
 #                   reconstruction; or one generated from a production export by
 #                   scripts/baseline-from-export.mjs)
-#   PRE_MIGRATION=file  run after the baseline, before the migrations (e.g. a
-#                   snapshot of legacy rows to compare against afterwards)
+#   PRE_MIGRATION="a.sql b.sql"  run after the baseline, before the migrations
+#                   (e.g. a snapshot of legacy rows to compare against afterwards)
+#   MIGRATIONS=none skip the migrations (test something on the baseline itself)
 #   SQL_TESTS=none  only apply the migrations; or a space-separated list of files
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -29,8 +30,10 @@ run() {
 
 run supabase/tests/00_supabase_stubs.sql
 run "${BASELINE:-supabase/tests/01_legacy_baseline.sql}"
-[ -n "${PRE_MIGRATION:-}" ] && run "$PRE_MIGRATION"
-for m in supabase/migrations/*.sql; do run "$m"; done
+for f in ${PRE_MIGRATION:-}; do run "$f"; done
+if [ "${MIGRATIONS:-}" != "none" ]; then
+  for m in supabase/migrations/*.sql; do run "$m"; done
+fi
 TESTS="${SQL_TESTS:-$(ls supabase/tests/*.test.sql)}"
 [ "$TESTS" = "none" ] && { echo "Migrations applied (no SQL tests requested)."; exit 0; }
 for t in $TESTS; do

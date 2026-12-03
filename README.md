@@ -13,6 +13,8 @@ Telegram exercise challenge with carry-over and daily reminders.
 - Phase 3 Xiaobaobao pet + Chrome extension sync: [docs/PHASE-3.md](docs/PHASE-3.md)
 - Phase 4 music library, background player and diary: [docs/PHASE-4.md](docs/PHASE-4.md)
 - Phase 5 read-only Google Calendar + setup and staging test: [docs/PHASE-5.md](docs/PHASE-5.md)
+- Diary stopgap for production (prepared, not applied): [docs/STOPGAP-DIARY.md](docs/STOPGAP-DIARY.md)
+- Launch plan for the full migration: [docs/LAUNCH-PLAN.md](docs/LAUNCH-PLAN.md)
 - Telegram bot, webhook and reminder setup: [docs/TELEGRAM-SETUP.md](docs/TELEGRAM-SETUP.md)
 
 Database changes live in `supabase/migrations` (apply with `supabase db push`,
