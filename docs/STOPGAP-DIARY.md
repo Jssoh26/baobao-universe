@@ -1,6 +1,6 @@
 # Production stopgap: lock the diary until the full migration
 
-**Status: prepared and tested locally, NOT applied.** Apply it only after approval.
+**Status: applied to production and verified (both diary privilege rows `(none)`, 3 entries intact, fingerprint unchanged).** The backup and restore ([BACKUP-RESTORE.md](BACKUP-RESTORE.md)) preserves it.
 
 ## What it does
 

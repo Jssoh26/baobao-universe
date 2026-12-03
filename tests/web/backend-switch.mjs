@@ -29,17 +29,34 @@ try {
   const page = await context.newPage();
   const args = async (url) => { await page.goto(url); return page.evaluate(() => window.__createClientArgs); };
   const badge = () => page.locator("text=Local backend").count();
+  const prodBadge = () => page.locator("text=Production backend").count();
+  const appLink = () => page.evaluate(() => redirectUrl());
 
   const prod = ["https://xobbrvxbbbdokvgfvsga.supabase.co", "sb_publishable_BlrpkMwbZHplsSVI0BroUw_teaFwUeF"];
   assert.deepEqual(await args(`http://127.0.0.1:${port}/index.html`), prod, "localhost defaults to production");
+  assert.equal(await prodBadge(), 1, "localhost on production shows a Production backend badge");
+  assert.equal(await appLink(), `http://127.0.0.1:${port}/index.html`, "links have no backend parameters on production");
   assert.deepEqual(await args(`http://127.0.0.1:${port}/index.html?backend=local&key=local-key`), ["http://127.0.0.1:54321", "local-key"], "local stack on request");
   assert.equal(await badge(), 1, "a visible badge shows the local backend");
+  assert.equal(await prodBadge(), 0);
+  const link = new URL(await appLink());
+  assert.deepEqual([link.searchParams.get("backend"), link.searchParams.get("key"), link.searchParams.get("url")],
+    ["local", "local-key", "http://127.0.0.1:54321"], "invite and sign-up links carry the local backend");
+  // A partner opening that link in a separate (private) browser context lands on the local stack too.
+  const partner = await browser.newContext();
+  await partner.route("https://cdn.jsdelivr.net/**", (route) => route.fulfill({ contentType: "text/javascript", body: mock }));
+  const partnerPage = await partner.newPage();
+  await partnerPage.goto(`${link}#invite=${"t".repeat(32)}`);
+  assert.deepEqual(await partnerPage.evaluate(() => window.__createClientArgs), ["http://127.0.0.1:54321", "local-key"], "partner's private window uses the local stack");
+  await partner.close();
   assert.deepEqual(await args(`http://127.0.0.1:${port}/index.html`), ["http://127.0.0.1:54321", "local-key"], "remembered for the tab");
   assert.deepEqual(await args(`http://127.0.0.1:${port}/index.html?backend=production`), prod, "switch back to production");
   assert.deepEqual(await args(`http://127.0.0.1:${port}/index.html?backend=local&key=k&url=https://evil.example`), prod, "only a local URL is accepted");
   assert.deepEqual(await args(`http://baobao.example.test:${port}/index.html?backend=local&key=local-key`), prod, "ignored on any non-local host");
   assert.equal(await badge(), 0);
-  console.log("PASS: backend switch — production by default; local stack only on localhost with a key; local URLs only; ignored elsewhere");
+  assert.equal(await prodBadge(), 0, "no badge at all on the real site");
+  assert.equal(await appLink(), `http://baobao.example.test:${port}/index.html`, "real-site links are unchanged");
+  console.log("PASS: backend switch — production by default (red badge on localhost); local stack only on localhost with a key; links carry it to the partner; local URLs only; ignored elsewhere");
 } catch (error) {
   console.error(error);
   process.exitCode = 1;

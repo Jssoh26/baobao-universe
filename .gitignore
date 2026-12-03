@@ -5,3 +5,6 @@ supabase/tests/local/
 *.export.csv
 # Production backups made during the launch (never commit)
 backups/
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/

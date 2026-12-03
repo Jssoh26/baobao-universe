@@ -108,7 +108,7 @@ function setAuthMode(mode) {
 }
 
 function redirectUrl() {
-  return location.origin + location.pathname;
+  return location.origin + location.pathname + backendQuery();
 }
 
 async function submitAuth(event) {

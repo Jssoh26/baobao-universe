@@ -29,20 +29,19 @@ Needs [Docker Desktop](https://docs.docker.com/desktop/), the [Supabase CLI](htt
    npm test
    ```
    **Works when:** every suite prints `PASS`, including `production shape … 42` and `Stopgap tests passed`. This uses a plain local Postgres. The commands are in [SETUP.md](SETUP.md#database-tests-no-supabase-needed).
-2. **Real Supabase stack:**
+2. **Real Supabase stack:** the repository includes `supabase/config.toml`, so there's no `supabase init`.
    ```bash
-   supabase init
+   npx supabase start
    ```
-   Answer *No* to the editor prompts; this creates `supabase/config.toml`.
+   **Works when** it prints `API URL: http://127.0.0.1:54321` and a publishable key, and every migration is applied with no error. The first migration creates the legacy tables in production's shape, so a fresh stack takes the same path as production.
+3. **Real sign-in rehearsal:** the config already allows `http://127.0.0.1:3000`. Serve the site:
    ```bash
-   supabase start
+   npx http-server -p 3000 -a 127.0.0.1 -c-1
    ```
-   **Works when:** it prints `API URL: http://127.0.0.1:54321` and a publishable (anon) key, and every migration is applied with no error. The first migration creates the legacy tables in production's shape, so a fresh stack takes the same path as production.
-3. **Real sign-in rehearsal:** in `supabase/config.toml` set `[auth] site_url = "http://localhost:8000"`, then `supabase stop` and `supabase start`. Serve the site:
-   ```bash
-   python3 -m http.server 8000
-   ```
-   Open `http://localhost:8000/?backend=local&key=<the publishable key from supabase status>`. A yellow **Local backend** badge confirms you're not on production. Sign-up confirmation emails go to the local inbox at `http://127.0.0.1:54324` (Mailpit/Inbucket).
+   Open `http://127.0.0.1:3000/?backend=local&key=<the publishable key from npx supabase status>`.
+   - A yellow **Local backend** badge confirms you're not on production. A red **Production backend** badge means the key is missing.
+   - Invite links carry the local backend, so your partner's private window also stays local.
+   - Email confirmation is off locally. Any emails go to the local inbox at `http://127.0.0.1:54324`.
 4. **Run the Phase 1 flow:**
    - create two accounts, a space and an invite link; join with the second account
    - a third account can't reuse the link
@@ -50,12 +49,13 @@ Needs [Docker Desktop](https://docs.docker.com/desktop/), the [Supabase CLI](htt
    - a second couple sees nothing of yours
 5. **Optional, Edge Functions locally:**
    ```bash
-   supabase functions serve --env-file supabase/functions/.env --no-verify-jwt
+   npx supabase functions serve --env-file supabase/functions/.env --no-verify-jwt
    ```
    Then try Pet and Calendar. Google needs a real OAuth client; the redirect URI for local is `http://127.0.0.1:54321/functions/v1/google-calendar/callback`.
-6. **Stop:**
+6. **Optional, restore rehearsal:** restore a real backup into the local stack ([BACKUP-RESTORE.md](BACKUP-RESTORE.md#rehearse-the-restore-on-your-local-stack)).
+7. **Stop:**
    ```bash
-   supabase stop
+   npx supabase stop
    ```
    Nothing here touches the hosted projects.
 
@@ -71,24 +71,11 @@ Every command that changes production is in **bold** and comes after a check tha
 
 **Cutover (window)**
 
-3. **Back up.** Keep these files out of git (`backups/` is git-ignored):
+3. **Back up:** follow [BACKUP-RESTORE.md](BACKUP-RESTORE.md#take-the-backup-windows-read-only-on-production). It's read-only on production.
+   **Works when** the manifest check shows the diary locked (`(none)`), 28 content records and `memory-images|2 files`, and the two images are downloaded. Then link the CLI:
    ```bash
    supabase link --project-ref xobbrvxbbbdokvgfvsga
    ```
-   ```bash
-   cat supabase/.temp/project-ref
-   ```
-   **Must print** `xobbrvxbbbdokvgfvsga`. Stop if it doesn't.
-   ```bash
-   mkdir -p backups
-   ```
-   ```bash
-   supabase db dump --linked -f backups/prod-schema.sql
-   ```
-   ```bash
-   supabase db dump --linked --data-only -f backups/prod-data.sql
-   ```
-   Also download the two files in Storage → `memory-images` → `uploads/`. **Works when:** both `.sql` files exist and `prod-data.sql` contains `diary_entries`.
 4. **Confirm the target, then dry run:**
    ```bash
    cat supabase/.temp/project-ref
@@ -134,7 +121,7 @@ Every command that changes production is in **bold** and comes after a check tha
 | --- | --- |
 | `db push` stops on a migration | Earlier files stay applied; the failing file is rolled back. Don't merge the site. Send me the error. If migration `20261202090100` hasn't applied, the old site still works. |
 | Migrations applied, but the new site is broken | Leave the database as it is (it's secure) and fix forward. The old site can't safely run on the new schema. |
-| You need production back exactly as before | Restore from `backups/prod-schema.sql` and `backups/prod-data.sql` in a new project or after resetting the schema. This is manual; ask me to prepare a tested restore script before the window if you want this option ready. |
+| You need production back exactly as before | Revert the site's merge, delete the accounts made during the cutover, then follow [BACKUP-RESTORE.md → In place](BACKUP-RESTORE.md#a-in-place-undo-a-failed-cutover). The manifest comparison must print `IDENTICAL`. Tested locally, including the diary lockdown, the 28 records and the storage references. |
 
 ## What's been verified, and what hasn't
 
@@ -143,6 +130,7 @@ Every command that changes production is in **bold** and comes after a check tha
   - the 42 production-shape checks
   - the stopgap, and the migration on top of it
   - every app test suite on both database shapes
+  - backup, then the cutover, then restore in place and into an empty database (identical manifest)
   - the first migration changes nothing on production's shape
 - **Not yet verified (needs Part B step 2+ or the cutover):**
   - real Supabase Auth emails and redirects

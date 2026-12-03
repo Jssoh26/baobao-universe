@@ -34,12 +34,23 @@ const db = window.supabase.createClient(
   BAOBAO_BACKEND ? BAOBAO_BACKEND.key : SUPABASE_ANON_KEY
 );
 
-if (BAOBAO_BACKEND) {
+// Links the app builds (invite links, sign-up email redirects) carry the
+// local backend along, so a partner opening an invite in another browser or
+// a private window also lands on the local stack, never on production.
+function backendQuery() {
+  if (!BAOBAO_BACKEND) return "";
+  const params = new URLSearchParams({ backend: "local", key: BAOBAO_BACKEND.key, url: BAOBAO_BACKEND.url });
+  return `?${params}`;
+}
+
+// On localhost, always show which backend the page talks to.
+if (BAOBAO_BACKEND || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
   document.addEventListener("DOMContentLoaded", () => {
     const badge = document.createElement("div");
-    badge.textContent = `Local backend · ${BAOBAO_BACKEND.url}`;
+    badge.textContent = BAOBAO_BACKEND ? `Local backend · ${BAOBAO_BACKEND.url}` : "Production backend";
     badge.setAttribute("role", "status");
-    badge.style.cssText = "position:fixed;top:8px;right:8px;z-index:9999;padding:6px 12px;border-radius:999px;background:#f59e0b;color:#111;font:700 12px system-ui;";
+    badge.style.cssText = "position:fixed;top:8px;right:8px;z-index:9999;pointer-events:none;padding:6px 12px;border-radius:999px;font:700 12px system-ui;" +
+      (BAOBAO_BACKEND ? "background:#f59e0b;color:#111;" : "background:#dc2626;color:#fff;");
     document.body.appendChild(badge);
   });
 }
