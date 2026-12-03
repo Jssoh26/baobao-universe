@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "Xiaobaobao \u00b7 Little Galaxy Companion",
+  "version": "2.1.0",
+  "minimum_chrome_version": "114",
+  "description": "A gentle pixel bear with moods, naps, snacks, games, optional accessories, optional Baobao Universe sync and local AI explanations on approved webpages.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Xiaobaobao",
+    "default_icon": {
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src http://127.0.0.1:43187 https://xobbrvxbbbdokvgfvsga.supabase.co"
+  },
+  "version_name": "Version 2 \u00b7 2.1.0",
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assets/xiaobaobao-main.webp"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "use_dynamic_url": true
+    }
+  ]
+}

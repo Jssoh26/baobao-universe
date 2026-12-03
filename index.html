@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 
-<body>
+<body class="signed-out">
   <button
   id="mobileMenuButton"
   class="mobile-menu-button"
@@ -40,16 +40,26 @@
     <div class="logo-icon">💜</div>
     <div>
       <h2>Baobao Universe</h2>
-      <p>Couple Diary</p>
+      <p id="sidebarCoupleName">Couple Diary</p>
     </div>
   </div>
 
   <nav class="sidebar-nav">
-    <button class="nav-item active" onclick="goTo(1)">🎵 Songs</button>
-    <button class="nav-item" onclick="goTo(2)">📖 Diary</button>
-    <button class="nav-item" onclick="goTo(3)">📷 Memories</button>
-    <button class="nav-item" onclick="goTo(4)">🎥 Videos</button>
+    <button class="nav-item active" data-page="5" onclick="goTo(5)">🏠 Home</button>
+    <button class="nav-item" data-page="8" onclick="goTo(8)">🐻 Pet</button>
+    <button class="nav-item" data-page="9" onclick="goTo(9)">📅 Calendar</button>
+    <button class="nav-item" data-page="7" onclick="goTo(7)">💪 Exercise</button>
+    <button class="nav-item" data-page="1" onclick="goTo(1)">🎵 Songs</button>
+    <button class="nav-item" data-page="2" onclick="goTo(2)">📖 Diary</button>
+    <button class="nav-item" data-page="3" onclick="goTo(3)">📷 Memories</button>
+    <button class="nav-item" data-page="4" onclick="goTo(4)">🎥 Videos</button>
+    <button class="nav-item" data-page="6" onclick="goTo(6)">💞 Our Space</button>
   </nav>
+
+  <div class="sidebar-account">
+    <span id="sidebarUser" class="sidebar-user"></span>
+    <button class="sidebar-signout" type="button" onclick="signOut()">Sign out</button>
+  </div>
 </aside>
 
 <div
@@ -60,6 +70,451 @@
 
 
 
+
+<!-- AUTH GATE: nothing private renders until a session and couple exist -->
+<div id="bootScreen" class="gate-screen active" aria-live="polite">
+  <div class="gate-card gate-loading">
+    <div class="logo-icon">💜</div>
+    <p>Opening Baobao Universe…</p>
+  </div>
+</div>
+
+<div id="authScreen" class="gate-screen" aria-labelledby="authTitle">
+  <form class="gate-card" id="authForm" onsubmit="return submitAuth(event)">
+    <div class="gate-brand">
+      <div class="logo-icon">💜</div>
+      <div>
+        <h1 id="authTitle">Baobao Universe</h1>
+        <p>A private little universe for two.</p>
+      </div>
+    </div>
+
+    <p id="authInviteNote" class="gate-note" hidden>
+      💌 You've been invited to a couple space. Sign in or create an account to join.
+    </p>
+
+    <div class="gate-tabs" role="tablist">
+      <button type="button" id="authTabSignIn" class="source-tab active" role="tab" aria-selected="true" onclick="setAuthMode('signin')">Sign in</button>
+      <button type="button" id="authTabSignUp" class="source-tab" role="tab" aria-selected="false" onclick="setAuthMode('signup')">Create account</button>
+    </div>
+
+    <label class="gate-label" for="authEmail">Email</label>
+    <input id="authEmail" type="email" autocomplete="email" required>
+
+    <label class="gate-label" for="authPassword">Password</label>
+    <input id="authPassword" type="password" autocomplete="current-password" minlength="8" required>
+
+    <button id="authSubmit" class="upload-btn full" type="submit">Sign in</button>
+    <button class="gate-link" type="button" onclick="sendMagicLink()">Email me a sign-in link instead</button>
+
+    <p id="authStatus" class="gate-status" role="status"></p>
+  </form>
+</div>
+
+<div id="setupScreen" class="gate-screen" aria-labelledby="setupTitle">
+  <div class="gate-card">
+    <div class="gate-brand">
+      <div class="logo-icon">💞</div>
+      <div>
+        <h1 id="setupTitle">Your couple space</h1>
+        <p id="setupSubtitle">Create a private space, then invite your partner.</p>
+      </div>
+    </div>
+
+    <form id="joinForm" onsubmit="return submitJoin(event)" hidden>
+      <p class="gate-note">💌 You're joining your partner's space with an invite link.</p>
+      <label class="gate-label" for="joinName">Your name</label>
+      <input id="joinName" type="text" maxlength="40" required placeholder="e.g. Baobao">
+      <button class="upload-btn full" type="submit">Join our space</button>
+      <button class="gate-link" type="button" onclick="discardInvite()">Create my own space instead</button>
+    </form>
+
+    <form id="createSpaceForm" onsubmit="return submitCreateSpace(event)">
+      <label class="gate-label" for="setupName">Your name</label>
+      <input id="setupName" type="text" maxlength="40" required placeholder="e.g. Xiaobaobao">
+
+      <label class="gate-label" for="setupSpaceName">Space name</label>
+      <input id="setupSpaceName" type="text" maxlength="60" value="Baobao Universe" required>
+
+      <label class="gate-label" for="setupTimezone">Our timezone (used for daily goals and reminders)</label>
+      <select id="setupTimezone" required></select>
+
+      <label class="gate-label" for="setupTogetherSince">Together since (optional)</label>
+      <input id="setupTogetherSince" type="date">
+
+      <button class="upload-btn full" type="submit">Create our space</button>
+      <p class="gate-hint">Has your partner already made one? Open the invite link they sent you on this device.</p>
+    </form>
+
+    <p id="setupStatus" class="gate-status" role="status"></p>
+    <button class="gate-link" type="button" onclick="signOut()">Sign out</button>
+  </div>
+</div>
+
+<!-- PAGE 5: HOME DASHBOARD -->
+<div class="section page-center" id="page5">
+  <div class="page-header">
+    <div>
+      <h1 id="homeGreeting">Welcome home</h1>
+      <p id="homeCoupleLine"></p>
+    </div>
+  </div>
+
+  <div class="home-grid">
+    <section class="home-card home-couple">
+      <div id="homeMembers" class="home-members"></div>
+      <div id="loveDays" class="home-counter"></div>
+      <p id="homeMonthsary" class="home-muted"></p>
+      <div id="homeInviteCta" class="home-invite" hidden>
+        <p>Your partner hasn't joined yet.</p>
+        <button class="upload-btn" type="button" onclick="goTo(6)">💌 Invite your partner</button>
+      </div>
+    </section>
+
+    <button class="home-card home-tile home-tile-wide" type="button" onclick="goTo(7)">
+      <span class="home-tile-icon">💪</span>
+      <strong id="homeExerciseRemaining">—</strong>
+      <span id="homeExerciseLabel">reps left today</span>
+    </button>
+    <button class="home-card home-tile" type="button" onclick="goTo(1)">
+      <span class="home-tile-icon">🎵</span>
+      <strong id="homeSongsCount">—</strong>
+      <span>Songs</span>
+    </button>
+    <button class="home-card home-tile" type="button" onclick="goTo(2)">
+      <span class="home-tile-icon">📖</span>
+      <strong id="homeDiaryCount">—</strong>
+      <span>Diary entries you can see</span>
+    </button>
+    <button class="home-card home-tile" type="button" onclick="goTo(3)">
+      <span class="home-tile-icon">📷</span>
+      <strong id="homeMemoriesCount">—</strong>
+      <span>Memories</span>
+    </button>
+    <button class="home-card home-tile" type="button" onclick="goTo(4)">
+      <span class="home-tile-icon">🎥</span>
+      <strong id="homeVideosCount">—</strong>
+      <span>Monthly videos</span>
+    </button>
+  </div>
+</div>
+
+<!-- PAGE 6: OUR SPACE SETTINGS -->
+<div class="section page-center" id="page6">
+  <div class="page-header">
+    <div>
+      <h1>Our Space</h1>
+      <p>Your profile, your shared space, and partner invites.</p>
+    </div>
+  </div>
+
+  <div class="settings-grid">
+    <form class="home-card settings-card" onsubmit="return saveMyProfile(event)">
+      <h2>My profile</h2>
+      <label class="gate-label" for="profileName">Display name</label>
+      <input id="profileName" type="text" maxlength="40" required>
+      <label class="gate-label" for="profileEmoji">Avatar emoji</label>
+      <input id="profileEmoji" type="text" maxlength="8">
+      <p id="profileEmail" class="home-muted"></p>
+      <button class="upload-btn full" type="submit">Save profile</button>
+      <p id="profileStatus" class="gate-status" role="status"></p>
+    </form>
+
+    <form class="home-card settings-card" onsubmit="return saveCoupleSettings(event)">
+      <h2>Couple space</h2>
+      <label class="gate-label" for="spaceName">Space name</label>
+      <input id="spaceName" type="text" maxlength="60" required>
+      <label class="gate-label" for="spaceTimezone">Timezone</label>
+      <select id="spaceTimezone" required></select>
+      <label class="gate-label" for="spaceTogetherSince">Together since</label>
+      <input id="spaceTogetherSince" type="date">
+      <button class="upload-btn full" type="submit">Save space settings</button>
+      <p id="spaceStatus" class="gate-status" role="status"></p>
+    </form>
+
+    <section class="home-card settings-card">
+      <h2>Partner</h2>
+      <div id="spaceMembers" class="home-members"></div>
+      <div id="invitePanel">
+        <p class="home-muted">Invite links work once and expire after 3 days. Making a new link cancels the old one.</p>
+        <button class="upload-btn full" type="button" onclick="createInviteLink()">💌 Create invite link</button>
+        <div id="inviteResult" class="invite-result" hidden>
+          <input id="inviteLink" type="text" readonly aria-label="Invite link">
+          <div class="entry-actions">
+            <button type="button" onclick="copyInviteLink()">📋 Copy</button>
+            <button type="button" class="danger" onclick="revokeInviteLink()">Cancel link</button>
+          </div>
+        </div>
+        <p id="inviteStatus" class="gate-status" role="status"></p>
+      </div>
+      <button class="upload-btn full secondary-btn" type="button" onclick="signOut()">Sign out</button>
+    </section>
+  </div>
+</div>
+
+<!-- PAGE 9: GOOGLE CALENDAR (read-only) -->
+<div class="section page-center" id="page9">
+  <div class="page-header">
+    <div>
+      <h1>Our Schedule</h1>
+      <p id="calTzLine">Read-only, from Google Calendar.</p>
+    </div>
+  </div>
+
+  <p id="calStatus" class="gate-status exercise-status" role="status" aria-live="polite"></p>
+
+
+  <section class="home-card cal-card cal-schedule">
+    <div class="cal-toolbar">
+      <div class="stats-range cal-tabs" role="tablist" aria-label="Whose schedule">
+        <button type="button" role="tab" id="calTabMine" aria-selected="true" onclick="setCalendarTab('mine')">My schedule</button>
+        <button type="button" role="tab" id="calTabPartner" aria-selected="false" onclick="setCalendarTab('partner')">Partner's schedule</button>
+      </div>
+      <div class="cal-nav">
+        <button type="button" aria-label="Previous week" onclick="moveCalendarWeek(-1)">‹</button>
+        <button type="button" onclick="moveCalendarWeek(0)">Today</button>
+        <button type="button" aria-label="Next week" onclick="moveCalendarWeek(1)">›</button>
+      </div>
+    </div>
+    <p id="calRangeLine" class="home-muted"></p>
+    <div id="calAgenda" class="cal-agenda" role="tabpanel" aria-live="polite"></div>
+  </section>
+
+  <section id="calConnectCard" class="home-card settings-card cal-card" hidden>
+    <h2 id="calConnectTitle">Connect your Google Calendar</h2>
+    <p class="home-muted" id="calConnectText">Baobao Universe asks Google for <b>read-only</b> access to your calendar list and events. It can never create, change or delete anything. Your calendars stay private until you choose to share them, and then only as busy times unless you allow details.</p>
+    <button class="upload-btn" type="button" id="calConnectButton" onclick="connectGoogleCalendar()">📅 Connect Google Calendar</button>
+  </section>
+
+  <section id="calSettingsCard" class="home-card settings-card cal-card" hidden>
+    <h2>My calendars &amp; sharing</h2>
+    <p id="calAccount" class="home-muted"></p>
+    <label class="checkbox-row cal-share-toggle">
+      <input type="checkbox" id="calShareToggle">
+      <span id="calShareLabel">Share with my partner</span>
+    </label>
+    <p class="home-muted">Off by default. When on, your partner sees only what each calendar allows below. "Busy only" shows time blocks with no titles, places, notes, guests or meeting links. Events marked private in Google are always busy-only.</p>
+    <div id="calCalendarList" class="cal-calendar-list"></div>
+    <div class="entry-actions">
+      <button class="upload-btn" type="button" onclick="saveCalendarSettings()">Save</button>
+      <button type="button" id="calPreviewButton" onclick="previewPartnerView()">👀 Preview what my partner sees</button>
+    </div>
+    <div id="calPreview" class="cal-preview" hidden>
+      <h3 class="exercise-subhead" id="calPreviewTitle">What your partner sees</h3>
+      <div id="calPreviewAgenda" class="cal-agenda"></div>
+    </div>
+    <hr class="cal-divider">
+    <button type="button" class="danger" onclick="disconnectGoogleCalendar()">Disconnect Google Calendar</button>
+    <p class="home-muted">Disconnecting revokes access at Google, deletes stored tokens and cached events, and immediately removes your partner's view.</p>
+  </section>
+</div>
+
+<!-- PAGE 8: XIAOBAOBAO PET -->
+<div class="section page-center" id="page8">
+  <div class="page-header">
+    <div>
+      <h1>Xiaobaobao</h1>
+      <p id="petSubtitle">Your own little galaxy bear.</p>
+    </div>
+    <button class="upload-btn" type="button" onclick="loadPet(true)">↻ Refresh</button>
+  </div>
+
+  <p id="petStatus" class="gate-status exercise-status" role="status" aria-live="polite"></p>
+
+  <section id="petAdopt" class="home-card pet-adopt" hidden>
+    <h2>Adopt Xiaobaobao</h2>
+    <p class="home-muted">Start a new Xiaobaobao here. If he already lives in your Chrome extension, link the extension below instead and import him; you'll be asked which one to keep.</p>
+    <button class="upload-btn" type="button" onclick="adoptPet()">🐻 Adopt a new Xiaobaobao</button>
+  </section>
+
+  <div id="petMain" class="pet-layout" hidden>
+    <section class="home-card pet-room-card" aria-labelledby="petMood">
+      <div class="pet-room" id="petRoom">
+        <div class="pet-figure" id="petFigure">
+          <div class="pet-sprite" id="petSprite" role="img" aria-label="Xiaobaobao"></div>
+          <span class="pet-wear" id="petWear" aria-hidden="true"></span>
+          <span class="pet-food" id="petFood" aria-hidden="true" hidden></span>
+          <span class="pet-snore" id="petSnore" aria-hidden="true" hidden>Z</span>
+        </div>
+      </div>
+      <div class="pet-mood-row">
+        <h2 id="petMood">✦ Content</h2>
+        <span id="petBond" class="visibility-badge shared"></span>
+      </div>
+      <p id="petMoodHelp" class="home-muted"></p>
+      <div class="pet-meters">
+        <label>Happiness <span id="petHappyText"></span><meter id="petHappy" min="0" max="100"></meter></label>
+        <label>Energy <span id="petEnergyText"></span><meter id="petEnergy" min="0" max="100"></meter></label>
+        <label>Friendship <span id="petFriendText"></span><meter id="petFriend" min="0" max="100"></meter></label>
+      </div>
+      <p id="petNap" class="home-muted"></p>
+    </section>
+
+    <section class="home-card settings-card pet-care">
+      <h2>Care</h2>
+      <div class="pet-feed-row">
+        <label class="visually-hidden" for="petFoodSelect">Food</label>
+        <select id="petFoodSelect"></select>
+        <button class="upload-btn" type="button" data-pet-action="feed">🍙 Feed</button>
+      </div>
+      <div class="pet-actions">
+        <button type="button" data-pet-action="cuddle">♡ Cuddle</button>
+        <button type="button" data-pet-action="play">⚽ Play</button>
+        <button type="button" data-pet-action="nap">☾ Nap</button>
+        <button type="button" data-pet-action="wake">☀ Wake gently</button>
+      </div>
+      <p class="home-muted">Burgers and onigiri are his favourites. Friendship grows at most once a minute, and nothing is lost while you're away.</p>
+
+      <h3 class="exercise-subhead">Wardrobe</h3>
+      <div id="petWardrobe" class="pet-wardrobe" role="group" aria-label="What he wears"></div>
+    </section>
+
+    <section class="home-card settings-card pet-growth">
+      <h2>Growing together</h2>
+      <p><b id="petStage"></b> <span id="petStageNext" class="home-muted"></span></p>
+      <div class="exercise-bar" role="progressbar" id="petStageBar" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+      <p id="petCounters" class="home-muted"></p>
+      <h3 class="exercise-subhead">Keepsakes</h3>
+      <ul id="petKeepsakes" class="pet-keepsakes"></ul>
+    </section>
+
+    <section class="home-card settings-card pet-partner" id="petPartner" hidden>
+      <h2 id="petPartnerTitle">Partner's Xiaobaobao</h2>
+      <div class="pet-partner-row">
+        <div class="pet-mini"><div class="pet-sprite" id="petPartnerSprite" role="img" aria-label="Partner's Xiaobaobao"></div><span class="pet-wear" id="petPartnerWear" aria-hidden="true"></span></div>
+        <p id="petPartnerText" class="home-muted"></p>
+      </div>
+      <p class="home-muted">Look, don't touch: only your partner can care for their Xiaobaobao.</p>
+    </section>
+  </div>
+
+  <section class="home-card settings-card pet-devices">
+    <h2>Chrome extension</h2>
+    <p class="home-muted">Optional. Link your Xiaobaobao Chrome extension (2.1.0 or newer) so he's the same bear in Chrome and here. Only his care, progress and accessory sync. Site permissions, his page position, browser settings and local AI pairing stay in Chrome.</p>
+    <button class="upload-btn" type="button" onclick="createPetPairCode()">🔗 Link Chrome extension</button>
+    <div id="petPairBox" class="telegram-code-box" hidden>
+      <p>In Chrome, open the Xiaobaobao extension → <b>Sync</b> → enter this code:</p>
+      <code id="petPairCode" class="telegram-code"></code>
+      <p id="petPairExpiry" class="home-muted"></p>
+    </div>
+    <h3 class="exercise-subhead">Linked browsers</h3>
+    <ul id="petDevices" class="exercise-log-list"></ul>
+  </section>
+</div>
+
+<!-- PAGE 7: EXERCISE CHALLENGE -->
+<div class="section page-center" id="page7">
+  <div class="page-header">
+    <div>
+      <h1>Exercise Challenge</h1>
+      <p id="exerciseDayLine">Your daily reps, with carry-over.</p>
+    </div>
+    <button class="upload-btn" type="button" onclick="loadExercise()">↻ Refresh</button>
+  </div>
+
+  <p id="exerciseStatus" class="gate-status exercise-status" role="status"></p>
+
+  <div id="exerciseBoards" class="exercise-boards"></div>
+
+  <section class="home-card stats-panel" aria-labelledby="statsTitle">
+    <div class="stats-head">
+      <div>
+        <h2 id="statsTitle">Stats</h2>
+        <p id="statsRangeLine" class="home-muted"></p>
+      </div>
+      <div class="stats-range" role="group" aria-label="Time range">
+        <button type="button" data-stats-days="7" aria-pressed="true" onclick="loadExerciseStats(7)">7 days</button>
+        <button type="button" data-stats-days="30" aria-pressed="false" onclick="loadExerciseStats(30)">30 days</button>
+      </div>
+    </div>
+
+    <div id="statsCompare" class="stats-compare"></div>
+    <div id="statsPeople" class="stats-people"></div>
+
+    <details class="stats-explainer">
+      <summary>How the scoring works</summary>
+      <ul>
+        <li><b>Daily completion</b> is how much of <i>that day's own target</i> you did, averaged over your exercises, and never above 100%. Carry-over isn't included; it's shown separately.</li>
+        <li><b>On time</b> means you finished the day with nothing left: today's target <i>and</i> any carried-over reps. If you owe reps from yesterday, today only counts as on time once those are cleared too. So carry-over makes the next day harder to be on time, but never lowers its completion.</li>
+        <li><b>On-time rate</b> is on-time days ÷ days with a goal, over the finished days in the range. Today shows as "in progress" and isn't counted until tomorrow.</li>
+        <li><b>Streaks</b> count on-time days in a row. Days with no goal (before you started, or while an exercise was removed) are skipped: they don't break a streak or add to it. An unfinished today doesn't break your current streak. Finishing it on time adds it.</li>
+        <li><b>Fair play:</b> you each have your own exercises and targets, so you're compared on <i>consistency</i> (on-time rate), with average completion as the tie-breaker. Raw rep counts aren't used to rank.</li>
+        <li>Fixing or removing a check-in recalculates every day after it. Target changes only affect days from when they start.</li>
+      </ul>
+    </details>
+  </section>
+
+  <div class="settings-grid exercise-settings">
+    <section class="home-card settings-card">
+      <h2>Log reps here</h2>
+      <p class="home-muted">For when you are not in Telegram. Telegram check-ins show up here too.</p>
+      <form id="webLogForm" onsubmit="return submitWebLog(event)">
+        <label class="gate-label" for="webLogExercise">Exercise</label>
+        <select id="webLogExercise" required></select>
+        <label class="gate-label" for="webLogReps">Reps</label>
+        <input id="webLogReps" type="number" min="1" max="10000" inputmode="numeric" required>
+        <button class="upload-btn full" type="submit">＋ Log</button>
+      </form>
+    </section>
+
+    <section class="home-card settings-card">
+      <h2>My exercises</h2>
+      <p class="home-muted">Target changes start tomorrow, so today and your history stay as they were.</p>
+      <div id="myExerciseList" class="my-exercise-list"></div>
+      <form id="addExerciseForm" onsubmit="return submitAddExercise(event)">
+        <label class="gate-label" for="addExercisePreset">Add an exercise</label>
+        <select id="addExercisePreset" onchange="toggleCustomExercise()">
+          <option value="Push-ups">Push-ups</option>
+          <option value="Sit-ups">Sit-ups</option>
+          <option value="Jumping jacks">Jumping jacks</option>
+          <option value="__custom">Custom…</option>
+        </select>
+        <input id="addExerciseCustom" type="text" maxlength="40" placeholder="e.g. Squats" hidden>
+        <label class="gate-label" for="addExerciseTarget">Daily target (reps)</label>
+        <input id="addExerciseTarget" type="number" min="1" max="10000" inputmode="numeric" value="10" required>
+        <button class="upload-btn full" type="submit">Add exercise</button>
+      </form>
+    </section>
+
+    <section class="home-card settings-card">
+      <h2>Daily reminder</h2>
+      <form id="reminderForm" onsubmit="return submitReminder(event)">
+        <label class="checkbox-row">
+          <input id="reminderEnabled" type="checkbox" checked>
+          Send me a daily reminder
+        </label>
+        <label class="gate-label" for="reminderTime">Time (<span id="reminderTimezone">our timezone</span>)</label>
+        <input id="reminderTime" type="time" value="08:00" required>
+        <label class="gate-label" for="reminderDestination">Send it to</label>
+        <select id="reminderDestination">
+          <option value="dm">My Telegram DM</option>
+          <option value="group">Our linked Telegram group</option>
+        </select>
+        <button class="upload-btn full" type="submit">Save reminder</button>
+      </form>
+    </section>
+
+    <section class="home-card settings-card">
+      <h2>Telegram</h2>
+      <div id="telegramAccountState" class="home-muted"></div>
+      <div class="entry-actions">
+        <button id="telegramLinkButton" type="button" onclick="createTelegramCode('account')">🔗 Link my Telegram</button>
+        <button id="telegramUnlinkButton" type="button" class="danger" onclick="unlinkTelegram()" hidden>Unlink</button>
+      </div>
+      <div id="telegramGroupState" class="home-muted"></div>
+      <div class="entry-actions">
+        <button id="telegramGroupButton" type="button" onclick="createTelegramCode('group')">👥 Link our group</button>
+        <button id="telegramGroupUnlinkButton" type="button" class="danger" onclick="unlinkTelegramGroup()" hidden>Unlink group</button>
+      </div>
+      <div id="telegramCodeBox" class="telegram-code-box" hidden>
+        <p id="telegramCodeHelp"></p>
+        <code id="telegramCode" class="telegram-code"></code>
+        <a id="telegramDeepLink" class="upload-btn" target="_blank" rel="noopener" hidden>Open Telegram</a>
+        <p id="telegramCodeExpiry" class="home-muted"></p>
+      </div>
+    </section>
+  </div>
+</div>
 
 <!-- PAGE 1: MUSIC & LYRICS -->
 <div class="section active page-center" id="page1">
@@ -80,9 +535,33 @@
     <p class="loading-text">Loading songs...</p>
   </div>
 
+  <section id="bgMusicCard" class="home-card settings-card bg-music-card">
+    <h2>My background music</h2>
+    <p class="home-muted">Pick one uploaded track or a playlist. It's your own choice: your partner picks theirs. Music starts only when you press ▶ in the player, and keeps playing while you move between pages.</p>
+    <div class="bg-mode" role="radiogroup" aria-label="Background music type">
+      <label class="checkbox-row"><input type="radio" name="bgMode" value="track" checked onchange="renderMusicChooser()"> One track (repeats)</label>
+      <label class="checkbox-row"><input type="radio" name="bgMode" value="playlist" onchange="renderMusicChooser()"> Playlist (in this order)</label>
+    </div>
+    <ul id="bgTrackList" class="bg-track-list"></ul>
+    <div class="entry-actions">
+      <button class="upload-btn" type="button" onclick="saveBackgroundMusic()">Save my background music</button>
+      <button type="button" onclick="clearBackgroundMusic()">Clear</button>
+    </div>
+    <p id="bgMusicStatus" class="gate-status" role="status"></p>
+  </section>
+
   <div id="songViewer" class="song-viewer">
     <div class="youtube-panel">
       <h2 id="nowPlaying">Select a song</h2>
+
+      <div id="trackPanel" class="track-panel" hidden>
+        <p class="home-muted">🎧 Uploaded track · private to the two of you</p>
+        <div class="entry-actions">
+          <button class="upload-btn" type="button" id="trackPlayNow">▶ Play now</button>
+          <button class="danger" type="button" id="trackDelete">🗑 Delete track</button>
+        </div>
+        <p class="home-muted">"Play now" uses the music player at the bottom without changing your saved background music.</p>
+      </div>
 
       <iframe
         id="youtubePlayer"
@@ -164,6 +643,11 @@
           <i class="legend-dot special-dot"></i>
           Special day
         </span>
+
+        <span>
+          <i class="legend-dot partner-dot"></i>
+          Partner's shared entry
+        </span>
       </div>
 
     </section>
@@ -178,51 +662,8 @@
       </div>
 
       <div id="diaryPreviewContent" style="display:none;">
-
-        <div class="diary-preview-heading">
-          <div>
-            <p id="previewDiaryDate" class="entry-date"></p>
-            <h2 id="previewDiaryFeeling"></h2>
-          </div>
-
-          <span
-            id="previewDiarySpecialBadge"
-            class="special-badge"
-            style="display:none;"
-          ></span>
-        </div>
-
-        <div class="diary-preview-section">
-          <h3>Small Note</h3>
-          <p id="previewDiaryNote"></p>
-        </div>
-
-        <div
-          id="previewDiaryAdditionalSection"
-          class="diary-preview-section"
-          style="display:none;"
-        >
-          <h3>Additional Information</h3>
-          <p id="previewDiaryAdditional"></p>
-        </div>
-
-        <div class="entry-actions">
-          <button
-            id="previewDiaryEditButton"
-            type="button"
-          >
-            ✏ Edit
-          </button>
-
-          <button
-            id="previewDiaryDeleteButton"
-            class="danger"
-            type="button"
-          >
-            🗑 Delete
-          </button>
-        </div>
-
+        <p id="previewDiaryDate" class="entry-date"></p>
+        <div id="diaryPreviewList" class="diary-preview-list"></div>
       </div>
 
     </section>
@@ -271,6 +712,21 @@
 
 </div>
 
+<!-- BACKGROUND MUSIC PLAYER (persists across pages) -->
+<div id="musicBar" class="music-bar" hidden role="region" aria-label="Background music player">
+  <audio id="bgAudio" preload="none"></audio>
+  <div class="music-bar-title">
+    <span class="music-bar-icon" aria-hidden="true">🎵</span>
+    <span><strong id="musicTitle">Background music</strong><span id="musicSub" class="home-muted"></span></span>
+  </div>
+  <div class="music-bar-controls">
+    <button id="musicPlay" type="button" aria-label="Play">▶</button>
+    <button id="musicSkip" type="button" aria-label="Next track">⏭</button>
+    <button id="musicMute" type="button" aria-label="Mute" aria-pressed="false">🔊</button>
+    <input id="musicVolume" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volume">
+  </div>
+</div>
+
 <!-- LIGHTBOX -->
 <div id="lightbox" onclick="closeImg()">
   <img id="lightbox-img">
@@ -278,16 +734,34 @@
 
 <div id="uploadModal" class="modal-overlay">
   <div class="upload-modal">
-    <button class="modal-close" onclick="closeUploadModal()">×</button>
+    <button class="modal-close" onclick="closeUploadModal()" aria-label="Close">×</button>
 
-    <h2>Upload New Song</h2>
+    <h2>Add a song</h2>
 
-    <input id="songTitleInput" type="text" placeholder="Song title">
-    <input id="youtubeUrlInput" type="text" placeholder="YouTube link">
+    <input id="songTitleInput" type="text" placeholder="Song title" maxlength="120">
 
-    <textarea id="lyricsInput" placeholder="Paste lyrics here"></textarea>
+    <div class="image-source-tabs">
+      <button id="songFileTab" type="button" class="source-tab active" onclick="setSongSource('file')">🎧 Upload audio</button>
+      <button id="songLinkTab" type="button" class="source-tab" onclick="setSongSource('youtube')">▶ YouTube link</button>
+    </div>
 
-    <button class="upload-btn full" onclick="saveSong()">Save Song</button>
+    <div id="songFileSection">
+      <label class="file-upload-box" for="songFileInput">
+        <span class="file-upload-icon">🎵</span>
+        <strong>Choose an audio file</strong>
+        <span>MP3, M4A/AAC, WAV, OGG or WEBM · up to 50 MB</span>
+      </label>
+      <input id="songFileInput" type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/x-m4a,audio/wav,audio/x-wav,audio/ogg,audio/webm,.mp3,.m4a,.aac,.wav,.ogg,.webm" onchange="previewSongFile(event)" hidden>
+      <p id="songFileName" class="selected-file-name">No file selected</p>
+    </div>
+
+    <div id="songLinkSection" hidden>
+      <input id="youtubeUrlInput" type="text" placeholder="YouTube link">
+    </div>
+
+    <textarea id="lyricsInput" placeholder="Lyrics (optional)"></textarea>
+
+    <button id="songSaveButton" class="upload-btn full" onclick="saveSong()">Save Song</button>
   </div>
 </div>
 
@@ -352,6 +826,11 @@
 
     <textarea id="diaryNoteInput" placeholder="Small note for today"></textarea>
     <textarea id="diaryAdditionalInput" placeholder="Additional information"></textarea>
+
+    <label class="checkbox-row">
+      <input id="diaryShareInput" type="checkbox">
+      Share this entry with my partner
+    </label>
 
     <label class="checkbox-row">
       <input id="specialDayInput" type="checkbox" onchange="toggleSpecialDayType()">
@@ -548,9 +1027,14 @@
 
 <!-- SCRIPTS -->
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="supabase.js"></script>
 <script src="script.js"></script>
+<script src="exercise.js"></script>
+<script src="pet.js"></script>
+<script src="music.js"></script>
+<script src="calendar.js"></script>
+<script src="app.js"></script>
 
 </body>
 </html>
