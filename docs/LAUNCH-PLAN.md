@@ -84,11 +84,11 @@ Every command that changes production is in **bold** and comes after a check tha
    ```bash
    supabase migration list
    ```
-   **Expect** 12 local migrations (from `20261201000000` to `20261208090000`) and none on Remote.
+   **Expect** 10 local migrations (from `20261201000000` to `20261208090000`) and none on Remote.
    ```bash
    supabase db push --dry-run
    ```
-   **Expect** it to list exactly those 12 files, with no errors.
+   **Expect** it to list exactly those 10 files, with no errors.
 5. **Apply:**
    ```bash
    supabase db push
