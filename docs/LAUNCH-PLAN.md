@@ -82,16 +82,16 @@ Every command that changes production is in **bold** and comes after a check tha
    cat supabase/.temp/project-ref
    ```
    ```bash
-   supabase migration list
+   npx supabase@2.122.1 migration list --linked
    ```
    **Expect** 10 local migrations (from `20261201000000` to `20261208090000`) and none on Remote.
    ```bash
-   supabase db push --dry-run
+   npx supabase@2.122.1 db push --linked --dry-run
    ```
    **Expect** it to list exactly those 10 files, with no errors.
 5. **Apply:**
    ```bash
-   supabase db push
+   npx supabase@2.122.1 db push --linked
    ```
    **Expect** each migration listed as applied, then `Finished supabase db push.` Each file runs in its own transaction. If one fails, stop there and send me the error. The current site keeps working until the content migration (`20261202090100`) applies.
 6. **Publish the new site immediately:** merge the pull request. GitHub Pages redeploys in about a minute. Between steps 5 and 6 the old site shows errors; that's expected.
