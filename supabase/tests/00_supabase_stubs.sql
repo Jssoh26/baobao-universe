@@ -55,6 +55,16 @@ create table storage.objects (
 );
 alter table storage.objects enable row level security;
 
+-- Like Supabase's storage.protect_delete(): buckets can't be deleted with SQL,
+-- only through the Storage API.
+create function storage.protect_delete() returns trigger language plpgsql as $$
+begin
+  raise exception 'Direct deletion from storage tables is not allowed. Use the Storage API instead.';
+end;
+$$;
+create trigger protect_buckets_delete before delete on storage.buckets
+  for each statement execute function storage.protect_delete();
+
 create function storage.foldername(name text) returns text[] language sql immutable as $$
   select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1]
 $$;

@@ -29,8 +29,11 @@ ok() { echo "  ok - $*"; }
 manifest() { psql -X -At -F '|' -v ON_ERROR_STOP=1 -d "$1" -f supabase/admin/backup_manifest.sql; }
 compare() { # $1 = database, $2 = label
   manifest "$1" > "$B/manifest.$1.txt"
-  if diff <(grep -v '^info|' "$B/manifest.txt") <(grep -v '^info|' "$B/manifest.$1.txt") > "$B/diff.txt"; then
-    ok "$2: manifest identical to the backup ($(grep -vc '^info|' "$B/manifest.txt") lines)"
+  # Same filter as docs/BACKUP-RESTORE.md: accounts are informational, and the
+  # cutover's private couple-media bucket stays (Supabase only deletes buckets
+  # through the Storage API).
+  if diff <(grep -vE '^info\||^bucket\|couple-media\|' "$B/manifest.txt") <(grep -vE '^info\||^bucket\|couple-media\|' "$B/manifest.$1.txt") > "$B/diff.txt"; then
+    ok "$2: manifest identical to the backup ($(grep -vcE '^info\||^bucket\|couple-media\|' "$B/manifest.txt") lines)"
   else
     cat "$B/diff.txt"; fail "$2: manifest differs from the backup"
   fi
@@ -85,6 +88,7 @@ PGOPTIONS="-c baobao.restore_confirm=I-have-a-verified-backup" "${PSQL[@]}" -d $
 "${PSQL[@]}" -d $SRC -c "delete from storage.objects where name = 'uploads/after-cutover.jpg'"
 restore_into $SRC
 compare $SRC "in-place restore"
+grep -q '^bucket|couple-media|' "$B/manifest.$SRC.txt" && ok "the cutover's private couple-media bucket is kept (empty)"
 "${PSQL[@]}" -d $SRC -At -c "set role anon; select count(*) from public.diary_entries" >/dev/null 2>&1 \
   && fail "anon can read the diary after restore" || ok "anon is denied the diary after restore"
 "${PSQL[@]}" -d $SRC -At -c "set role anon; select count(*) from public.songs" | grep -qx 21 && ok "anon still reads the 21 songs (as before the cutover)"

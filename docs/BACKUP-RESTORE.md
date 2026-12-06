@@ -119,7 +119,7 @@ Open the container (steps 2–5 above). Then, with the backup folder in `B`:
    ```bash
    PGOPTIONS="-c baobao.restore_confirm=I-have-a-verified-backup" psql "$DB" -X -v ON_ERROR_STOP=1 -f supabase/admin/restore_prepare.sql
    ```
-   **Expect** `COMMIT`. Without the confirmation it stops with `STOPPED: confirmation missing. Nothing was changed.` It also removes the cutover's `couple-media` bucket if it's empty. If that bucket holds files, it's kept and you're told.
+   **Expect** `COMMIT`. Without the confirmation it stops with `STOPPED: confirmation missing. Nothing was changed.` The cutover's private `couple-media` bucket stays: Supabase only lets you delete buckets in Storage, not with SQL. It's private and unused by the old site; delete it in Storage if you like.
 
 2. List what to restore, everything except the `public` schema itself, which already exists:
    ```bash
@@ -139,7 +139,7 @@ Open the container (steps 2–5 above). Then, with the backup folder in `B`:
 
 5. **Compare:**
    ```bash
-   psql "$DB" -X -At -F '|' -f supabase/admin/backup_manifest.sql | diff <(grep -v '^info|' $B/manifest.txt) <(grep -v '^info|') && echo IDENTICAL
+   psql "$DB" -X -At -F '|' -f supabase/admin/backup_manifest.sql | diff <(grep -vE '^info\||^bucket\|couple-media\|' $B/manifest.txt) <(grep -vE '^info\||^bucket\|couple-media\|') && echo IDENTICAL
    ```
    **Works when** it prints `IDENTICAL`. Any other output lists exactly what differs: send it to me.
 

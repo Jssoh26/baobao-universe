@@ -1,8 +1,7 @@
 -- DESTRUCTIVE. Prepares an IN-PLACE restore (e.g. undoing a failed cutover):
 -- drops the whole `public` schema and the migration history, so a verified
--- backup can be restored on top. Accounts (auth.users), storage files and the
--- original buckets are not touched; the empty `couple-media` bucket the
--- cutover added is removed.
+-- backup can be restored on top. Accounts (auth.users), storage files and
+-- buckets are not touched (the cutover's private `couple-media` bucket stays).
 --
 -- It refuses to run unless the session carries an explicit confirmation:
 --   PGOPTIONS="-c baobao.restore_confirm=I-have-a-verified-backup" psql "$DB_URL" -f supabase/admin/restore_prepare.sql
@@ -34,14 +33,14 @@ alter default privileges in schema public grant all on tables to anon, authentic
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 
--- The private bucket the cutover adds: removed only if it holds no files
--- (files are never deleted here).
+-- The private `couple-media` bucket the cutover adds is left in place:
+-- Supabase only allows deleting buckets through the Storage API. It's private
+-- and the old site doesn't use it. Delete it in Storage if you like (after
+-- downloading any files in it).
 do $$
 begin
-  if exists (select 1 from storage.objects where bucket_id = 'couple-media') then
-    raise notice 'Kept bucket couple-media: it holds files. Download them before deleting it in the dashboard.';
-  else
-    delete from storage.buckets where id = 'couple-media';
+  if exists (select 1 from storage.buckets where id = 'couple-media') then
+    raise notice 'Bucket couple-media kept (buckets can only be deleted in Storage). It is private and unused by the old site.';
   end if;
 end;
 $$;
