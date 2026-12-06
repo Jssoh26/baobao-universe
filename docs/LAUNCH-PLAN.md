@@ -11,7 +11,7 @@ Both free project slots are in use, so there's no hosted staging project. This p
 
 | Decision | Status |
 | --- | --- |
-| The 3 old diary entries | **Open.** You're considering deleting them. Look at them first (read-only), after a backup |
+| The 3 old diary entries | **Keep** (decided). All 3 were written by Person 1, who creates the space; they're attributed to Person 1's account in step 9 |
 | Keep or remove the unused `pairing_requests` table | **Remove** (decided). Migration `20261208090000` does it, and stops if the table has any rows |
 | Apply the [diary stopgap](STOPGAP-DIARY.md) now | **Done** and verified |
 | Maintenance window (about 30–45 minutes, both of you available) | **Open** |
@@ -101,10 +101,16 @@ Every command that changes production is in **bold** and comes after a check tha
 8. **Your accounts:**
    - Person 1: sign up on the live site, confirm the email, then **Create our space** with *Together since*.
    - Person 1: **Our Space → Create invite link**. Person 2 opens it, signs up and joins.
-9. **Legacy content** (SQL Editor; see [LEGACY-CONTENT.md](LEGACY-CONTENT.md#6-preview-then-assign)):
-   - Dry run. **Expect** `songs 21, memories 2, monthly_videos 2, diary_entries 3`, plus how many diary entries are private with no author.
-   - Assign with no author, or with your chosen author.
-   - **Works when:** you both see the 21 songs, 2 memories and 2 videos, and the shared diary entries.
+9. **Legacy content** (SQL Editor; see [LEGACY-CONTENT.md](LEGACY-CONTENT.md#6-preview-then-assign)). Replace `PERSON_1_EMAIL` with the email Person 1 signed up with; both queries find the IDs themselves.
+   - Dry run, which changes nothing:
+     ```sql
+     select * from public.admin_assign_legacy_content(
+       (select m.couple_id from public.couple_members m join auth.users u on u.id = m.user_id where u.email = 'PERSON_1_EMAIL'),
+       (select id from auth.users where email = 'PERSON_1_EMAIL'));
+     ```
+     **Expect** `songs 21`, `memories 2`, `monthly_videos 2` and `diary_entries 3` waiting to be assigned. If it says `Couple <NULL> does not exist.`, the email didn't match an account in a space: nothing changed, so check the email.
+   - Assign: run the same query with `, false` added after the second lookup, before the final `);`. Everything moves to your couple, and Person 1 is recorded as the author of all 3 diary entries.
+   - **Works when:** you both see the 21 songs, 2 memories and 2 videos. Person 1 sees all 3 diary entries; Person 2 sees the ones that were public (now **Shared**).
 10. **Isolation spot check:**
     - Create a throwaway third account: it sees an empty "Create a space" screen and none of your content.
     - Delete it in Authentication → Users.
