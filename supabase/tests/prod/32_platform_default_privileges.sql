@@ -7,3 +7,5 @@ do $$ begin
   end if;
 end $$;
 alter default privileges for role supabase_admin in schema public grant all on sequences to anon, authenticated, service_role;
+-- Production's public schema also grants USAGE to postgres explicitly.
+grant usage on schema public to postgres;

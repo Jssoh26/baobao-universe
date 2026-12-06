@@ -2,7 +2,8 @@
 -- does not carry, or what dropping `public` removes. Save its output as
 -- extras.sql next to the dump and run it AFTER restoring the dump:
 --   1. triggers on auth.users (e.g. the sign-up trigger calling public.handle_new_user)
---   2. event triggers (e.g. Supabase's rls_auto_enable)
+--   2. event triggers whose function is in `public` (dropped with it), and the
+--      exact grants on the `public` schema
 --   3. storage.objects policies (exactly as they were)
 --   4. EXACT table, column and function privileges for anon / authenticated /
 --      service_role. Needed because a fresh Supabase project grants these
@@ -56,6 +57,15 @@ $do$;$f$,
       case when e.evtenabled = 'D' then E'\n  ' || format('execute %L;', format('alter event trigger %I disable', e.evtname)) else '' end,
       e.evtname)
     from pg_event_trigger e
+    join pg_proc ep on ep.oid = e.evtfoid join pg_namespace en on en.oid = ep.pronamespace
+   where en.nspname = 'public'  -- Supabase's own event triggers aren't touched by a restore
+  union all
+  -- 2b. Exact grants on the public schema itself.
+  select 2, 'zz-schema', 'revoke usage on schema public from public, postgres, anon, authenticated, service_role;'
+         || coalesce((select string_agg(format(E'\ngrant %s on schema public to %s;', a.privilege_type,
+                                               case when a.grantee = 0 then 'public' else quote_ident(a.grantee::regrole::text) end), '' order by a.n)  -- original order
+                        from pg_namespace n, aclexplode(n.nspacl) with ordinality a(grantor, grantee, privilege_type, is_grantable, n)
+                       where n.nspname = 'public' and a.grantee <> n.nspowner), '')
   union all
   -- 3. Storage policies: drop all, then recreate the ones from backup time.
   select 3, '', $d$do $do$
