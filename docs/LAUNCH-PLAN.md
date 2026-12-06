@@ -14,7 +14,7 @@ Both free project slots are in use, so there's no hosted staging project. This p
 | The 3 old diary entries | **Keep** (decided). All 3 were written by Person 1, who creates the space; they're attributed to Person 1's account in step 9 |
 | Keep or remove the unused `pairing_requests` table | **Remove** (decided). Migration `20261208090000` does it, and stops if the table has any rows |
 | Apply the [diary stopgap](STOPGAP-DIARY.md) now | **Done** and verified |
-| Maintenance window (about 30–45 minutes, both of you available) | **Open** |
+| Maintenance window (about 30 minutes; Person 2 can join later) | **Open** |
 | Allow new sign-ups after you've both joined | **Turn off** (decided), Auth → Providers → Email, in step 10 |
 
 ## Part B: rehearsal on your computer (no production changes)
@@ -101,6 +101,7 @@ Every command that changes production is in **bold** and comes after a check tha
 8. **Your accounts:**
    - Person 1: sign up on the live site, confirm the email, then **Create our space** with *Together since*.
    - Person 1: **Our Space → Create invite link**. Person 2 opens it, signs up and joins.
+   - **Or invite later:** Person 1 can finish steps 9–10 alone and invite Person 2 any day afterwards. Each link works once and expires after 3 days, so create a new one if it expires. Then either leave sign-ups on until Person 2 has joined (anyone else who signs up sees only an empty "create a space" screen), or turn them off now and back on just while Person 2 signs up.
 9. **Legacy content** (SQL Editor; see [LEGACY-CONTENT.md](LEGACY-CONTENT.md#6-preview-then-assign)). Replace `PERSON_1_EMAIL` with the email Person 1 signed up with; both queries find the IDs themselves.
    - Dry run, which changes nothing:
      ```sql
