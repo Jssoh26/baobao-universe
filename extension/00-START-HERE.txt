@@ -1,0 +1,22 @@
+XIAOBAOBAO CHROME EXTENSION
+
+Do NOT open popup.html to run it.
+
+1. Extract this ZIP to a permanent folder.
+2. Open Chrome and type chrome://extensions in the address bar.
+3. Turn on Developer mode.
+4. Click Load unpacked.
+5. Select the extracted folder containing manifest.json.
+6. Open https://example.com (or another ordinary website).
+7. Click Chrome’s puzzle-piece Extensions icon, then Xiaobaobao.
+8. Click Show on this page.
+
+If you already installed an older release, replace its files in the same folder and click Reload on chrome://extensions. Then refresh your webpage.
+
+If there are still errors: open the extension’s Errors panel on chrome://extensions and copy the exact error text.
+
+VERSION 2.1.0: The pet works immediately. Optional AI needs Node.js, Ollama and the supplied local backend; read local-ai/README.md. Do not open popup.html directly.
+
+Optional sync with Baobao Universe: Pet page → Link Chrome extension, then enter the code under Sync in this popup. Off unless you link; Unlink any time.
+
+Original pixel artwork and mouth retained. New wardrobe, mood profile and natural routine controls are in the popup. Refresh open webpages after updating.
