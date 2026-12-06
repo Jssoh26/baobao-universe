@@ -27,7 +27,7 @@ const REVOKE_URL = "https://oauth2.googleapis.com/revoke";
 const API = "https://www.googleapis.com/calendar/v3";
 const CACHE_SECONDS = 300;
 const LINK_COLORS = ["#f472b6", "#60a5fa", "#34d399", "#fbbf24", "#a78bfa"];
-const MAX_DAYS = 31;
+const MAX_DAYS = 42; // a 6-week month grid
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
