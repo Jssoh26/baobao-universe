@@ -1,5 +1,7 @@
 # Launch plan: full migration to production (no free Supabase slot)
 
+> **Launched on 6 December 2026.** Backup taken, all 10 migrations applied, site published, Person 1's space created and the 28 legacy records assigned (3 diary entries attributed to Person 1, all shared). Still to do: Person 2 joins with an invite link, sign-ups are turned off, and the after-launch items (step 11 onward).
+
 Both free project slots are in use, so there's no hosted staging project. This plan keeps production untouched until a short, planned cutover, and rehearses everything before it:
 
 - **Real Supabase locally:** the CLI's local stack runs Auth, the database API, Storage and Edge Functions on your computer, for free.
@@ -14,7 +16,7 @@ Both free project slots are in use, so there's no hosted staging project. This p
 | The 3 old diary entries | **Keep** (decided). All 3 were written by Person 1, who creates the space; they're attributed to Person 1's account in step 9 |
 | Keep or remove the unused `pairing_requests` table | **Remove** (decided). Migration `20261208090000` does it, and stops if the table has any rows |
 | Apply the [diary stopgap](STOPGAP-DIARY.md) now | **Done** and verified |
-| Maintenance window (about 30 minutes; Person 2 can join later) | **Open** |
+| Maintenance window (about 30 minutes; Person 2 can join later) | **Done** (6 December 2026) |
 | Allow new sign-ups after you've both joined | **Turn off** (decided), Auth → Providers → Email, in step 10 |
 
 ## Part B: rehearsal on your computer (no production changes)

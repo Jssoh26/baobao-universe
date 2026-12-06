@@ -1,6 +1,6 @@
 # Production stopgap: lock the diary until the full migration
 
-**Status: applied to production and verified (both diary privilege rows `(none)`, 3 entries intact, fingerprint unchanged).** The backup and restore ([BACKUP-RESTORE.md](BACKUP-RESTORE.md)) preserves it.
+**Status: superseded by the full migration (6 December 2026); the diary is now private per couple. Before that: applied to production and verified (both diary privilege rows `(none)`, 3 entries intact, fingerprint unchanged).** The backup and restore ([BACKUP-RESTORE.md](BACKUP-RESTORE.md)) preserves it.
 
 ## What it does
 
