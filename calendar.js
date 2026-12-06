@@ -1,8 +1,10 @@
 /* ---------------------------------------------------------------------------
-   Read-only Google Calendar. The google-calendar Edge Function holds the
-   Google tokens and decides what a partner may see on every request; this
-   page only renders what it is given. Times are shown in this device's time
-   zone; all-day events keep their calendar dates.
+   Read-only calendars: Google (OAuth) and calendar links (.ics, e.g. an
+   iPhone/iCloud calendar). The google-calendar Edge Function holds the
+   tokens and links and decides what a partner may see on every request;
+   this page only renders what it is given. Times are shown in this device's
+   time zone; all-day events keep their calendar dates. "Free together" is
+   worked out here, from my own events and what my partner already shares.
 --------------------------------------------------------------------------- */
 
 const calendarState = {
@@ -74,6 +76,23 @@ async function loadCalendar() {
   }
 }
 
+function calendarRowHtml({ id, color, label, note, mode, selected, extra = "" }) {
+  return `
+      <label class="checkbox-row" for="${id}">
+        <input type="checkbox" id="${id}" data-field="selected" ${selected ? "checked" : ""}>
+        <span class="cal-dot" style="background:${escapeHtmlAttribute(color || "#a78bfa")}"></span>
+        <span>${escapeHtml(label)}${note ? ` <span class="home-muted">${note}</span>` : ""}</span>
+      </label>
+      <label class="cal-share-select">
+        <span class="visually-hidden">What ${escapeHtml(partnerName())} sees from ${escapeHtml(label || "this calendar")}</span>
+        <select data-field="share_mode">
+          <option value="none" ${mode === "none" ? "selected" : ""}>${escapeHtml(partnerName())} sees nothing</option>
+          <option value="busy" ${mode === "busy" ? "selected" : ""}>Busy times only</option>
+          <option value="details" ${mode === "details" ? "selected" : ""}>Event details</option>
+        </select>
+      </label>${extra}`;
+}
+
 function renderCalendarStatus() {
   const status = calendarState.status;
   const name = partnerName();
@@ -82,44 +101,89 @@ function renderCalendarStatus() {
   calEl("calPreviewButton").textContent = `👀 Preview what ${name} sees`;
   calEl("calPreviewTitle").textContent = `What ${name} sees`;
 
+  const links = status?.links || [];
   const needsReconnect = status?.connected && status.status !== "active";
   calEl("calConnectCard").hidden = Boolean(status?.connected && !needsReconnect);
   calEl("calConnectTitle").textContent = needsReconnect ? "Reconnect Google Calendar" : "Connect your Google Calendar";
   calEl("calConnectButton").textContent = needsReconnect ? "🔄 Reconnect" : "📅 Connect Google Calendar";
   if (needsReconnect) {
     calEl("calConnectText").textContent =
-      "Google no longer accepts Baobao Universe's access (it may have been removed in your Google account). Nothing is shown or shared until you reconnect; your settings are kept.";
+      "Google no longer accepts Baobao Universe's access (it may have been removed in your Google account). Nothing from Google is shown or shared until you reconnect; your settings are kept.";
   }
 
-  calEl("calSettingsCard").hidden = !status?.connected;
-  if (!status?.connected) return;
-  calEl("calAccount").textContent = status.google_account ? `Connected as ${status.google_account}` : "Connected";
+  const hasAny = Boolean(status?.connected || links.length);
+  calEl("calSettingsCard").hidden = !hasAny;
+  calEl("calGoogleDisconnect").hidden = !status?.connected;
+  if (!hasAny) return;
+  const parts = [];
+  if (status.connected) parts.push(status.google_account ? `Google: ${status.google_account}` : "Google connected");
+  if (links.length) parts.push(`${links.length} calendar link${links.length === 1 ? "" : "s"}`);
+  calEl("calAccount").textContent = parts.join(" · ");
   calEl("calShareToggle").checked = status.share_with_partner;
 
   const list = calEl("calCalendarList");
   list.innerHTML = "";
-  status.calendars.forEach(cal => {
+  (status.calendars || []).forEach(cal => {
     const row = document.createElement("div");
     row.className = "cal-calendar-row";
+    row.dataset.kind = "google";
     row.dataset.calendarId = cal.calendar_id;
     const id = `cal-show-${btoa(unescape(encodeURIComponent(cal.calendar_id))).replace(/[^A-Za-z0-9]/g, "")}`;
-    row.innerHTML = `
-      <label class="checkbox-row" for="${id}">
-        <input type="checkbox" id="${id}" data-field="selected" ${cal.selected ? "checked" : ""}>
-        <span class="cal-dot" style="background:${escapeHtmlAttribute(cal.color || "#a78bfa")}"></span>
-        <span>${escapeHtml(cal.summary || cal.calendar_id)}${cal.is_primary ? " <span class=\"home-muted\">(main)</span>" : ""}</span>
-      </label>
-      <label class="cal-share-select">
-        <span class="visually-hidden">What ${escapeHtml(partnerName())} sees from ${escapeHtml(cal.summary || "this calendar")}</span>
-        <select data-field="share_mode">
-          <option value="none" ${cal.share_mode === "none" ? "selected" : ""}>${escapeHtml(partnerName())} sees nothing</option>
-          <option value="busy" ${cal.share_mode === "busy" ? "selected" : ""}>Busy times only</option>
-          <option value="details" ${cal.share_mode === "details" ? "selected" : ""}>Event details</option>
-        </select>
-      </label>
-    `;
+    row.innerHTML = calendarRowHtml({
+      id, color: cal.color, label: cal.summary || cal.calendar_id, note: cal.is_primary ? "(main)" : "",
+      mode: cal.share_mode, selected: cal.selected
+    });
     list.appendChild(row);
   });
+  links.forEach(link => {
+    const row = document.createElement("div");
+    row.className = "cal-calendar-row" + (link.status === "broken" ? " broken" : "");
+    row.dataset.kind = "link";
+    row.dataset.linkId = link.link_id;
+    const note = link.status === "broken" ? "⚠️ link stopped working: remove it and add the new one" : "🔗 link";
+    row.innerHTML = calendarRowHtml({
+      id: `cal-link-${link.link_id}`, color: link.color, label: link.name, note: escapeHtml(note),
+      mode: link.share_mode, selected: link.selected,
+      extra: `<button type="button" class="cal-remove-link" aria-label="Remove ${escapeHtmlAttribute(link.name)}">Remove</button>`
+    });
+    row.querySelector(".cal-remove-link").onclick = () => removeCalendarLink(link.link_id, link.name);
+    list.appendChild(row);
+  });
+}
+
+async function addCalendarLink() {
+  const url = calEl("calLinkUrl").value.trim();
+  if (!url) {
+    calSay("Paste the calendar link first.", true);
+    return;
+  }
+  const button = calEl("calLinkButton");
+  button.disabled = true;
+  calSay("Checking the calendar link…");
+  try {
+    calendarState.status = await calInvoke({ op: "link_add", url, name: calEl("calLinkName").value.trim() });
+    calEl("calLinkUrl").value = "";
+    calEl("calLinkName").value = "";
+    renderCalendarStatus();
+    calSay(`Calendar added. It's private until you turn on "Share with ${partnerName()}" below.`);
+    await loadCalendarEvents();
+  } catch (error) {
+    calSay(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function removeCalendarLink(linkId, name) {
+  if (!confirm(`Remove "${name}"? Its events disappear from Baobao Universe at once, for ${partnerName()} too.`)) return;
+  try {
+    calendarState.status = await calInvoke({ op: "link_remove", link_id: linkId });
+    renderCalendarStatus();
+    calSay(`Removed "${name}". To stop the link everywhere, also turn off Public Calendar for it on the iPhone.`);
+    await loadCalendarEvents();
+  } catch (error) {
+    calSay(error.message, true);
+  }
 }
 
 async function connectGoogleCalendar() {
@@ -132,13 +196,15 @@ async function connectGoogleCalendar() {
 }
 
 async function saveCalendarSettings() {
-  const calendars = [...document.querySelectorAll(".cal-calendar-row")].map(row => ({
-    calendar_id: row.dataset.calendarId,
+  const rows = [...document.querySelectorAll(".cal-calendar-row")];
+  const choice = row => ({
     selected: row.querySelector('[data-field="selected"]').checked,
     share_mode: row.querySelector('[data-field="share_mode"]').value
-  }));
+  });
+  const calendars = rows.filter(row => row.dataset.kind === "google").map(row => ({ calendar_id: row.dataset.calendarId, ...choice(row) }));
+  const links = rows.filter(row => row.dataset.kind === "link").map(row => ({ link_id: row.dataset.linkId, ...choice(row) }));
   try {
-    calendarState.status = await calInvoke({ op: "update", share_with_partner: calEl("calShareToggle").checked, calendars });
+    calendarState.status = await calInvoke({ op: "update", share_with_partner: calEl("calShareToggle").checked, calendars, links });
     renderCalendarStatus();
     calSay(calendarState.status.share_with_partner
       ? `Saved. ${partnerName()} can now see what each calendar allows.`
@@ -164,7 +230,7 @@ async function disconnectGoogleCalendar() {
   if (!confirm(`Disconnect Google Calendar? Access is revoked at Google, stored data is deleted, and ${partnerName()} immediately stops seeing your schedule.`)) return;
   try {
     await calInvoke({ op: "disconnect" });
-    calendarState.status = { connected: false, partner_name: calendarState.status?.partner_name };
+    calendarState.status = await calInvoke({ op: "status" });
     renderCalendarStatus();
     calSay("Disconnected. Nothing from your Google account is kept.");
     await loadCalendarEvents();
@@ -197,6 +263,9 @@ function setCalendarTab(tab) {
   calendarState.tab = tab;
   calEl("calTabMine").setAttribute("aria-selected", String(tab === "mine"));
   calEl("calTabPartner").setAttribute("aria-selected", String(tab === "partner"));
+  calEl("calTabTogether").setAttribute("aria-selected", String(tab === "together"));
+  calEl("calTogetherControls").hidden = tab !== "together";
+  if (tab === "together") fillTogetherControls();
   renderSchedule();
 }
 
@@ -211,8 +280,8 @@ async function loadCalendarEvents() {
   const deviceTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const coupleTz = calendarState.events.window.timezone;
   calEl("calTzLine").textContent = deviceTz === coupleTz
-    ? `Read-only, from Google Calendar · times in ${deviceTz}`
-    : `Read-only, from Google Calendar · times in ${deviceTz} (this device); days follow ${coupleTz}`;
+    ? `Read-only, from your calendars · times in ${deviceTz}`
+    : `Read-only, from your calendars · times in ${deviceTz} (this device); days follow ${coupleTz}`;
   if (calendarState.events.mine.state === "needs_reconnect" && calendarState.status?.status === "active") {
     await loadCalendar();
   }
@@ -225,8 +294,16 @@ function renderSchedule() {
   const from = data.window.from;
   const to = addIsoDays(from, data.window.days - 1);
   calEl("calRangeLine").textContent = `${formatCalDay(from)} – ${formatCalDay(to)}`;
+  if (calendarState.tab === "together") {
+    renderTogether(calEl("calAgenda"));
+    return;
+  }
   const view = calendarState.tab === "mine" ? data.mine : data.partner;
   renderAgenda(calEl("calAgenda"), view, { partnerView: calendarState.tab === "partner" });
+  const notes = [];
+  if (calendarState.tab === "mine" && view.google_needs_reconnect) notes.push("Google Calendar needs reconnecting: its events aren't shown.");
+  if (calendarState.tab === "mine" && view.link_problems?.length) notes.push(`Couldn't read ${view.link_problems.join(", ")} right now.`);
+  if (notes.length) calEl("calAgenda").insertAdjacentHTML("afterbegin", `<p class="cal-note">⚠️ ${escapeHtml(notes.join(" "))}</p>`);
 }
 
 function formatCalDay(iso, options = { weekday: "short", day: "numeric", month: "short" }) {
@@ -241,7 +318,7 @@ function formatTime(iso) {
 function emptyMessage(view, partnerView, previewOfMine) {
   const name = partnerName();
   const messages = {
-    not_connected: partnerView ? (previewOfMine ? "Nothing: you're not connected." : `${name} hasn't connected Google Calendar.`) : "Connect Google Calendar to see your schedule here.",
+    not_connected: partnerView ? (previewOfMine ? "Nothing: you're not connected." : `${name} hasn't connected a calendar.`) : "Connect Google Calendar or add your iPhone calendar link (below) to see your schedule here.",
     not_sharing: previewOfMine ? `Nothing: sharing with ${name} is off.` : `${name} hasn't shared their calendar with you.`,
     unavailable: `${name}'s calendar needs reconnecting on their side.`,
     needs_reconnect: "Reconnect Google Calendar to see your schedule.",
@@ -306,6 +383,164 @@ function renderCalItem(item, day) {
        ${item.calendar_name ? `<span class="home-muted">${escapeHtml(item.calendar_name)}</span>` : ""}`;
   if (item.color && !busy && /^#[0-9a-f]{3,8}$/i.test(item.color)) element.style.borderLeftColor = item.color;
   return element;
+}
+
+/* --------------------------- free together --------------------------- */
+
+const TOGETHER_KEY = "baobao.freeTogether";
+
+function togetherPrefs() {
+  let saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(TOGETHER_KEY) || "{}") || {};
+  } catch {}
+  const from = Number.isInteger(saved.from) && saved.from >= 0 && saved.from <= 23 ? saved.from : 8;
+  const to = Number.isInteger(saved.to) && saved.to > from && saved.to <= 24 ? saved.to : 23;
+  const min = [30, 60, 120, 180].includes(saved.min) ? saved.min : 60;
+  return { from, to, min };
+}
+
+function hourLabel(hour) {
+  if (hour === 24) return "midnight";
+  return new Date(2026, 0, 1, hour).toLocaleTimeString("en-SG", { hour: "numeric", minute: "2-digit" });
+}
+
+function fillTogetherControls() {
+  const prefs = togetherPrefs();
+  const fromSelect = calEl("calTogetherFrom");
+  const toSelect = calEl("calTogetherTo");
+  fromSelect.innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${escapeHtml(hourLabel(h))}</option>`).join("");
+  toSelect.innerHTML = Array.from({ length: 24 }, (_, i) => i + 1).map(h => `<option value="${h}">${escapeHtml(hourLabel(h))}</option>`).join("");
+  fromSelect.value = String(prefs.from);
+  toSelect.value = String(prefs.to);
+  calEl("calTogetherMin").value = String(prefs.min);
+}
+
+function saveTogetherPrefs() {
+  let from = Number(calEl("calTogetherFrom").value);
+  let to = Number(calEl("calTogetherTo").value);
+  if (to <= from) {
+    to = Math.min(24, from + 1);
+    calEl("calTogetherTo").value = String(to);
+  }
+  try {
+    localStorage.setItem(TOGETHER_KEY, JSON.stringify({ from, to, min: Number(calEl("calTogetherMin").value) }));
+  } catch {}
+  renderSchedule();
+}
+
+function formatDuration(minutes) {
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+// Free time both of us have, per day, inside the chosen hours. Busy means:
+// my events marked busy (not "free" ones), and every block my partner shares.
+// Only times inside the window the server read are considered: on a device
+// in another time zone than the couple's, the first and last days are
+// partly outside it and must not look free.
+function freeTogetherSlots(mineItems, partnerItems, from, days, prefs, nowMs = Date.now(), covered = null) {
+  const busy = [...mineItems.filter(i => i.busy !== false), ...partnerItems];
+  const result = [];
+  for (let i = 0; i < days; i++) {
+    const day = addIsoDays(from, i);
+    const [y, m, d] = day.split("-").map(Number);
+    let start = new Date(y, m - 1, d, prefs.from).getTime();
+    let end = new Date(y, m - 1, d, prefs.to).getTime(); // hour 24 rolls over to midnight
+    const step = 15 * 60_000;
+    if (nowMs > start) start = Math.ceil(nowMs / step) * step;
+    if (covered && covered.start > start) start = covered.start;
+    if (covered && covered.end < end) end = covered.end;
+    const entry = { day, slots: [], allDayBusy: false, past: nowMs >= new Date(y, m - 1, d, prefs.to).getTime(), outside: start >= end };
+    result.push(entry);
+    if (entry.past || entry.outside) continue;
+    if (busy.some(item => item.all_day && item.start <= day && day < item.end)) {
+      entry.allDayBusy = true;
+      continue;
+    }
+    const blocks = busy
+      .filter(item => !item.all_day)
+      .map(item => [Date.parse(item.start), Date.parse(item.end)])
+      .filter(([s, e]) => s < end && e > start)
+      .sort((a, b) => a[0] - b[0]);
+    let cursor = start;
+    for (const [s, e] of blocks) {
+      if (s > cursor && (s - cursor) / 60_000 >= prefs.min) entry.slots.push({ start: cursor, end: s });
+      cursor = Math.max(cursor, e);
+      if (cursor >= end) break;
+    }
+    if (cursor < end && (end - cursor) / 60_000 >= prefs.min) entry.slots.push({ start: cursor, end });
+  }
+  return result;
+}
+
+function togetherBlocker(data) {
+  const name = partnerName();
+  if (data.mine.state !== "connected") return "Connect your Google Calendar or add your iPhone calendar link (below) first.";
+  const partner = data.partner || {};
+  const messages = {
+    no_partner: "Your partner hasn't joined yet.",
+    not_connected: `${name} hasn't connected a calendar yet.`,
+    not_sharing: `${name} hasn't shared their calendar with you yet. They can turn on "Share with you" under My calendars & sharing (busy times only is enough).`,
+    unavailable: `${name}'s calendar needs reconnecting on their side.`
+  };
+  return partner.state === "sharing" ? null : (messages[partner.state] || `${name}'s calendar isn't available.`);
+}
+
+function renderTogether(container) {
+  const data = calendarState.events;
+  container.innerHTML = "";
+  const blocker = togetherBlocker(data);
+  if (blocker) {
+    container.innerHTML = `<p class="cal-empty">🫶 ${escapeHtml(blocker)}</p>`;
+    return;
+  }
+  const prefs = togetherPrefs();
+  const covered = data.window.start ? { start: Date.parse(data.window.start), end: Date.parse(data.window.end) } : null;
+  const days = freeTogetherSlots(data.mine.items, data.partner.items, data.window.from, data.window.days, prefs, Date.now(), covered);
+  const all = days.flatMap(day => day.slots.map(slot => ({ ...slot, day: day.day })));
+  const total = all.reduce((sum, slot) => sum + (slot.end - slot.start) / 60_000, 0);
+  const longest = all.reduce((best, slot) => (!best || slot.end - slot.start > best.end - best.start ? slot : best), null);
+
+  const summary = document.createElement("div");
+  summary.className = "cal-together-summary";
+  summary.innerHTML = all.length
+    ? `<strong>You're both free for ${escapeHtml(formatDuration(total))} this week</strong>
+       <span class="home-muted">${all.length} time${all.length === 1 ? "" : "s"} between ${escapeHtml(hourLabel(prefs.from))} and ${escapeHtml(hourLabel(prefs.to))}.
+       Longest: ${escapeHtml(formatCalDay(longest.day))}, ${escapeHtml(formatTime(new Date(longest.start).toISOString()))} – ${escapeHtml(formatTime(new Date(longest.end).toISOString()))}.</span>`
+    : `<strong>No shared free time this week</strong><span class="home-muted">Try a longer time range, a shorter minimum, or next week (›).</span>`;
+  if (!calendarState.status?.share_with_partner) {
+    summary.insertAdjacentHTML("beforeend", `<span class="home-muted">Tip: share your calendar too, so ${escapeHtml(partnerName())} sees this as well.</span>`);
+  }
+  container.appendChild(summary);
+
+  const today = localIsoDate();
+  days.forEach(day => {
+    const section = document.createElement("section");
+    section.className = "cal-day" + (day.day === today ? " today" : "");
+    section.innerHTML = `<h3>${escapeHtml(formatCalDay(day.day, { weekday: "long", day: "numeric", month: "short" }))}${day.day === today ? " · Today" : ""}</h3>`;
+    if (!day.slots.length) {
+      const text = day.past ? "Already over" : day.outside ? "Partly outside this week: see the next week (›)" : day.allDayBusy ? "One of you is busy all day" : "No time free together";
+      section.insertAdjacentHTML("beforeend", `<p class="cal-free">${escapeHtml(text)}</p>`);
+    }
+    day.slots.forEach(slot => {
+      const minutes = (slot.end - slot.start) / 60_000;
+      const startHour = new Date(slot.start).getHours();
+      const whole = minutes >= (prefs.to - prefs.from) * 60;
+      const tag = whole ? "☀️ Free all day" : minutes >= 360 ? "🌈 Most of the day"
+        : startHour >= 17 ? "🌙 Evening" : startHour < 12 ? "🌅 Morning" : "🌤 Afternoon";
+      const item = document.createElement("article");
+      const isLongest = longest && slot.start === longest.start;
+      item.className = "cal-item together" + (isLongest ? " best" : "");
+      item.innerHTML = `<span class="cal-when">${escapeHtml(formatTime(new Date(slot.start).toISOString()))} – ${escapeHtml(formatTime(new Date(slot.end).toISOString()))}</span>
+        <strong>${escapeHtml(formatDuration(minutes))} together</strong>
+        <span class="cal-tag">${tag}${isLongest ? " · longest this week" : ""}</span>`;
+      section.appendChild(item);
+    });
+    container.appendChild(section);
+  });
 }
 
 function resetCalendar() {

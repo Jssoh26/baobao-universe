@@ -3,6 +3,7 @@
 // intercepted). Alice uses a desktop in Singapore, Bob a phone in New York.
 //   npm run test:calendar-web   (after supabase/tests/run.sh)
 import { createRequire } from "node:module";
+import ICAL from "ical.js";
 import os from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
@@ -10,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { createHarness } from "../telegram/harness.mjs";
 import { createRealBackend } from "./real-backend.mjs";
 import { createMockGoogle } from "../calendar/mock-google.mjs";
+import { createMockFeeds } from "../calendar/mock-feeds.mjs";
 import { createCalendarHandler } from "../../supabase/functions/_shared/google-calendar.mjs";
 
 const require = createRequire(import.meta.url);
@@ -20,6 +22,12 @@ const h = createHarness();
 const backend = createRealBackend(h, root);
 const CALLBACK = "https://example.supabase.co/functions/v1/google-calendar/callback";
 const google = createMockGoogle({ redirectUri: CALLBACK });
+const feeds = createMockFeeds(google.fetch);
+const BOB_LINK = "https://p42-caldav.icloud.com/published/2/BOBSECRET";
+feeds.add(BOB_LINK, ["BEGIN:VCALENDAR", "VERSION:2.0", "X-WR-CALNAME:Bob's iPhone",
+  "BEGIN:VEVENT", "UID:b1", "DTSTART:20261207T110000Z", "DTEND:20261207T130000Z", "SUMMARY:Bob dinner", "LOCATION:Secret place", "END:VEVENT",
+  "BEGIN:VEVENT", "UID:b2", "DTSTART;VALUE=DATE:20261208", "DTEND;VALUE=DATE:20261209", "SUMMARY:Bob away", "END:VEVENT",
+  "END:VCALENDAR", ""].join("\r\n"));
 const NOW = Date.parse("2026-12-07T01:00:00Z"); // Mon 7 Dec, 09:00 Singapore / Sun 6 Dec 20:00 New York
 let handler;
 
@@ -80,9 +88,9 @@ let browser;
 try {
   const base = await backend.listen();
   handler = createCalendarHandler({
-    rpc: h.rpc, fetch: google.fetch, now: () => NOW,
+    rpc: h.rpc, fetch: feeds.fetch, now: () => NOW,
     authenticateUser: async (jwt) => (jwt.startsWith("jwt:") ? h.user(jwt.slice(4)) : null),
-    config: { clientId: google.clientId, clientSecret: google.clientSecret, redirectUri: CALLBACK, encryptionKey: Buffer.alloc(32, 3).toString("base64"), appUrl: base },
+    config: { clientId: google.clientId, clientSecret: google.clientSecret, redirectUri: CALLBACK, encryptionKey: Buffer.alloc(32, 3).toString("base64"), appUrl: base, ical: ICAL },
     log: { error() {} },
   });
   await h.webRpc("cw-alice@t", "create_couple", { p_name: "Sched", p_timezone: "Asia/Singapore", p_display_name: "Alice" });
@@ -117,7 +125,7 @@ try {
 
   // 3. Bob (not connected, phone, New York): his tab asks him to connect; Alice hasn't shared.
   await openCalendar(bob, base);
-  assert.match(await showTab(bob, "mine"), /Connect Google Calendar to see your schedule/);
+  assert.match(await showTab(bob, "mine"), /Connect Google Calendar or add your iPhone calendar link/);
   assert.match(await showTab(bob, "partner"), /Alice hasn't shared their calendar with you/);
 
   // 4. Alice shares (busy only by default) and previews.
@@ -172,7 +180,7 @@ try {
   await alice.waitForFunction(() => /Disconnected/.test(document.getElementById("calStatus").textContent));
   assert.equal(await alice.isVisible("#calConnectCard"), true);
   partner = await showTab(bob, "partner");
-  assert.match(partner, /Alice hasn't connected Google Calendar/);
+  assert.match(partner, /Alice hasn't connected a calendar/);
   assert.doesNotMatch(partner, /Busy|Lunch/);
 
   // 9. A second couple never sees anything of ours.
@@ -181,8 +189,51 @@ try {
   assert.match(await showTab(carl, "partner"), /Your partner hasn't joined yet/);
   assert.doesNotMatch(await carl.locator("#page9").innerText(), /Alice|Bob|Lunch|Busy/);
 
+  // 10. Bob adds his iPhone calendar by link; both share; Alice sees when they're both free.
+  await alice.click("#calConnectButton");
+  await alice.waitForFunction(() => /connected/.test(document.getElementById("calStatus").textContent));
+  await alice.check("#calShareToggle");
+  await alice.click("#calSettingsCard >> text=Save");
+  await alice.waitForFunction(() => /can now see/.test(document.getElementById("calStatus").textContent));
+  assert.match(await showTab(alice, "together"), /Bob hasn't connected a calendar yet/);
+
+  await bob.fill("#calLinkUrl", BOB_LINK.replace("https://", "webcal://"));
+  await bob.click("#calLinkButton");
+  await bob.waitForFunction(() => /Calendar added/.test(document.getElementById("calStatus").textContent));
+  assert.equal(await bob.inputValue("#calLinkUrl"), "", "the link is cleared from the page");
+  assert.match(await bob.locator("#calCalendarList").innerText(), /Bob's iPhone/);
+  assert.equal(await bob.isVisible("#calGoogleDisconnect"), false, "no Google to disconnect");
+  assert.doesNotMatch(await bob.evaluate(() => JSON.stringify(calendarState.status)), /BOBSECRET|icloud/, "the link never comes back");
+  assert.match(await showTab(bob, "mine"), /Bob dinner/);
+  assert.match(await showTab(alice, "together"), /Bob hasn't shared their calendar with you yet/);
+  await bob.check("#calShareToggle");
+  await bob.click("#calSettingsCard >> text=Save");
+  await bob.waitForFunction(() => /can now see/.test(document.getElementById("calStatus").textContent));
+
+  let together = await showTab(alice, "together");
+  assert.equal(await alice.isVisible("#calTogetherControls"), true);
+  assert.match(together, /You're both free for/);
+  assert.match(together, /Monday, 7 Dec · Today[\s\S]*10:00 am – 7:00 pm\s*9 h together[\s\S]*9:00 pm – 11:00 pm\s*2 h together/,
+    "around Alice's stand-up and Bob's dinner (7–9 pm), from now (9 am)");
+  assert.match(together, /Tuesday, 8 Dec\s*One of you is busy all day/, "Bob's all-day event");
+  assert.match(together, /Wednesday, 9 Dec\s*8:00 am – 11:00 pm\s*15 h together\s*☀️ Free all day · longest this week/);
+  assert.match(together, /Saturday, 12 Dec\s*One of you is busy all day/, "Alice's all-day trip");
+  assert.doesNotMatch(together, /Bob dinner|Secret place|Bob away|Standup|Lunch/, "only free times, never what fills the rest");
+  await alice.selectOption("#calTogetherMin", "180");
+  together = await alice.locator("#calAgenda").innerText();
+  assert.doesNotMatch(together, /9:00 pm – 11:00 pm/, "a 2-hour gap is hidden with a 3-hour minimum");
+  assert.equal(await alice.evaluate(() => JSON.parse(localStorage.getItem("baobao.freeTogether")).min), 180, "choice remembered");
+  await alice.locator(".cal-schedule").screenshot({ path: path.join(shots, "calendar-free-together-desktop.png") });
+  assert.match(await showTab(bob, "together"), /You're both free for/, "Bob sees it too, in his own time zone");
+  await bob.locator(".cal-schedule").screenshot({ path: path.join(shots, "calendar-free-together-phone.png") });
+  assert.ok(await bob.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "no sideways scroll on a phone");
+  const clipped = await bob.evaluate(() => freeTogetherSlots([], [], "2026-12-06", 1, { from: 8, to: 23, min: 60 }, 0,
+    { start: Date.parse("2026-12-06T00:00:00Z"), end: Date.parse("2026-12-06T16:00:00Z") }));
+  assert.deepEqual(clipped[0].slots.map((x) => [new Date(x.start).toISOString(), new Date(x.end).toISOString()]),
+    [["2026-12-06T13:00:00.000Z", "2026-12-06T16:00:00.000Z"]], "times the server didn't read never look free (8–11 am New York)");
+
   assert.deepEqual([...alice.errors, ...bob.errors, ...carl.errors], [], "no page errors");
-  console.log("PASS: calendar page — Google consent round trip, my schedule (recurring, cancelled instance, all-day, local times), partner not connected, sharing off by default, busy-only preview and partner view with no details, New York rendering, per-calendar details with private events busy, sharing off and disconnect remove access at once, second couple isolated, phone layout");
+  console.log("PASS: calendar page — Google consent round trip, my schedule (recurring, cancelled instance, all-day, local times), partner not connected, sharing off by default, busy-only preview and partner view with no details, New York rendering, per-calendar details with private events busy, sharing off and disconnect remove access at once, second couple isolated, phone layout, iPhone calendar link added and shared, free-together times");
 } catch (error) {
   console.error(error);
   process.exitCode = 1;

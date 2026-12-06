@@ -3621,6 +3621,87 @@ body.has-music-bar .section {
   margin: 16px 0;
 }
 
+.cal-calendar-row {
+  grid-template-columns: minmax(0, 1fr) minmax(150px, auto) auto;
+}
+
+.cal-calendar-row.broken {
+  border: 1px solid rgba(251, 191, 36, 0.5);
+}
+
+.cal-remove-link {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 13px;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  box-shadow: none;
+}
+
+.cal-help {
+  margin: 8px 0 12px;
+  font-size: 14px;
+}
+
+.cal-help summary {
+  cursor: pointer;
+  color: #c4b5fd;
+  font-weight: 700;
+}
+
+.cal-help ol {
+  margin: 8px 0;
+  padding-left: 22px;
+  line-height: 1.6;
+}
+
+.cal-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(251, 191, 36, 0.12);
+  font-size: 14px;
+}
+
+.cal-together-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.cal-together-controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cal-together-controls select {
+  width: auto;
+  margin: 0;
+  padding: 7px 8px;
+  font-size: 14px;
+}
+
+.cal-together-summary {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.16), rgba(124, 58, 237, 0.16));
+}
+
+.cal-item.together {
+  border-left-color: #f472b6;
+}
+
+.cal-item.together.best {
+  border-left-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.1);
+}
+
 @media (max-width: 900px) {
   .cal-card,
   .cal-schedule {
@@ -3642,6 +3723,9 @@ body.has-music-bar .section {
 
   .cal-tabs button {
     flex: 1;
+    padding-left: 6px;
+    padding-right: 6px;
+    font-size: 13px;
   }
 
   .cal-nav {
