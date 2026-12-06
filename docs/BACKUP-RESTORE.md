@@ -121,9 +121,9 @@ Open the container (steps 2–5 above). Then, with the backup folder in `B`:
    ```
    **Expect** `COMMIT`. Without the confirmation it stops with `STOPPED: confirmation missing. Nothing was changed.` The cutover's private `couple-media` bucket stays: Supabase only lets you delete buckets in Storage, not with SQL. It's private and unused by the old site; delete it in Storage if you like.
 
-2. List what to restore, everything except the `public` schema itself, which already exists:
+2. List what to restore: everything except the `public` schema itself, which already exists, and Supabase's own default-privilege settings, which only Supabase can set (`restore_prepare.sql` already sets the standard ones):
    ```bash
-   pg_restore -l $B/public.dump | grep -vE ' (SCHEMA - public|COMMENT - SCHEMA public|ACL - SCHEMA public) ' > $B/restore.list
+   pg_restore -l $B/public.dump | grep -vE ' (SCHEMA - public|COMMENT - SCHEMA public|ACL - SCHEMA public|DEFAULT ACL) ' > $B/restore.list
    ```
 
 3. Restore the dump:

@@ -41,7 +41,9 @@ compare() { # $1 = database, $2 = label
 restore_into() { # $1 = database
   # The target already has a `public` schema: restore everything except
   # the schema itself (same list filter as in docs/BACKUP-RESTORE.md).
-  pg_restore -l "$B/public.dump" | grep -vE ' (SCHEMA - public|COMMENT - SCHEMA public|ACL - SCHEMA public) ' > "$B/restore.list"
+  pg_restore -l "$B/public.dump" | grep -vE ' (SCHEMA - public|COMMENT - SCHEMA public|ACL - SCHEMA public|DEFAULT ACL) ' > "$B/restore.list"
+  pg_restore -l "$B/public.dump" | grep -q ' DEFAULT ACL ' || fail "fixture: the dump should contain platform default privileges"
+  grep -q ' DEFAULT ACL ' "$B/restore.list" && fail "restore list still has DEFAULT ACL entries"
   pg_restore --no-owner --exit-on-error -L "$B/restore.list" -d "$1" "$B/public.dump" || fail "pg_restore into $1"
   "${PSQL[@]}" -d "$1" -f "$B/storage.sql" >/dev/null || fail "storage rows into $1"
   "${PSQL[@]}" -d "$1" -f "$B/extras.sql" || fail "extras into $1"
@@ -49,7 +51,7 @@ restore_into() { # $1 = database
 
 echo "== 0. production-shaped database: synthetic data, diary stopgap, event trigger"
 TEST_DB=$SRC MIGRATIONS=none SQL_TESTS=none \
-PRE_MIGRATION="supabase/tests/prod/00_before_migrations.sql supabase/admin/stopgap_diary_lockdown.sql supabase/tests/prod/30_event_trigger.sql" \
+PRE_MIGRATION="supabase/tests/prod/00_before_migrations.sql supabase/admin/stopgap_diary_lockdown.sql supabase/tests/prod/30_event_trigger.sql supabase/tests/prod/32_platform_default_privileges.sql" \
   bash supabase/tests/run.sh
 
 echo "== 1. back up"
