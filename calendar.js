@@ -47,7 +47,9 @@ async function calInvoke(body) {
     scopes: "Google Calendar wasn't connected: please allow both read-only permissions on Google's screen.",
     expired: "That sign-in took too long or was already used. Please try connecting again.",
     access_denied: "Connection cancelled on Google's screen.",
-    exchange: "Google didn't confirm the connection. Please try again."
+    exchange: "Google didn't confirm the connection. Please try again.",
+    api_disabled: "Google refused: the Google Calendar API isn't turned on for this app's Google Cloud project (if it was just turned on, wait 5 minutes and try again).",
+    list: "Google didn't let Baobao Universe read your calendar list. Please try again in a minute."
   };
   calendarState.pendingMessage = match[1] === "connected"
     ? ["Google Calendar connected. Choose which calendars to show, and whether to share.", false]
