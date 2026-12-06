@@ -30,6 +30,7 @@ Needs [Docker Desktop](https://docs.docker.com/desktop/), the [Supabase CLI](htt
    ```
    **Works when:** every suite prints `PASS`, including `production shape … 42` and `Stopgap tests passed`. This uses a plain local Postgres. The commands are in [SETUP.md](SETUP.md#database-tests-no-supabase-needed).
 2. **Real Supabase stack:** the repository includes `supabase/config.toml`, so there's no `supabase init`.
+   **Windows:** first run `$env:NoDefaultCurrentDirectoryInExePath = "1"` in the same PowerShell window. Without it, `npx supabase …` run from the repository folder finds the site's own `supabase.js` instead of the CLI and opens it in your editor, and the command prints nothing. The setting lasts until you close the window. The tested CLI version is `npx supabase@2.122.1`.
    ```bash
    npx supabase start
    ```
