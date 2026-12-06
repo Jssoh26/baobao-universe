@@ -4,6 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Baobao Universe</title>
+  <meta name="description" content="A private little universe for two.">
+  <meta name="theme-color" content="#2a2266">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Baobao">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="style.css">
 </head>
 
@@ -37,7 +47,7 @@
 </button>
 
   <div class="sidebar-logo">
-    <div class="logo-icon">💜</div>
+    <div class="logo-icon"><img src="icons/icon-192.png" alt="" width="42" height="42"></div>
     <div>
       <h2>Baobao Universe</h2>
       <p id="sidebarCoupleName">Couple Diary</p>
@@ -74,7 +84,7 @@
 <!-- AUTH GATE: nothing private renders until a session and couple exist -->
 <div id="bootScreen" class="gate-screen active" aria-live="polite">
   <div class="gate-card gate-loading">
-    <div class="logo-icon">💜</div>
+    <div class="logo-icon"><img src="icons/icon-192.png" alt="" width="42" height="42"></div>
     <p>Opening Baobao Universe…</p>
   </div>
 </div>
@@ -82,7 +92,7 @@
 <div id="authScreen" class="gate-screen" aria-labelledby="authTitle">
   <form class="gate-card" id="authForm" onsubmit="return submitAuth(event)">
     <div class="gate-brand">
-      <div class="logo-icon">💜</div>
+      <div class="logo-icon"><img src="icons/icon-192.png" alt="" width="42" height="42"></div>
       <div>
         <h1 id="authTitle">Baobao Universe</h1>
         <p>A private little universe for two.</p>
@@ -249,6 +259,28 @@
       </div>
       <button class="upload-btn full secondary-btn" type="button" onclick="signOut()">Sign out</button>
     </section>
+
+    <section class="home-card settings-card install-card" id="installCard">
+      <h2>📲 Baobao on your phone</h2>
+      <p id="installState" class="home-muted">Add Baobao Universe to your home screen: it opens full-screen like an app, with Baobao as its icon.</p>
+      <button class="upload-btn full" type="button" id="installButton" onclick="installApp()" hidden>📲 Install the app</button>
+      <details class="install-help" open>
+        <summary>iPhone (Safari)</summary>
+        <ol>
+          <li>Open this site in <b>Safari</b>.</li>
+          <li>Tap <b>Share</b> (the square with an arrow) at the bottom.</li>
+          <li>Scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+        </ol>
+      </details>
+      <details class="install-help">
+        <summary>Android (Chrome)</summary>
+        <ol>
+          <li>Open this site in <b>Chrome</b>.</li>
+          <li>Tap <b>Install the app</b> above, or the <b>⋮</b> menu → <b>Install app</b> / <b>Add to Home screen</b>.</li>
+        </ol>
+      </details>
+      <p class="home-muted">Sign in once inside the app. Updates arrive by themselves; there's nothing to download from an app store.</p>
+    </section>
   </div>
 </div>
 
@@ -271,13 +303,18 @@
         <button type="button" role="tab" id="calTabPartner" aria-selected="false" onclick="setCalendarTab('partner')">Partner's schedule</button>
         <button type="button" role="tab" id="calTabTogether" aria-selected="false" onclick="setCalendarTab('together')">🫶 Free together</button>
       </div>
-      <div class="cal-nav">
-        <button type="button" aria-label="Previous week" onclick="moveCalendarWeek(-1)">‹</button>
-        <button type="button" onclick="moveCalendarWeek(0)">Today</button>
-        <button type="button" aria-label="Next week" onclick="moveCalendarWeek(1)">›</button>
-      </div>
     </div>
-    <p id="calRangeLine" class="home-muted"></p>
+    <div class="cal-month-card">
+      <div class="cal-month-header">
+        <h2 id="calMonthTitle">This month</h2>
+        <div class="cal-nav">
+          <button type="button" aria-label="Previous month" onclick="moveCalendarMonth(-1)">‹</button>
+          <button type="button" class="cal-today-btn" onclick="moveCalendarMonth(0)">Today</button>
+          <button type="button" aria-label="Next month" onclick="moveCalendarMonth(1)">›</button>
+        </div>
+      </div>
+      <div id="calMonthGrid" class="cal-month"></div>
+    </div>
     <div id="calTogetherControls" class="cal-together-controls" hidden>
       <label>From
         <select id="calTogetherFrom" onchange="saveTogetherPrefs()"></select>
@@ -1074,6 +1111,7 @@
 <script src="music.js"></script>
 <script src="calendar.js"></script>
 <script src="app.js"></script>
+<script src="pwa.js"></script>
 
 </body>
 </html>

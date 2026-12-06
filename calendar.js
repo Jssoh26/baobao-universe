@@ -10,8 +10,8 @@
 const calendarState = {
   status: null,
   tab: "mine",
-  from: null,        // YYYY-MM-DD, first day shown
-  days: 7,
+  month: null,       // YYYY-MM-01, month shown
+  selectedDay: null, // YYYY-MM-DD, day whose details are listed
   events: null,
   pendingMessage: null
 };
@@ -67,9 +67,11 @@ async function loadCalendar() {
     calendarState.status = await calInvoke({ op: "status" });
   } catch (error) {
     calSay(error.message, true);
+    if (!calendarState.events) renderSchedule(); // still show the month
     return;
   }
   renderCalendarStatus();
+  if (!calendarState.events) renderSchedule();
   if (calendarState.pendingMessage) {
     const [message, isError] = calendarState.pendingMessage;
     calendarState.pendingMessage = null;
@@ -220,9 +222,9 @@ async function saveCalendarSettings() {
 
 async function previewPartnerView() {
   try {
-    const { preview } = await calInvoke({ op: "preview", from: currentFrom(), days: calendarState.days });
+    const { preview, window: range } = await calInvoke({ op: "preview", from: localIsoDate(), days: 7 });
     calEl("calPreview").hidden = false;
-    renderAgenda(calEl("calPreviewAgenda"), preview, { partnerView: true, previewOfMine: true });
+    renderAgenda(calEl("calPreviewAgenda"), preview, { window: range, partnerView: true, previewOfMine: true });
   } catch (error) {
     calSay(error.message, true);
   }
@@ -252,13 +254,51 @@ function addIsoDays(iso, days) {
   return localIsoDate(new Date(y, m - 1, d + days));
 }
 
-function currentFrom() {
-  return calendarState.from || localIsoDate();
+function isoDiffDays(a, b) {
+  const [y1, m1, d1] = a.split("-").map(Number);
+  const [y2, m2, d2] = b.split("-").map(Number);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000);
 }
 
-function moveCalendarWeek(direction) {
-  calendarState.from = direction === 0 ? localIsoDate() : addIsoDays(currentFrom(), direction * 7);
+function currentMonth() {
+  return calendarState.month || `${localIsoDate().slice(0, 8)}01`;
+}
+
+// The month grid starts on the Sunday on or before the 1st and has 5 or 6 weeks.
+function monthGrid(month = currentMonth()) {
+  const [y, m] = month.split("-").map(Number);
+  const first = new Date(y, m - 1, 1);
+  const inMonth = new Date(y, m, 0).getDate();
+  return {
+    from: localIsoDate(new Date(y, m - 1, 1 - first.getDay())),
+    days: Math.ceil((first.getDay() + inMonth) / 7) * 7,
+    monthEnd: localIsoDate(new Date(y, m - 1, inMonth))
+  };
+}
+
+function moveCalendarMonth(direction) {
+  const today = localIsoDate();
+  if (direction === 0) {
+    calendarState.month = `${today.slice(0, 8)}01`;
+  } else {
+    const [y, m] = currentMonth().split("-").map(Number);
+    calendarState.month = localIsoDate(new Date(y, m - 1 + direction, 1));
+  }
+  calendarState.selectedDay = today.startsWith(calendarState.month.slice(0, 8)) ? today : calendarState.month;
   loadCalendarEvents();
+}
+
+function selectedDay() {
+  const month = currentMonth();
+  const day = calendarState.selectedDay;
+  if (day && day.startsWith(month.slice(0, 8))) return day;
+  const today = localIsoDate();
+  return today.startsWith(month.slice(0, 8)) ? today : month;
+}
+
+function selectCalendarDay(day) {
+  calendarState.selectedDay = day;
+  renderSchedule();
 }
 
 function setCalendarTab(tab) {
@@ -273,8 +313,9 @@ function setCalendarTab(tab) {
 
 async function loadCalendarEvents() {
   if (!window.baobao?.coupleId) return;
+  const grid = monthGrid();
   try {
-    calendarState.events = await calInvoke({ op: "events", from: currentFrom(), days: calendarState.days });
+    calendarState.events = await calInvoke({ op: "events", from: grid.from, days: grid.days });
   } catch (error) {
     calSay(error.message, true);
     return;
@@ -292,20 +333,124 @@ async function loadCalendarEvents() {
 
 function renderSchedule() {
   const data = calendarState.events;
-  if (!data) return;
-  const from = data.window.from;
-  const to = addIsoDays(from, data.window.days - 1);
-  calEl("calRangeLine").textContent = `${formatCalDay(from)} – ${formatCalDay(to)}`;
-  if (calendarState.tab === "together") {
-    renderTogether(calEl("calAgenda"));
+  const [y, m] = currentMonth().split("-").map(Number);
+  calEl("calMonthTitle").textContent = new Date(y, m - 1, 1).toLocaleDateString("en-SG", { month: "long", year: "numeric" });
+  if (!data) {
+    renderMonth(calEl("calMonthGrid"), []); // the empty month until events arrive
     return;
   }
-  const view = calendarState.tab === "mine" ? data.mine : data.partner;
-  renderAgenda(calEl("calAgenda"), view, { partnerView: calendarState.tab === "partner" });
+  if (calendarState.tab === "together") {
+    const together = togetherData(data);
+    renderMonth(calEl("calMonthGrid"), together.bars, { together: true });
+    renderTogether(calEl("calAgenda"), together);
+    return;
+  }
+  const partnerView = calendarState.tab === "partner";
+  const view = partnerView ? data.partner : data.mine;
+  const message = emptyMessage(view, partnerView, false);
+  const items = view.items || [];
+  renderMonth(calEl("calMonthGrid"), items, { partnerView });
+  const container = calEl("calAgenda");
+  container.innerHTML = "";
+  if (message && !items.length) {
+    container.innerHTML = `<p class="cal-empty">${escapeHtml(message)}</p>`;
+  } else {
+    renderDayDetail(container, items, selectedDay());
+  }
   const notes = [];
-  if (calendarState.tab === "mine" && view.google_needs_reconnect) notes.push("Google Calendar needs reconnecting: its events aren't shown.");
-  if (calendarState.tab === "mine" && view.link_problems?.length) notes.push(`Couldn't read ${view.link_problems.join(", ")} right now.`);
-  if (notes.length) calEl("calAgenda").insertAdjacentHTML("afterbegin", `<p class="cal-note">⚠️ ${escapeHtml(notes.join(" "))}</p>`);
+  if (!partnerView && view.google_needs_reconnect) notes.push("Google Calendar needs reconnecting: its events aren't shown.");
+  if (!partnerView && view.link_problems?.length) notes.push(`Couldn't read ${view.link_problems.join(", ")} right now.`);
+  if (notes.length) container.insertAdjacentHTML("afterbegin", `<p class="cal-note">⚠️ ${escapeHtml(notes.join(" "))}</p>`);
+}
+
+// First and last day (inclusive, this device's dates) an item covers.
+function itemDays(item) {
+  if (item.all_day) return [item.start, addIsoDays(item.end, -1) < item.start ? item.start : addIsoDays(item.end, -1)];
+  const start = new Date(item.start).getTime();
+  const end = Math.max(start, new Date(item.end).getTime() - 1);
+  return [localIsoDate(new Date(start)), localIsoDate(new Date(end))];
+}
+
+// Dark text on light bar colours (e.g. Google's pale calendar colours), white otherwise.
+function barTextColor(hex) {
+  let h = hex.replace("#", "");
+  if (h.length === 3 || h.length === 4) h = h.slice(0, 3).split("").map(c => c + c).join("");
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+    .map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.35 ? "#2b1d14" : "#fff";
+}
+
+const CAL_DEFAULT_COLOR = { mine: "#5b9bd5", partner: "#d77fa1", busy: "#b4a596", together: "#5fae8b" };
+
+// A month grid like a phone calendar: one row per week, bars that span the
+// days an event covers, a few lanes per week and "+N" for the rest.
+function renderMonth(container, items, { partnerView = false, together = false } = {}) {
+  const grid = monthGrid();
+  const month = currentMonth().slice(0, 8);
+  const today = localIsoDate();
+  const chosen = selectedDay();
+  const maxLanes = window.matchMedia("(max-width: 600px)").matches ? 3 : 4;
+  const weeks = grid.days / 7;
+  const html = [`<div class="cal-month-head" aria-hidden="true">${["S", "M", "T", "W", "T", "F", "S"].map(d => `<span>${d}</span>`).join("")}</div>`];
+
+  const spans = items.map(item => ({ item, days: itemDays(item) }))
+    .sort((a, b) => (isoDiffDays(b.days[0], b.days[1]) - isoDiffDays(a.days[0], a.days[1]))
+      || Number(Boolean(b.item.all_day)) - Number(Boolean(a.item.all_day))
+      || String(a.item.start).localeCompare(String(b.item.start)));
+
+  for (let w = 0; w < weeks; w++) {
+    const weekStart = addIsoDays(grid.from, w * 7);
+    const weekEnd = addIsoDays(weekStart, 6);
+    const lanes = [];
+    const hidden = new Array(7).fill(0);
+    const counts = new Array(7).fill(0);
+    const bars = [];
+    for (const { item, days } of spans) {
+      if (days[1] < weekStart || days[0] > weekEnd) continue;
+      const first = Math.max(0, isoDiffDays(weekStart, days[0]));
+      const last = Math.min(6, isoDiffDays(weekStart, days[1]));
+      for (let c = first; c <= last; c++) counts[c]++;
+      let lane = lanes.findIndex(used => !used.slice(first, last + 1).some(Boolean));
+      if (lane === -1) { lane = lanes.length; lanes.push(new Array(7).fill(false)); }
+      if (lane >= maxLanes) {
+        for (let c = first; c <= last; c++) hidden[c]++;
+        continue;
+      }
+      for (let c = first; c <= last; c++) lanes[lane][c] = true;
+      const busy = item.kind === "busy";
+      const color = together ? CAL_DEFAULT_COLOR.together : busy ? CAL_DEFAULT_COLOR.busy
+        : (item.color && /^#[0-9a-f]{3,8}$/i.test(item.color) ? item.color : partnerView ? CAL_DEFAULT_COLOR.partner : CAL_DEFAULT_COLOR.mine);
+      const label = together ? item.label : busy ? "Busy" : item.title;
+      const continues = days[0] < weekStart ? " from-before" : "";
+      const goesOn = days[1] > weekEnd ? " goes-on" : "";
+      bars.push(`<span class="cal-bar${busy ? " busy" : ""}${continues}${goesOn}" style="grid-column:${first + 1} / ${last + 2};grid-row:${lane + 2};--bar:${escapeHtmlAttribute(color)};--bar-text:${barTextColor(color)}">${escapeHtml(label || "")}</span>`);
+    }
+    const cells = [];
+    for (let c = 0; c < 7; c++) {
+      const day = addIsoDays(weekStart, c);
+      const classes = ["cal-cell"];
+      if (!day.startsWith(month)) classes.push("other-month");
+      if (day === today) classes.push("today");
+      if (day === chosen) classes.push("selected");
+      const what = together ? (counts[c] ? "free together" : "") : `${counts[c]} event${counts[c] === 1 ? "" : "s"}`;
+      cells.push(`<button type="button" class="${classes.join(" ")}" data-day="${day}" style="grid-column:${c + 1}" onclick="selectCalendarDay('${day}')"
+        aria-label="${escapeHtmlAttribute(formatCalDay(day, { weekday: "long", day: "numeric", month: "long" }))}${what ? `, ${what}` : ""}"${day === chosen ? ' aria-pressed="true"' : ""}><span class="cal-date">${Number(day.slice(8))}</span></button>`);
+      if (hidden[c]) bars.push(`<span class="cal-more" style="grid-column:${c + 1};grid-row:${maxLanes + 2}">+${hidden[c]}</span>`);
+    }
+    html.push(`<div class="cal-week" style="--lanes:${maxLanes}">${cells.join("")}${bars.join("")}</div>`);
+  }
+  container.innerHTML = html.join("");
+}
+
+function renderDayDetail(container, items, day) {
+  const today = localIsoDate();
+  const section = document.createElement("section");
+  section.className = "cal-day" + (day === today ? " today" : "");
+  section.innerHTML = `<h3>${escapeHtml(formatCalDay(day, { weekday: "long", day: "numeric", month: "short" }))}${day === today ? " · Today" : ""}</h3>`;
+  const list = items.filter(item => occursOn(item, day));
+  if (!list.length) section.insertAdjacentHTML("beforeend", `<p class="cal-free">Nothing scheduled</p>`);
+  list.forEach(item => section.appendChild(renderCalItem(item, day)));
+  container.appendChild(section);
 }
 
 function formatCalDay(iso, options = { weekday: "short", day: "numeric", month: "short" }) {
@@ -329,29 +474,17 @@ function emptyMessage(view, partnerView, previewOfMine) {
   return messages[view?.state] || null;
 }
 
-function renderAgenda(container, view, { partnerView = false, previewOfMine = false } = {}) {
+// A day-by-day list (used for the "what my partner sees" preview).
+function renderAgenda(container, view, { window: range, partnerView = false, previewOfMine = false } = {}) {
   container.innerHTML = "";
   const message = emptyMessage(view, partnerView, previewOfMine);
   if (message && !view.items?.length) {
     container.innerHTML = `<p class="cal-empty">${escapeHtml(message)}</p>`;
     return;
   }
-  const data = calendarState.events;
-  const from = data?.window.from || currentFrom();
-  const days = data?.window.days || calendarState.days;
-  const today = localIsoDate();
-
-  for (let i = 0; i < days; i++) {
-    const day = addIsoDays(from, i);
-    const items = (view.items || []).filter(item => occursOn(item, day));
-    const section = document.createElement("section");
-    section.className = "cal-day" + (day === today ? " today" : "");
-    section.innerHTML = `<h3>${escapeHtml(formatCalDay(day, { weekday: "long", day: "numeric", month: "short" }))}${day === today ? " · Today" : ""}</h3>`;
-    if (!items.length) {
-      section.insertAdjacentHTML("beforeend", `<p class="cal-free">Nothing scheduled</p>`);
-    }
-    items.forEach(item => section.appendChild(renderCalItem(item, day)));
-    container.appendChild(section);
+  for (let i = 0; i < range.days; i++) {
+    const day = addIsoDays(range.from, i);
+    renderDayDetail(container, view.items || [], day);
   }
 }
 
@@ -360,7 +493,7 @@ function renderAgenda(container, view, { partnerView = false, previewOfMine = fa
 function occursOn(item, day) {
   if (item.all_day) return item.start <= day && day < item.end;
   const startDay = localIsoDate(new Date(item.start));
-  const endDay = localIsoDate(new Date(new Date(item.end).getTime() - 1));
+  const endDay = localIsoDate(new Date(Math.max(new Date(item.start).getTime(), new Date(item.end).getTime() - 1)));
   return startDay <= day && day <= endDay;
 }
 
@@ -491,28 +624,51 @@ function togetherBlocker(data) {
   return partner.state === "sharing" ? null : (messages[partner.state] || `${name}'s calendar isn't available.`);
 }
 
-function renderTogether(container) {
-  const data = calendarState.events;
-  container.innerHTML = "";
+function shortTime(ms) {
+  const date = new Date(ms);
+  const h = date.getHours();
+  const m = date.getMinutes();
+  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "a" : "p"}`;
+}
+
+// Free-together times for the month shown, from today on.
+function togetherData(data) {
   const blocker = togetherBlocker(data);
-  if (blocker) {
-    container.innerHTML = `<p class="cal-empty">🫶 ${escapeHtml(blocker)}</p>`;
+  if (blocker) return { blocker, bars: [] };
+  const prefs = togetherPrefs();
+  const month = currentMonth();
+  const { monthEnd } = monthGrid(month);
+  const covered = data.window.start ? { start: Date.parse(data.window.start), end: Date.parse(data.window.end) } : null;
+  const today = localIsoDate();
+  const all = freeTogetherSlots(data.mine.items, data.partner.items, month, isoDiffDays(month, monthEnd) + 1, prefs, Date.now(), covered);
+  const days = all.filter(day => !day.past && day.day >= today);
+  const slots = days.flatMap(day => day.slots.map(slot => ({ ...slot, day: day.day })));
+  const bars = slots.map(slot => ({
+    all_day: false, start: new Date(slot.start).toISOString(), end: new Date(slot.end).toISOString(),
+    label: `${shortTime(slot.start)}–${shortTime(slot.end)}`
+  }));
+  return { prefs, days, slots, bars, monthOver: !days.length && all.every(day => day.past) };
+}
+
+function renderTogether(container, together) {
+  container.innerHTML = "";
+  if (together.blocker) {
+    container.innerHTML = `<p class="cal-empty">🫶 ${escapeHtml(together.blocker)}</p>`;
     return;
   }
-  const prefs = togetherPrefs();
-  const covered = data.window.start ? { start: Date.parse(data.window.start), end: Date.parse(data.window.end) } : null;
-  const days = freeTogetherSlots(data.mine.items, data.partner.items, data.window.from, data.window.days, prefs, Date.now(), covered);
-  const all = days.flatMap(day => day.slots.map(slot => ({ ...slot, day: day.day })));
-  const total = all.reduce((sum, slot) => sum + (slot.end - slot.start) / 60_000, 0);
-  const longest = all.reduce((best, slot) => (!best || slot.end - slot.start > best.end - best.start ? slot : best), null);
+  const { prefs, days, slots } = together;
+  const total = slots.reduce((sum, slot) => sum + (slot.end - slot.start) / 60_000, 0);
+  const longest = slots.reduce((best, slot) => (!best || slot.end - slot.start > best.end - best.start ? slot : best), null);
 
   const summary = document.createElement("div");
   summary.className = "cal-together-summary";
-  summary.innerHTML = all.length
-    ? `<strong>You're both free for ${escapeHtml(formatDuration(total))} this week</strong>
-       <span class="home-muted">${all.length} time${all.length === 1 ? "" : "s"} between ${escapeHtml(hourLabel(prefs.from))} and ${escapeHtml(hourLabel(prefs.to))}.
+  summary.innerHTML = together.monthOver
+    ? `<strong>This month is over</strong><span class="home-muted">Go to the next month (›).</span>`
+    : slots.length
+      ? `<strong>You're both free for ${escapeHtml(formatDuration(total))} this month</strong>
+       <span class="home-muted">${slots.length} time${slots.length === 1 ? "" : "s"} between ${escapeHtml(hourLabel(prefs.from))} and ${escapeHtml(hourLabel(prefs.to))}.
        Longest: ${escapeHtml(formatCalDay(longest.day))}, ${escapeHtml(formatTime(new Date(longest.start).toISOString()))} – ${escapeHtml(formatTime(new Date(longest.end).toISOString()))}.</span>`
-    : `<strong>No shared free time this week</strong><span class="home-muted">Try a longer time range, a shorter minimum, or next week (›).</span>`;
+      : `<strong>No shared free time this month</strong><span class="home-muted">Try a longer time range, a shorter minimum, or the next month (›).</span>`;
   if (!calendarState.status?.share_with_partner) {
     summary.insertAdjacentHTML("beforeend", `<span class="home-muted">Tip: share your calendar too, so ${escapeHtml(partnerName())} sees this as well.</span>`);
   }
@@ -522,9 +678,10 @@ function renderTogether(container) {
   days.forEach(day => {
     const section = document.createElement("section");
     section.className = "cal-day" + (day.day === today ? " today" : "");
+    section.dataset.day = day.day;
     section.innerHTML = `<h3>${escapeHtml(formatCalDay(day.day, { weekday: "long", day: "numeric", month: "short" }))}${day.day === today ? " · Today" : ""}</h3>`;
     if (!day.slots.length) {
-      const text = day.past ? "Already over" : day.outside ? "Partly outside this week: see the next week (›)" : day.allDayBusy ? "One of you is busy all day" : "No time free together";
+      const text = day.outside ? "Not in this month's calendars: see the next month (›)" : day.allDayBusy ? "One of you is busy all day" : "No time free together";
       section.insertAdjacentHTML("beforeend", `<p class="cal-free">${escapeHtml(text)}</p>`);
     }
     day.slots.forEach(slot => {
@@ -538,7 +695,7 @@ function renderTogether(container) {
       item.className = "cal-item together" + (isLongest ? " best" : "");
       item.innerHTML = `<span class="cal-when">${escapeHtml(formatTime(new Date(slot.start).toISOString()))} – ${escapeHtml(formatTime(new Date(slot.end).toISOString()))}</span>
         <strong>${escapeHtml(formatDuration(minutes))} together</strong>
-        <span class="cal-tag">${tag}${isLongest ? " · longest this week" : ""}</span>`;
+        <span class="cal-tag">${tag}${isLongest ? " · longest this month" : ""}</span>`;
       section.appendChild(item);
     });
     container.appendChild(section);
@@ -546,8 +703,8 @@ function renderTogether(container) {
 }
 
 function resetCalendar() {
-  Object.assign(calendarState, { status: null, tab: "mine", from: null, events: null });
-  ["calAgenda", "calPreviewAgenda", "calCalendarList"].forEach(id => { if (calEl(id)) calEl(id).innerHTML = ""; });
+  Object.assign(calendarState, { status: null, tab: "mine", month: null, selectedDay: null, events: null });
+  ["calAgenda", "calMonthGrid", "calPreviewAgenda", "calCalendarList"].forEach(id => { if (calEl(id)) calEl(id).innerHTML = ""; });
   if (calEl("calSettingsCard")) calEl("calSettingsCard").hidden = true;
   if (calEl("calPreview")) calEl("calPreview").hidden = true;
 }
