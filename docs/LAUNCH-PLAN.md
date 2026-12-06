@@ -133,8 +133,13 @@ Every command that changes production is in **bold** and comes after a check tha
   - every app test suite on both database shapes
   - backup, then the cutover, then restore in place and into an empty database (identical manifest)
   - the first migration changes nothing on production's shape
-- **Not yet verified (needs Part B step 2+ or the cutover):**
-  - real Supabase Auth emails and redirects
-  - the real database API (PostgREST) and storage policies
+- **Verified on the real local Supabase stack (Windows, CLI 2.122.1):**
+  - all migrations apply with `supabase start`
+  - sign-up, creating a space, and an invite link that keeps the partner's private window on the local stack
+  - joining with the link; a third account can't reuse it and sees nothing of the couple
+  - diary entries private by default, visible to the partner only once shared, and not editable by the partner
+- **Not yet verified (needs Part B steps 5–6 or the cutover):**
+  - real Supabase Auth emails (confirmation is off locally) and production redirects
+  - storage policies through the real Storage API
   - Edge Functions in the Supabase runtime
   - `supabase db push` against a database without migration history
