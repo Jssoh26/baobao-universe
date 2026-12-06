@@ -64,6 +64,7 @@ Only the pet's game profile, his accessory, and care actions. Tests confirm that
 3. **Updating from 2.0.2:** copy the new files **over your existing extension folder**, so the extension ID and local pet are kept. Then go to `chrome://extensions` → Xiaobaobao → **Reload**, and refresh open pages.
 4. **New install:** go to `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select the folder containing `manifest.json`.
 5. The version shown in the popup should be **2.1.0**, with a new **Sync** tab.
+6. **Show on this page** only works on normal websites. Chrome doesn't let extensions appear on the New Tab page, `chrome://` pages, the Chrome Web Store or PDF viewers.
 
 ## Manual test (5 minutes, two people)
 

@@ -1,6 +1,6 @@
 # Launch plan: full migration to production (no free Supabase slot)
 
-> **Launched on 6 December 2026.** Backup taken, all 10 migrations applied, site published, Person 1's space created and the 28 legacy records assigned (3 diary entries attributed to Person 1, all shared). Telegram bot and reminders deployed and tested on 6 December (`telegram-webhook`, `send-reminders`, reminder schedule in pg_cron with its secret in Vault). Still to do: Person 2 joins with an invite link, sign-ups are turned off, the group link once Person 2 has joined, and the other after-launch items (pet sync, Google Calendar, storage).
+> **Launched on 6 December 2026.** Backup taken, all 10 migrations applied, site published, Person 1's space created and the 28 legacy records assigned (3 diary entries attributed to Person 1, all shared). Telegram bot and reminders deployed and tested on 6 December (`telegram-webhook`, `send-reminders`, reminder schedule in pg_cron with its secret in Vault). Xiaobaobao pet sync live on 6 December: `pet-sync` deployed, extension 2.1.0 installed fresh and linked, syncing both ways. Still to do: Person 2 joins with an invite link, sign-ups are turned off, the group link once Person 2 has joined, and the other after-launch items (Google Calendar, storage).
 
 Both free project slots are in use, so there's no hosted staging project. This plan keeps production untouched until a short, planned cutover, and rehearses everything before it:
 
