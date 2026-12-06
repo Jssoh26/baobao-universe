@@ -3,7 +3,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_BlrpkMwbZHplsSVI0BroUw_teaFwUeF";
 
 // Public bot username (without @), used for "Open Telegram" links.
 // Leave empty until the bot exists; the page then shows the code to send.
-const TELEGRAM_BOT_USERNAME = "";
+const TELEGRAM_BOT_USERNAME = "BaobaoUniverseBot";
 
 // Rehearsal only: when this page is served from localhost, it can talk to a
 // local Supabase stack (`supabase start`) instead of production:
