@@ -257,7 +257,7 @@
   <div class="page-header">
     <div>
       <h1>Our Schedule</h1>
-      <p id="calTzLine">Read-only, from Google Calendar.</p>
+      <p id="calTzLine">Read-only, from your calendars.</p>
     </div>
   </div>
 
@@ -269,6 +269,7 @@
       <div class="stats-range cal-tabs" role="tablist" aria-label="Whose schedule">
         <button type="button" role="tab" id="calTabMine" aria-selected="true" onclick="setCalendarTab('mine')">My schedule</button>
         <button type="button" role="tab" id="calTabPartner" aria-selected="false" onclick="setCalendarTab('partner')">Partner's schedule</button>
+        <button type="button" role="tab" id="calTabTogether" aria-selected="false" onclick="setCalendarTab('together')">🫶 Free together</button>
       </div>
       <div class="cal-nav">
         <button type="button" aria-label="Previous week" onclick="moveCalendarWeek(-1)">‹</button>
@@ -277,6 +278,22 @@
       </div>
     </div>
     <p id="calRangeLine" class="home-muted"></p>
+    <div id="calTogetherControls" class="cal-together-controls" hidden>
+      <label>From
+        <select id="calTogetherFrom" onchange="saveTogetherPrefs()"></select>
+      </label>
+      <label>to
+        <select id="calTogetherTo" onchange="saveTogetherPrefs()"></select>
+      </label>
+      <label>at least
+        <select id="calTogetherMin" onchange="saveTogetherPrefs()">
+          <option value="30">30 min</option>
+          <option value="60">1 hour</option>
+          <option value="120">2 hours</option>
+          <option value="180">3 hours</option>
+        </select>
+      </label>
+    </div>
     <div id="calAgenda" class="cal-agenda" role="tabpanel" aria-live="polite"></div>
   </section>
 
@@ -286,6 +303,26 @@
     <button class="upload-btn" type="button" id="calConnectButton" onclick="connectGoogleCalendar()">📅 Connect Google Calendar</button>
   </section>
 
+  <section id="calLinkCard" class="home-card settings-card cal-card">
+    <h2>📱 iPhone or another calendar</h2>
+    <p class="home-muted">Use this for an iCloud calendar on iPhone, or Outlook. Baobao Universe reads it through a private link (read-only) and follows the same sharing rules as Google.</p>
+    <details class="cal-help">
+      <summary>How to get the link on iPhone</summary>
+      <ol>
+        <li>Open the <b>Calendar</b> app and tap <b>Calendars</b> at the bottom.</li>
+        <li>Tap <b>ⓘ</b> next to the calendar you use (an iCloud one).</li>
+        <li>Turn on <b>Public Calendar</b>, tap <b>Share Link…</b> → <b>Copy</b>.</li>
+        <li>Paste it below. Repeat for each calendar you want (up to 5).</li>
+      </ol>
+      <p class="home-muted">"Public" means anyone who has this exact link could read the calendar. It isn't listed or searchable anywhere; Baobao Universe stores it encrypted and never shows it again, not even to you. Turning Public Calendar off stops the link at once (and here too).</p>
+    </details>
+    <label class="gate-label" for="calLinkUrl">Calendar link</label>
+    <input type="url" id="calLinkUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="webcal://p…-caldav.icloud.com/published/2/…">
+    <label class="gate-label" for="calLinkName">Name (optional)</label>
+    <input type="text" id="calLinkName" maxlength="100" placeholder="e.g. iPhone">
+    <button class="upload-btn" type="button" id="calLinkButton" onclick="addCalendarLink()">🔗 Add calendar link</button>
+  </section>
+
   <section id="calSettingsCard" class="home-card settings-card cal-card" hidden>
     <h2>My calendars &amp; sharing</h2>
     <p id="calAccount" class="home-muted"></p>
@@ -293,7 +330,7 @@
       <input type="checkbox" id="calShareToggle">
       <span id="calShareLabel">Share with my partner</span>
     </label>
-    <p class="home-muted">Off by default. When on, your partner sees only what each calendar allows below. "Busy only" shows time blocks with no titles, places, notes, guests or meeting links. Events marked private in Google are always busy-only.</p>
+    <p class="home-muted">Off by default. When on, your partner sees only what each calendar allows below. "Busy only" shows time blocks with no titles, places, notes, guests or meeting links. Events marked private are always busy-only. "🫶 Free together" needs both of you to share.</p>
     <div id="calCalendarList" class="cal-calendar-list"></div>
     <div class="entry-actions">
       <button class="upload-btn" type="button" onclick="saveCalendarSettings()">Save</button>
@@ -303,9 +340,11 @@
       <h3 class="exercise-subhead" id="calPreviewTitle">What your partner sees</h3>
       <div id="calPreviewAgenda" class="cal-agenda"></div>
     </div>
-    <hr class="cal-divider">
-    <button type="button" class="danger" onclick="disconnectGoogleCalendar()">Disconnect Google Calendar</button>
-    <p class="home-muted">Disconnecting revokes access at Google, deletes stored tokens and cached events, and immediately removes your partner's view.</p>
+    <div id="calGoogleDisconnect">
+      <hr class="cal-divider">
+      <button type="button" class="danger" onclick="disconnectGoogleCalendar()">Disconnect Google Calendar</button>
+      <p class="home-muted">Disconnecting revokes access at Google, deletes stored tokens and cached events, and immediately removes your partner's view.</p>
+    </div>
   </section>
 </div>
 

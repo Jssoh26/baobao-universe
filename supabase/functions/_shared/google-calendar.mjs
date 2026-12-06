@@ -11,6 +11,11 @@
 //       details -> title, time, location, description; never guests, meeting
 //                  links or attachments; "private" events stay busy-only
 //   * Expired access tokens are refreshed; revoked credentials are wiped.
+//   * Calendar links (.ics, e.g. iPhone/iCloud) follow exactly the same
+//     rules: the link is stored encrypted, the feed is read here only, and
+//     each link has its own show / share choice. One share switch covers both.
+
+import { LinkError, MAX_LINKS, fetchFeed, feedName, normalizeLinkUrl, parseFeedEvents } from "./calendar-links.mjs";
 
 export const SCOPES = [
   "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
@@ -21,6 +26,7 @@ const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const REVOKE_URL = "https://oauth2.googleapis.com/revoke";
 const API = "https://www.googleapis.com/calendar/v3";
 const CACHE_SECONDS = 300;
+const LINK_COLORS = ["#f472b6", "#60a5fa", "#34d399", "#fbbf24", "#a78bfa"];
 const MAX_DAYS = 31;
 
 const CORS = {
@@ -40,6 +46,7 @@ const randomToken = (n = 32) => b64url(crypto.getRandomValues(new Uint8Array(n))
 async function sha256(text) {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(text)));
 }
+const hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 export async function createCipher(base64Key) {
   const raw = unb64(base64Key || "");
@@ -305,43 +312,97 @@ export function createCalendarHandler({ rpc, authenticateUser, fetch: httpFetch,
     const from = /^\d{4}-\d{2}-\d{2}$/.test(body.from || "") ? body.from : today;
     const days = Math.min(MAX_DAYS, Math.max(1, Number(body.days) || 7));
     return {
-      from, days,
+      from, days, to: addDays(from, days),
       start: zonedMidnight(from, timeZone).toISOString(),
       end: zonedMidnight(addDays(from, days), timeZone).toISOString(),
     };
   }
 
+  // ---------------------------------------------------------- calendar links
+
+  // Normalised events of one link for a window, via the 5-minute cache.
+  // Returns null if the feed can't be read right now (a link that is gone
+  // is marked "broken" so the owner sees it in their settings).
+  async function linkEvents(userId, link, window, timeZone) {
+    const cached = await call("cal_link_cache_get", {
+      p_user_id: userId, p_link_id: link.link_id, p_start: window.start, p_end: window.end, p_max_age_seconds: CACHE_SECONDS,
+    });
+    if (cached) return cached;
+    if (!config.ical) return null;
+    let events;
+    try {
+      const url = await (await cipher()).decrypt(link.url_enc);
+      const text = await fetchFeed(httpFetch, url);
+      events = parseFeedEvents(config.ical, text, window, { calendar_id: `link:${link.link_id}`, name: link.name, color: link.color }, timeZone);
+    } catch (error) {
+      if (error instanceof LinkError && error.code === "broken" && link.status !== "broken") {
+        await call("cal_link_set_status", { p_user_id: userId, p_link_id: link.link_id, p_status: "broken" });
+        link.status = "broken";
+      } else if (!(error instanceof LinkError)) {
+        log.error("calendar link failed", error?.message);
+      }
+      return null;
+    }
+    if (link.status === "broken") {
+      await call("cal_link_set_status", { p_user_id: userId, p_link_id: link.link_id, p_status: "active" });
+      link.status = "active";
+    }
+    await call("cal_link_cache_put", { p_user_id: userId, p_link_id: link.link_id, p_start: window.start, p_end: window.end, p_events: events });
+    return events;
+  }
+
   // What `ownerId` shares with their partner, computed from current settings.
   async function sharedView(ownerId) {
     const connection = await call("gcal_get", { p_user_id: ownerId });
-    if (!connection) return { state: "not_connected", items: [] };
-    if (connection.status !== "active") return { state: "unavailable", items: [] };
-    if (!connection.share_with_partner) return { state: "not_sharing", items: [] };
-    return { state: "sharing", connection };
+    const sources = await call("cal_sources", { p_user_id: ownerId });
+    const links = sources.links.filter((l) => l.status === "active");
+    if (!connection && !sources.links.length) return { state: "not_connected", items: [] };
+    if (!sources.share_with_partner) return { state: "not_sharing", items: [] };
+    const google = connection?.status === "active" ? connection : null;
+    if (!google && !links.length) return { state: "unavailable", items: [] };
+    return { state: "sharing", connection: google, links };
   }
 
-  async function sharedItems(ownerId, view, window) {
+  async function sharedItems(ownerId, view, window, timeZone) {
     const items = [];
-    for (const calendar of view.connection.calendars) {
-      if (!calendar.selected || calendar.share_mode === "none") continue;
-      const events = await calendarEvents(ownerId, view.connection, calendar, window);
-      if (events === null) return { state: "unavailable", items: [] };
-      items.push(...shareEvents(events, calendar.share_mode));
+    let googleFailed = false;
+    if (view.connection) {
+      for (const calendar of view.connection.calendars) {
+        if (!calendar.selected || calendar.share_mode === "none") continue;
+        const events = await calendarEvents(ownerId, view.connection, calendar, window);
+        if (events === null) { googleFailed = true; items.length = 0; break; }
+        items.push(...shareEvents(events, calendar.share_mode));
+      }
     }
+    let linksRead = 0;
+    for (const link of view.links) {
+      if (!link.selected || link.share_mode === "none") continue;
+      const events = await linkEvents(ownerId, link, window, timeZone);
+      if (events === null) continue;
+      linksRead++;
+      items.push(...shareEvents(events, link.share_mode));
+    }
+    if (googleFailed && !linksRead) return { state: "unavailable", items: [] };
     return { state: "sharing", items: mergeBusy(items) };
   }
 
-  function publicStatus(connection, context) {
-    if (!connection) return { connected: false, partner_name: context?.partner_name ?? null };
+  function publicStatus(connection, context, sources) {
+    const links = (sources?.links || []).map(({ link_id, name, color, selected, share_mode, status }) =>
+      ({ link_id, name, color, selected, share_mode, status }));
+    const shared = { share_with_partner: Boolean(sources?.share_with_partner), partner_name: context?.partner_name ?? null, links };
+    if (!connection) return { connected: false, ...shared };
     return {
       connected: true,
       status: connection.status,
       google_account: connection.google_account,
-      share_with_partner: connection.share_with_partner,
-      partner_name: context?.partner_name ?? null,
+      ...shared,
       calendars: connection.calendars.map(({ calendar_id, summary, color, is_primary, selected, share_mode, time_zone }) =>
         ({ calendar_id, summary, color, is_primary, selected, share_mode, time_zone })),
     };
+  }
+
+  async function myStatus(userId, context) {
+    return publicStatus(await call("gcal_get", { p_user_id: userId }), context, await call("cal_sources", { p_user_id: userId }));
   }
 
   function json(body, status = 200) {
@@ -403,7 +464,7 @@ export function createCalendarHandler({ rpc, authenticateUser, fetch: httpFetch,
 
       switch (body.op) {
         case "status":
-          return json(publicStatus(await call("gcal_get", { p_user_id: userId }), context));
+          return json(await myStatus(userId, context));
 
         case "connect_start": {
           const state = randomToken(32);
@@ -423,33 +484,75 @@ export function createCalendarHandler({ rpc, authenticateUser, fetch: httpFetch,
             calendar_id: String(c.calendar_id), selected: typeof c.selected === "boolean" ? c.selected : null,
             share_mode: ["none", "busy", "details"].includes(c.share_mode) ? c.share_mode : null,
           })) : [];
-          await call("gcal_update_settings", {
-            p_user_id: userId, p_share: typeof body.share_with_partner === "boolean" ? body.share_with_partner : null, p_calendars: calendars,
+          const links = Array.isArray(body.links) ? body.links.slice(0, MAX_LINKS).map((l) => ({
+            link_id: String(l.link_id), selected: typeof l.selected === "boolean" ? l.selected : null,
+            share_mode: ["none", "busy", "details"].includes(l.share_mode) ? l.share_mode : null,
+          })) : [];
+          if (calendars.length) await call("gcal_update_settings", { p_user_id: userId, p_share: null, p_calendars: calendars });
+          if (links.length) await call("cal_link_update", { p_user_id: userId, p_links: links });
+          if (typeof body.share_with_partner === "boolean") {
+            await call("cal_set_share", { p_user_id: userId, p_share: body.share_with_partner });
+          }
+          return json(await myStatus(userId, context));
+        }
+
+        case "link_add": {
+          if (!config.ical) throw httpError(501, "Calendar links aren't available yet.");
+          const url = normalizeLinkUrl(body.url);
+          const text = await fetchFeed(httpFetch, url);
+          const sources = await call("cal_sources", { p_user_id: userId });
+          // Parse once now, so a broken feed is refused instead of saved.
+          parseFeedEvents(config.ical, text, windowFor({}, context.timezone, today), { calendar_id: "check", name: "check" }, context.timezone);
+          const name = String(body.name || "").trim().slice(0, 100) || feedName(config.ical, text) || "iPhone calendar";
+          await call("cal_link_add", {
+            p_user_id: userId, p_name: name, p_url_enc: await (await cipher()).encrypt(url),
+            p_url_hash: hex(await sha256(url)), p_color: LINK_COLORS[sources.links.length % LINK_COLORS.length],
           });
-          return json(publicStatus(await call("gcal_get", { p_user_id: userId }), context));
+          return json(await myStatus(userId, context));
+        }
+
+        case "link_remove": {
+          if (!/^[0-9a-f-]{36}$/i.test(String(body.link_id || ""))) throw httpError(400, "Unknown calendar link.");
+          await call("cal_link_remove", { p_user_id: userId, p_link_id: body.link_id });
+          return json(await myStatus(userId, context));
         }
 
         case "events": {
           const window = windowFor(body, context.timezone, today);
           const mine = await call("gcal_get", { p_user_id: userId });
-          const result = { window: { from: window.from, days: window.days, timezone: context.timezone }, mine: { state: "not_connected", items: [] } };
+          const sources = await call("cal_sources", { p_user_id: userId });
+          const result = {
+            window: { from: window.from, days: window.days, timezone: context.timezone, start: window.start, end: window.end },
+            mine: { state: "not_connected", items: [] },
+          };
+          const items = [];
+          let googleBroken = false;
           if (mine && mine.status === "active") {
-            const items = [];
-            let ok = true;
             for (const calendar of mine.calendars.filter((c) => c.selected)) {
               const events = await calendarEvents(userId, mine, calendar, window);
-              if (events === null) { ok = false; break; }
+              if (events === null) { googleBroken = true; items.length = 0; break; }
               items.push(...events);
             }
-            result.mine = ok
-              ? { state: "connected", items: items.sort((a, b) => (a.all_day ? a.start : a.start).localeCompare(b.start)) }
-              : { state: "needs_reconnect", items: [] };
           } else if (mine) {
-            result.mine = { state: "needs_reconnect", items: [] };
+            googleBroken = true;
+          }
+          const linkProblems = [];
+          for (const link of sources.links.filter((l) => l.selected)) {
+            const events = await linkEvents(userId, link, window, context.timezone);
+            if (events === null) linkProblems.push(link.name);
+            else items.push(...events);
+          }
+          if (mine || sources.links.length) {
+            const sortKey = (i) => (i.all_day ? `${i.start}T00:00:00.000Z` : i.start);
+            result.mine = googleBroken && !sources.links.length
+              ? { state: "needs_reconnect", items: [] }
+              : { state: "connected", items: items.sort((a, b) => sortKey(a).localeCompare(sortKey(b))) };
+            if (googleBroken && sources.links.length) result.mine.google_needs_reconnect = true;
+            if (linkProblems.length) result.mine.link_problems = linkProblems;
           }
           if (context.partner_id) {
             const view = await sharedView(context.partner_id);
-            const partner = view.state === "sharing" ? await sharedItems(context.partner_id, view, window) : view;
+            const partner = view.state === "sharing" ? await sharedItems(context.partner_id, view, window, context.timezone) : view;
             result.partner = { name: context.partner_name, ...partner };
           } else {
             result.partner = { name: null, state: "no_partner", items: [] };
@@ -461,7 +564,7 @@ export function createCalendarHandler({ rpc, authenticateUser, fetch: httpFetch,
           // Exactly what my partner would receive right now.
           const window = windowFor(body, context.timezone, today);
           const view = await sharedView(userId);
-          const preview = view.state === "sharing" ? await sharedItems(userId, view, window) : view;
+          const preview = view.state === "sharing" ? await sharedItems(userId, view, window, context.timezone) : view;
           return json({ window: { from: window.from, days: window.days, timezone: context.timezone }, preview });
         }
 
@@ -478,6 +581,7 @@ export function createCalendarHandler({ rpc, authenticateUser, fetch: httpFetch,
           throw httpError(400, "Unknown operation.");
       }
     } catch (error) {
+      if (error instanceof LinkError) return json({ error: error.message, code: error.code }, 400);
       if (error.status) return json({ error: error.message, code: error.code }, error.status);
       log.error("google-calendar failed", error?.message);
       return json({ error: "Something went wrong with Google Calendar." }, 500);

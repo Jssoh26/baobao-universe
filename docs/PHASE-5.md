@@ -1,4 +1,4 @@
-# Phase 5: read-only Google Calendar
+# Phase 5: read-only Google Calendar (and iPhone calendar links)
 
 Built and tested locally against a mock Google. Live Supabase and Google were not touched, and no Google credentials were used.
 
@@ -17,6 +17,33 @@ Built and tested locally against a mock Google. Live Supabase and Google were no
   - An expired access token is refreshed automatically.
   - If Google rejects the credentials (for example, access removed in your Google account), they're wiped and the page asks you to reconnect. Your settings are kept.
   - Meanwhile your partner sees "needs reconnecting", with no data.
+
+## iPhone and other calendars (calendar links)
+
+For calendars that aren't in Google, such as an iCloud calendar on iPhone, or Outlook, the Calendar page has **📱 iPhone or another calendar**:
+
+- **Getting the link on iPhone:** Calendar app → **Calendars** → ⓘ next to the calendar → turn on **Public Calendar** → **Share Link…** → **Copy**. Paste it on the Calendar page. Repeat for each calendar, up to 5.
+- **Rules:** a link follows the same rules as a Google calendar. It has its own **show** tick and **what my partner sees** choice, and the one **Share with {Partner}** switch covers Google and links together.
+- **Trade-off:** iCloud's "Public Calendar" link can be read by anyone who has the exact link. It isn't listed or searchable anywhere. Baobao Universe never shows the link again, not even to its owner. Turning **Public Calendar** off on the iPhone stops the link everywhere at once.
+- **Server side:**
+  - The link is stored AES-GCM encrypted, like Google tokens.
+  - Only `https`/`webcal` links on iCloud, Google or Outlook calendar hosts are accepted, including after redirects, so the function can't be pointed at anything else.
+  - Feeds are capped at 5 MB, and parsed with ical.js: repeats, exceptions and moved instances, all-day events, and time zones with or without definitions in the feed.
+  - Results are cached for 5 minutes, only while the calendar is shown.
+- **When a link stops working:** if Public Calendar is turned off, the calendar is marked "link stopped working" in the owner's settings, and the partner sees nothing from it. If the link starts working again, it recovers by itself.
+- **Turning sharing back off:** removing the last calendar (Google or link) turns sharing off, so connecting again later starts private.
+
+## Free together
+
+The **🫶 Free together** tab lists, per day, the times when **both** of you are free:
+- between the hours you choose (default 8 am to 11 pm)
+- and for at least the length you choose (30 minutes to 3 hours)
+
+It also shows the week's total and highlights the longest time.
+
+- It needs both partners to share, but **busy times only** is enough: it uses your own busy events and the busy blocks your partner already shares. It shows only free times, never what fills the rest.
+- Events marked **Free** don't block time. An all-day busy event blocks the whole day.
+- It's worked out in the browser, in this device's time zone. Times the server didn't read for this week never count as free. The chosen hours are remembered on the device.
 
 ## How privacy is enforced (server-side)
 
@@ -38,6 +65,7 @@ Built and tested locally against a mock Google. Live Supabase and Google were no
 - **`supabase/functions/_shared/google-calendar.mjs`** and **`supabase/functions/google-calendar/`:** the Edge Function (type-checked with Deno).
 - **`calendar.js`, `index.html`, `style.css`, `script.js`, `app.js`:** the Calendar page.
 - **`supabase/tests/50_phase5_calendar.test.sql`:** 26 assertions.
+- **Calendar links:** `supabase/migrations/20261209090000_calendar_links.sql` (`calendar_settings`, `calendar_links`, `calendar_link_cache`, server-only) and `supabase/functions/_shared/calendar-links.mjs`. Tested in `tests/calendar/links.test.mjs`. The browser test (`tests/web/phase5-calendar.mjs`) covers adding a link and Free together.
 - **`tests/calendar/mock-google.mjs`, `tests/calendar/calendar.test.mjs`:** 10 tests.
 - **`tests/web/phase5-calendar.mjs`:** the browser test.
 - **`tests/telegram/harness.mjs`:** now matches arguments to the database functions' declared types, the same way PostgREST does.
