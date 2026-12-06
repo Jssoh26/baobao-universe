@@ -20,7 +20,15 @@ After both restores, the manifest is identical to the backup's:
 
 A control run shows the manifest catches a restore that skips `extras.sql`: a new project's default grants would reopen the diary.
 
-**Not yet tested:** a real Supabase stack. Hosted projects use different role setups (for example, who owns `storage.objects` and who may create event triggers). The first time you take a backup, rehearse the restore on your local stack ([below](#rehearse-the-restore-on-your-local-stack)) before you rely on it.
+**Tested on real Supabase (December 2026):**
+- a backup of production, restored in place into the local Supabase stack on Windows
+- the manifest was identical to production's: diary lockdown, all 28 records, storage references and policies, sign-up trigger, every privilege
+- that rehearsal found three differences from plain Postgres, all fixed and now covered by the tests:
+  - buckets can't be deleted with SQL
+  - Supabase's own default privileges can't be restored
+  - `extras.sql` must not depend on the search path
+
+Restoring into a brand-new hosted project is only tested locally.
 
 ## The backup set
 

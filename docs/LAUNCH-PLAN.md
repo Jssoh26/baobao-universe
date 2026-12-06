@@ -144,6 +144,7 @@ Every command that changes production is in **bold** and comes after a check tha
   - sign-up, creating a space, and an invite link that keeps the partner's private window on the local stack
   - joining with the link; a third account can't reuse it and sees nothing of the couple
   - diary entries private by default, visible to the partner only once shared, and not editable by the partner
+  - a real production backup restored in place, with an identical manifest ([BACKUP-RESTORE.md](BACKUP-RESTORE.md))
 - **Not yet verified (needs Part B steps 5–6 or the cutover):**
   - real Supabase Auth emails (confirmation is off locally) and production redirects
   - storage policies through the real Storage API
