@@ -26,7 +26,7 @@ Tested by running the exact `main` code (commit `cbc0cb1`) against a production-
 - **Diary page:** the calendar isn't drawn (an empty card), so no entries show.
 - **＋ Add Entry:** saving shows the same pop-up, and nothing is saved.
 - **Unchanged:** Songs (21), Memory Wall (2), Monthly Videos (2), uploading songs, memories and videos, the Memory Wall image upload.
-- **The full migration still works on top:** with the stopgap applied, all migrations apply and the 42 production-shape checks pass. The stopgap doesn't need undoing before launch.
+- **The full migration still works on top:** with the stopgap applied, all migrations apply and the 41 production-shape checks pass. The stopgap doesn't need undoing before launch.
 
 ## Apply (after approval)
 
@@ -44,5 +44,5 @@ Paste and run `stopgap_diary_rollback.sql` in the SQL Editor. Expect the notice 
 
 ## Tests
 
-- **`bash supabase/tests/prod/stopgap.sh`:** 14 checks on the production-shaped copy (lock, applied twice, verified, rolled back, locked again); then the full migration with its 42 checks on top; then confirmation that the stopgap refuses to run on a migrated database.
+- **`bash supabase/tests/prod/stopgap.sh`:** 14 checks on the production-shaped copy (lock, applied twice, verified, rolled back, locked again); then the full migration with its 41 checks on top; then confirmation that the stopgap refuses to run on a migrated database.
 - **`node tests/web/stopgap-current-site.mjs`:** the live `main` site as an anonymous visitor, before the stopgap, after it, and after rollback.

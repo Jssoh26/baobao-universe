@@ -29,8 +29,7 @@ select tests.ok((select count(*) from public.diary_entries where is_shared) = 2
 select tests.throws($$update public.diary_entries set visibility = 'public'$$, 'visibility is now read-only (derived from is_shared)', 'can only be updated to DEFAULT');
 select tests.ok((select count(*) from snap.objects) = 2 and (select count(*) from storage.objects where bucket_id = 'memory-images') = 2,
                 'both memory-images files still there');
-select tests.ok(to_regclass('public.pairing_requests') is not null and (select count(*) from public.pairing_requests) = 0,
-                'unused pairing_requests table left untouched');
+select tests.ok(to_regclass('public.pairing_requests') is null, 'unused (empty) pairing_requests table removed');
 
 -- ---------------------------------------------------------------- anonymous access closed
 select tests.act_as(null);
@@ -79,8 +78,6 @@ select tests.act_as('pete@example.test');
 select tests.ok((select string_agg(display_name, ',' order by display_name) from public.profiles) = 'Pete,Pia', 'partners see each other''s names, not other couples''');
 select tests.throws($$select email from public.profiles$$, 'partners cannot read the email column the sign-up trigger stores', 'permission denied');
 select tests.ok((select count(*) from public.songs) = 0, 'legacy content not visible before it is assigned');
-select tests.throws($$insert into public.pairing_requests (sender_id, receiver_id) values (auth.uid(), auth.uid())$$,
-                    'pairing_requests stays closed (row-level security, no policies)', 'row-level security');
 
 -- ---------------------------------------------------------------- assigning the 28 legacy records
 reset role; select tests.clear_claims();

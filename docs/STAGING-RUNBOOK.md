@@ -2,7 +2,7 @@
 
 > **Status (staging slot):** Supabase's free plan allows two projects and both are in use, so `baobao-universe-staging` couldn't be created. Until a slot is free, steps 5–6 run on a **production-shaped local database** instead (see "Local route" below). Both hosted projects stay untouched.
 >
-> **Done locally (December 2026):** the v2 export was rebuilt and matches production exactly (excluding Supabase-only extensions). All migrations apply on it, `npm run test:prod-shape` passes (42 checks), and the Telegram, pet, calendar and all browser suites pass on it. See [PRODUCTION-SHAPE.md](PRODUCTION-SHAPE.md).
+> **Done locally (December 2026):** the v2 export was rebuilt and matches production exactly (excluding Supabase-only extensions). All migrations apply on it, `npm run test:prod-shape` passes (41 checks), and the Telegram, pet, calendar and all browser suites pass on it. See [PRODUCTION-SHAPE.md](PRODUCTION-SHAPE.md).
 
 Goal: test everything on a **separate staging Supabase project**. Production data and the legacy diary entries are never changed. The only thing that touches production is step 1, which is read-only.
 

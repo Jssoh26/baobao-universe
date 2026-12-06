@@ -9,13 +9,13 @@ Both free project slots are in use, so there's no hosted staging project. This p
 
 ## Part A: decisions before launch (no changes)
 
-| Decision | Default if undecided |
+| Decision | Status |
 | --- | --- |
-| Who wrote the 3 old diary entries | Nobody is recorded. Shared ones are visible to both of you; private ones stay hidden until attributed |
-| Keep or remove the unused `pairing_requests` table | Kept, untouched, closed |
-| Apply the [diary stopgap](STOPGAP-DIARY.md) now | Recommended; it's compatible with the migration |
-| Maintenance window (about 30–45 minutes, both of you available) | — |
-| Allow new sign-ups after you've both joined | Turn sign-ups **off** afterwards (Auth → Providers → Email) |
+| The 3 old diary entries | **Open.** You're considering deleting them. Look at them first (read-only), after a backup |
+| Keep or remove the unused `pairing_requests` table | **Remove** (decided). Migration `20261208090000` does it, and stops if the table has any rows |
+| Apply the [diary stopgap](STOPGAP-DIARY.md) now | **Done** and verified |
+| Maintenance window (about 30–45 minutes, both of you available) | **Open** |
+| Allow new sign-ups after you've both joined | **Turn off** (decided), Auth → Providers → Email, in step 10 |
 
 ## Part B: rehearsal on your computer (no production changes)
 
@@ -28,7 +28,7 @@ Needs [Docker Desktop](https://docs.docker.com/desktop/), the [Supabase CLI](htt
    ```bash
    npm test
    ```
-   **Works when:** every suite prints `PASS`, including `production shape … 42` and `Stopgap tests passed`. This uses a plain local Postgres. The commands are in [SETUP.md](SETUP.md#database-tests-no-supabase-needed).
+   **Works when:** every suite prints `PASS`, including `production shape … 41` and `Stopgap tests passed`. This uses a plain local Postgres. The commands are in [SETUP.md](SETUP.md#database-tests-no-supabase-needed).
 2. **Real Supabase stack:** the repository includes `supabase/config.toml`, so there's no `supabase init`.
    **Windows:** first run `$env:NoDefaultCurrentDirectoryInExePath = "1"` in the same PowerShell window. Without it, `npx supabase …` run from the repository folder finds the site's own `supabase.js` instead of the CLI and opens it in your editor, and the command prints nothing. The setting lasts until you close the window. The tested CLI version is `npx supabase@2.122.1`.
    ```bash
@@ -84,11 +84,11 @@ Every command that changes production is in **bold** and comes after a check tha
    ```bash
    supabase migration list
    ```
-   **Expect** 11 local migrations (from `20261201000000` to `20261207090000`) and none on Remote.
+   **Expect** 12 local migrations (from `20261201000000` to `20261208090000`) and none on Remote.
    ```bash
    supabase db push --dry-run
    ```
-   **Expect** it to list exactly those 11 files, with no errors.
+   **Expect** it to list exactly those 12 files, with no errors.
 5. **Apply:**
    ```bash
    supabase db push
@@ -128,7 +128,7 @@ Every command that changes production is in **bold** and comes after a check tha
 
 - **Verified locally:**
   - every migration on a rebuild of production's schema (synthetic data) and on an empty database
-  - the 42 production-shape checks
+  - the 41 production-shape checks
   - the stopgap, and the migration on top of it
   - every app test suite on both database shapes
   - backup, then the cutover, then restore in place and into an empty database (identical manifest)
