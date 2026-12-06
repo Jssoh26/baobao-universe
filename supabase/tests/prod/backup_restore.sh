@@ -45,8 +45,9 @@ restore_into() { # $1 = database
   pg_restore -l "$B/public.dump" | grep -q ' DEFAULT ACL ' || fail "fixture: the dump should contain platform default privileges"
   grep -q ' DEFAULT ACL ' "$B/restore.list" && fail "restore list still has DEFAULT ACL entries"
   pg_restore --no-owner --exit-on-error -L "$B/restore.list" -d "$1" "$B/public.dump" || fail "pg_restore into $1"
-  "${PSQL[@]}" -d "$1" -f "$B/storage.sql" >/dev/null || fail "storage rows into $1"
-  "${PSQL[@]}" -d "$1" -f "$B/extras.sql" || fail "extras into $1"
+  # One session, as in docs/BACKUP-RESTORE.md: storage.sql (from pg_dump)
+  # empties search_path, so extras.sql must not depend on it.
+  "${PSQL[@]}" -d "$1" -f "$B/storage.sql" -f "$B/extras.sql" >/dev/null || fail "storage rows and extras into $1"
 }
 
 echo "== 0. production-shaped database: synthetic data, diary stopgap, event trigger"

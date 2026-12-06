@@ -23,7 +23,7 @@ public_functions as (
      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
 )
 select stmt from (
-  select 0 as ord, '' as k, '-- extras generated ' || now()::text || E'\nset check_function_bodies = off;' as stmt
+  select 0 as ord, '' as k, '-- extras generated ' || now()::text || E'\nset check_function_bodies = off;\n-- Names below are written as seen from this search path.\nset search_path = ' || current_setting('search_path') || ';' as stmt
   union all
   -- 1. Triggers on auth.users: drop any that exist at restore time, then
   --    recreate exactly the ones that existed at backup time.
