@@ -88,10 +88,61 @@ function getPendingInvite() {
   }
 }
 
-function discardInvite() {
+function rememberInvite(token) {
+  safeStorage("set", INVITE_STORAGE_KEY, JSON.stringify({ token, savedAt: Date.now() }));
+}
+
+// Pulls the token out of a pasted invite link (or a bare token).
+function inviteTokenFrom(text) {
+  const value = String(text || "").trim();
+  const fromLink = value.match(/invite=([A-Za-z0-9_-]{20,})/);
+  if (fromLink) return fromLink[1];
+  return /^[A-Za-z0-9_-]{20,}$/.test(value) ? value : null;
+}
+
+// The invite also travels with the account (set at sign-up), so it still
+// works when the confirmation email opens in another browser or app.
+function adoptInviteFromAccount(user) {
+  const token = user?.user_metadata?.pending_invite;
+  if (token && !getPendingInvite() && inviteTokenFrom(token)) rememberInvite(token);
+}
+
+let quietUserUpdate = false;
+
+async function forgetInvite() {
   safeStorage("remove", INVITE_STORAGE_KEY);
+  try {
+    const { data } = await db.auth.getSession();
+    if (data.session?.user?.user_metadata?.pending_invite && db.auth.updateUser) {
+      quietUserUpdate = true;
+      const { error } = await db.auth.updateUser({ data: { pending_invite: null } });
+      if (error) quietUserUpdate = false;
+    }
+  } catch {}
+}
+
+async function discardInvite() {
+  await forgetInvite();
   renderSetup();
 }
+
+function usePastedInvite() {
+  const token = inviteTokenFrom($("pasteInvite").value);
+  if (!token) {
+    setStatus("setupStatus", "That doesn't look like an invite link. Copy the whole link your partner sent.", true);
+    return;
+  }
+  rememberInvite(token);
+  $("pasteInvite").value = "";
+  renderSetup();
+}
+
+const INVITE_PROBLEMS = {
+  invalid: "This invite link isn't valid. Ask your partner to make a new one (Our Space → Invite your partner).",
+  used: "This invite link has already been used. Ask your partner to make a new one.",
+  expired: "This invite link has expired (they last 3 days). Ask your partner to make a new one.",
+  full: "That couple space already has two people in it."
+};
 
 /* ------------------------------ auth ----------------------------- */
 
@@ -122,10 +173,11 @@ async function submitAuth(event) {
 
   try {
     if (authMode === "signup") {
+      const pending = getPendingInvite();
       const { data, error } = await db.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: redirectUrl() }
+        options: { emailRedirectTo: redirectUrl(), data: pending ? { pending_invite: pending } : {} }
       });
       if (error) throw error;
       if (!data.session) {
@@ -153,9 +205,10 @@ async function sendMagicLink() {
     return;
   }
   setStatus("authStatus", "Sending a sign-in link…");
+  const pending = getPendingInvite();
   const { error } = await db.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: redirectUrl() }
+    options: { emailRedirectTo: redirectUrl(), data: pending ? { pending_invite: pending } : {} }
   });
   setStatus(
     "authStatus",
@@ -213,17 +266,111 @@ function browserTimezone() {
   }
 }
 
-function renderSetup() {
+async function previewInvite(token) {
+  const { data, error } = await db.rpc("preview_couple_invite", { p_token: token });
+  return error ? null : data;
+}
+
+async function renderSetup() {
   const invite = getPendingInvite();
+  $("switchForm").hidden = true;
   $("joinForm").hidden = !invite;
   $("createSpaceForm").hidden = Boolean(invite);
   $("setupTitle").textContent = invite ? "Join your partner" : "Your couple space";
   $("setupSubtitle").textContent = invite
     ? "One step left and you'll share a universe."
     : "Create a private space, then invite your partner.";
+  $("joinNote").textContent = "💌 You're joining your partner's space with an invite link.";
   timezoneOptions($("setupTimezone"), browserTimezone());
   setStatus("setupStatus", "");
   showGate("setupScreen");
+
+  if (!invite) return;
+  const preview = await previewInvite(invite);
+  if (getPendingInvite() !== invite || !preview) return;
+  if (preview.status === "ok") {
+    const who = preview.inviter_name ? `${preview.inviter_name}'s` : "your partner's";
+    $("joinNote").textContent = `💌 You're joining ${who} space “${preview.couple_name}”.`;
+  } else if (INVITE_PROBLEMS[preview.status]) {
+    await forgetInvite();
+    $("joinForm").hidden = true;
+    $("createSpaceForm").hidden = false;
+    $("setupTitle").textContent = "Your couple space";
+    setStatus("setupStatus", INVITE_PROBLEMS[preview.status], true);
+  }
+}
+
+// Signed in and already in a space, with an invite link open: explain, and
+// if this person is alone in their own space, offer to move to their
+// partner's (their own space is deleted; the database double-checks).
+async function offerInviteSwitch(token) {
+  const preview = await previewInvite(token);
+  const mine = window.baobao.couple?.name || "your space";
+  const form = $("switchForm");
+  let text;
+  let canSwitch = false;
+  if (!preview) {
+    text = "Couldn't check this invite link right now. Try opening it again.";
+  } else if (preview.status === "same_space") {
+    text = "This is the invite link for your own space. Send it to your partner: opening it here does nothing.";
+  } else if (preview.status !== "ok") {
+    text = INVITE_PROBLEMS[preview.status] || "This invite link can't be used.";
+  } else if ((preview.my_space?.members || 0) > 1) {
+    text = `You already share “${mine}” with someone, so this invite can't be used on this account.`;
+  } else {
+    const who = preview.inviter_name || "Your partner";
+    text = `${who} invited you to “${preview.couple_name}”, but this account already has its own space, “${mine}”, with just you in it. ` +
+      `To join ${who}, your own space and everything in it (songs, photos, diary, exercises, calendar links…) will be deleted, and you'll move into theirs.`;
+    canSwitch = true;
+  }
+  if (!canSwitch) await forgetInvite();
+
+  $("setupTitle").textContent = canSwitch ? "Join your partner?" : "About that invite link";
+  $("setupSubtitle").textContent = "";
+  $("switchText").textContent = text;
+  $("switchJoin").hidden = !canSwitch;
+  $("switchNameLabel").hidden = !canSwitch;
+  $("switchName").hidden = !canSwitch;
+  $("switchName").required = canSwitch;
+  $("switchName").value = window.baobao.profile?.display_name || "";
+  $("switchStay").textContent = canSwitch ? `Stay in “${mine}”` : `OK, go to “${mine}”`;
+  $("joinForm").hidden = true;
+  $("createSpaceForm").hidden = true;
+  form.hidden = false;
+  setStatus("setupStatus", "");
+  showGate("setupScreen");
+  return true;
+}
+
+async function submitSwitch(event) {
+  event.preventDefault();
+  const form = $("switchForm");
+  const token = getPendingInvite();
+  if (!token) return stayInMySpace();
+  if (!confirm("Delete your own space and everything in it, and join your partner? This can't be undone.")) return false;
+  setBusy(form, true);
+  setStatus("setupStatus", "Joining…");
+  try {
+    const { error } = await db.rpc("switch_to_partner_space", {
+      p_token: token,
+      p_display_name: $("switchName").value.trim()
+    });
+    if (error) throw error;
+    await forgetInvite();
+    contentLoadedFor = null;
+    await enterApp({ landOn: 5 });
+  } catch (error) {
+    setStatus("setupStatus", friendlyError(error), true);
+  } finally {
+    setBusy(form, false);
+  }
+  return false;
+}
+
+async function stayInMySpace() {
+  await forgetInvite();
+  await enterApp();
+  return false;
 }
 
 async function submitCreateSpace(event) {
@@ -264,7 +411,7 @@ async function submitJoin(event) {
       p_display_name: $("joinName").value.trim()
     });
     if (error) throw error;
-    safeStorage("remove", INVITE_STORAGE_KEY);
+    await forgetInvite();
     await enterApp({ landOn: 5 });
   } catch (error) {
     setStatus("setupStatus", friendlyError(error), true);
@@ -280,7 +427,15 @@ async function enterApp({ landOn = 5 } = {}) {
   await loadSpace();
 
   if (!window.baobao.coupleId) {
-    renderSetup();
+    await renderSetup();
+    return;
+  }
+
+  // An invite link opened while already in a space: explain instead of
+  // silently dropping it (and offer to switch if this space is just me).
+  const pendingInvite = getPendingInvite();
+  if (pendingInvite) {
+    await offerInviteSwitch(pendingInvite);
     return;
   }
 
@@ -296,10 +451,6 @@ async function enterApp({ landOn = 5 } = {}) {
     await loadCoupleContent();
   }
 
-  // An invite link opened while already in a space is not usable.
-  if (getPendingInvite()) {
-    safeStorage("remove", INVITE_STORAGE_KEY);
-  }
 }
 
 function memberLabel(member) {
@@ -420,7 +571,8 @@ async function createInviteLink() {
   window.baobao.activeInvite = { id: invite.invite_id, expires_at: invite.expires_at };
   setStatus(
     "inviteStatus",
-    `Send this link to your partner privately. It works once and expires ${new Date(invite.expires_at).toLocaleString()}.`
+    `Send this link to your partner privately. It works once and expires ${new Date(invite.expires_at).toLocaleString()}. ` +
+    "They open it, then sign up or sign in. If the link opens somewhere else, they can paste it on the “Your couple space” screen."
   );
 }
 
@@ -491,6 +643,7 @@ async function handleSession(session) {
   }
 
   window.baobao.email = session.user?.email || "";
+  adoptInviteFromAccount(session.user);
   try {
     await enterApp();
   } catch (error) {
@@ -516,10 +669,21 @@ async function bootApp() {
     // Token refreshes keep the same user; avoid reloading everything.
     if (event === "TOKEN_REFRESHED" && nextUserId === currentUserId) return;
     if (event === "INITIAL_SESSION") return;
+    // Clearing the invite saved on the account is not worth a reload.
+    if (event === "USER_UPDATED" && quietUserUpdate) { quietUserUpdate = false; return; }
     if (nextUserId === currentUserId && event !== "USER_UPDATED") return;
     currentUserId = nextUserId;
     // Defer: Supabase recommends not awaiting other calls inside this callback.
     setTimeout(() => handleSession(session), 0);
+  });
+
+  // An invite link opened in a tab where the site is already open only
+  // changes the #fragment (no reload), so pick it up here too.
+  window.addEventListener("hashchange", async () => {
+    if (!/(?:^#|&)invite=/.test(location.hash)) return;
+    captureInviteFromUrl();
+    const { data: now } = await db.auth.getSession();
+    await handleSession(now.session);
   });
 
   const { data } = await db.auth.getSession();

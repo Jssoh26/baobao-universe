@@ -3762,3 +3762,43 @@ meter::-moz-meter-bar { border-radius: var(--r-pill); background: var(--accent);
   margin-top: var(--s3);
   font-size: var(--fs-xs);
 }
+
+/* Invite links: paste box on the create screen, and the switch prompt */
+.paste-invite {
+  margin-top: var(--s5);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--border);
+}
+
+.paste-invite .gate-hint {
+  margin-top: 0;
+  text-align: left;
+}
+
+.paste-invite-row {
+  display: flex;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+
+.paste-invite-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.paste-invite-row button {
+  flex: none;
+}
+
+#switchText {
+  line-height: 1.5;
+}
+
+.upload-btn.danger-fill {
+  border-color: var(--danger);
+  background: var(--danger);
+}
+
+.upload-btn.danger-fill:hover {
+  background: #a83226;
+}

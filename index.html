@@ -112,11 +112,19 @@
     </div>
 
     <form id="joinForm" onsubmit="return submitJoin(event)" hidden>
-      <p class="gate-note">💌 You're joining your partner's space with an invite link.</p>
+      <p class="gate-note" id="joinNote">💌 You're joining your partner's space with an invite link.</p>
       <label class="gate-label" for="joinName">Your name</label>
       <input id="joinName" type="text" maxlength="40" required placeholder="e.g. Baobao">
       <button class="upload-btn full" type="submit">Join our space</button>
       <button class="gate-link" type="button" onclick="discardInvite()">Create my own space instead</button>
+    </form>
+
+    <form id="switchForm" onsubmit="return submitSwitch(event)" hidden>
+      <p class="gate-note" id="switchText"></p>
+      <label class="gate-label" for="switchName" id="switchNameLabel">Your name</label>
+      <input id="switchName" type="text" maxlength="40" placeholder="e.g. Baobao">
+      <button class="upload-btn full danger-fill" type="submit" id="switchJoin">Delete my space and join</button>
+      <button class="gate-link" type="button" id="switchStay" onclick="stayInMySpace()">Stay in my space</button>
     </form>
 
     <form id="createSpaceForm" onsubmit="return submitCreateSpace(event)">
@@ -133,7 +141,14 @@
       <input id="setupTogetherSince" type="date">
 
       <button class="upload-btn full" type="submit">Create our space</button>
-      <p class="gate-hint">Has your partner already made one? Open the invite link they sent you on this device.</p>
+
+      <div class="paste-invite">
+        <p class="gate-hint">💌 <b>Has your partner already made one?</b> Don't create another: paste the invite link they sent you.</p>
+        <div class="paste-invite-row">
+          <input id="pasteInvite" type="text" inputmode="url" autocomplete="off" placeholder="Paste the invite link" aria-label="Invite link from your partner" onkeydown="if (event.key === 'Enter') { event.preventDefault(); usePastedInvite(); }">
+          <button type="button" onclick="usePastedInvite()">Use link</button>
+        </div>
+      </div>
     </form>
 
     <p id="setupStatus" class="gate-status" role="status"></p>
