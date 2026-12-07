@@ -94,7 +94,9 @@ try {
   await mia.click('#songButtons button:has-text("Moon Nap")');
   assert.match(await mia.textContent("#lyricsContent"), /No lyrics/);
 
-  // Playlist: both tracks.
+  // Playlist: both tracks. The background-music card starts folded.
+  assert.equal(await mia.isVisible('input[name="bgMode"][value="playlist"]'), false);
+  await mia.click("#bgMusicCard summary");
   await mia.check('input[name="bgMode"][value="playlist"]');
   for (const box of await mia.locator('#bgTrackList input[name="bgTrack"]').all()) await box.check();
   await mia.click("text=Save my background music");
@@ -146,6 +148,7 @@ try {
   await nav(max, 1);
   assert.equal(await max.isVisible("#musicBar"), false, "Max has his own (empty) background choice");
   assert.equal(await max.locator('#songButtons button:has-text("🎧")').count(), 2, "partner sees both uploaded tracks");
+  await max.click("#bgMusicCard summary");
   await max.check('input[name="bgMode"][value="track"]');
   await max.check('#bgTrackList label:has-text("Starry Walk") input');
   await max.click("text=Save my background music");

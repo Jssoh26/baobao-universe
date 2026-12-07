@@ -23,6 +23,7 @@ let petBusy = false;
 let petAnim = { mode: "idle", until: 0, frame: 0, lastFrame: 0 };
 let petTimer = 0;
 let petPoll = 0;
+let petSelectedFood = null;
 
 function petEl(id) {
   return document.getElementById(id);
@@ -32,6 +33,53 @@ function petSay(message, isError = false) {
   const element = petEl("petStatus");
   element.textContent = message || "";
   element.classList.toggle("error", Boolean(isError));
+}
+
+// Care feedback shows inside the Care tab, next to the buttons that caused it.
+const PET_NEXT_KEEPSAKES = 3;
+let petKeepsakesOpen = false;
+
+function togglePetKeepsakes() {
+  petKeepsakesOpen = !petKeepsakesOpen;
+  updatePetKeepsakeToggle();
+}
+
+function updatePetKeepsakeToggle() {
+  const toggle = petEl("petKeepsakeToggle");
+  petEl("petKeepsakes").classList.toggle("collapsed", !petKeepsakesOpen);
+  toggle.setAttribute("aria-expanded", String(petKeepsakesOpen));
+  toggle.textContent = petKeepsakesOpen ? "Show fewer" : `Show all ${toggle.dataset.total || ""} keepsakes`;
+}
+
+function petCareSay(message, isError = false) {
+  const element = petEl("petCareFeedback");
+  element.textContent = message || "";
+  element.classList.toggle("error", Boolean(isError));
+}
+
+function petStatsNow() {
+  const p = petData?.pet?.view?.profile;
+  return p ? { Happiness: p.happiness, Energy: p.energy, Friendship: p.friendship } : null;
+}
+
+// "Happiness +4 · Energy +10", from the stats before and after an action.
+function petStatChanges(before, after) {
+  if (!before || !after) return [];
+  return Object.keys(after)
+    .map(name => [name, Math.round(after[name]) - Math.round(before[name])])
+    .filter(([, change]) => change !== 0)
+    .map(([name, change]) => ({ name, change, text: `${name} ${change > 0 ? "+" : "−"}${Math.abs(change)}` }));
+}
+
+function bumpPetStats(changes) {
+  const keys = { Happiness: "happiness", Energy: "energy", Friendship: "friendship" };
+  changes.forEach(({ name, change }) => {
+    document.querySelectorAll(`[data-stat="${keys[name]}"]`).forEach(element => {
+      element.classList.remove("bump-up", "bump-down");
+      void element.offsetWidth; // restart the animation
+      element.classList.add(change > 0 ? "bump-up" : "bump-down");
+    });
+  });
 }
 
 function petPageActive() {
@@ -90,6 +138,7 @@ async function petAction(type, extra = {}) {
   petBusy = true;
   setPetButtons(true);
   const action = { action_id: crypto.randomUUID(), type, ...extra };
+  const before = petStatsNow();
   playPet(type === "feed" ? "eat" : type === "cuddle" ? "wave" : type === "play" ? "dance" : type === "wake" ? "wake" : type === "nap" ? "sleep" : "happy",
           type === "feed" ? extra.food : null);
   try {
@@ -114,10 +163,16 @@ async function petAction(type, extra = {}) {
       cuddle: "A warm little cuddle.", play: "A happy little dance!", nap: "Shh… a short nap.",
       wake: "Awake again, with a stretch.", wear: "Wardrobe updated."
     }[type];
-    petSay(unlocked.length ? `${message} New keepsake: ${unlocked.map(k => `${k.icon} ${k.title}`).join(", ")}!` : message);
+    const changes = type === "wear" ? [] : petStatChanges(before, petStatsNow());
+    bumpPetStats(changes);
+    const effect = changes.length
+      ? ` ${changes.map(c => c.text).join(" · ")}.`
+      : (type === "cuddle" || type === "play") ? " (No change this time: happiness and friendship grow once a minute.)" : "";
+    const text = unlocked.length ? `${message}${effect} New keepsake: ${unlocked.map(k => `${k.icon} ${k.title}`).join(", ")}!` : `${message}${effect}`;
+    petCareSay(text);
     if (result.event === "favorite") playPet("happy");
   } catch (error) {
-    petSay(error.message, true);
+    petCareSay(error.message, true);
   } finally {
     petBusy = false;
     setPetButtons(false);
@@ -125,7 +180,7 @@ async function petAction(type, extra = {}) {
 }
 
 function setPetButtons(disabled) {
-  document.querySelectorAll("[data-pet-action], #petWardrobe button").forEach(button => { button.disabled = disabled; });
+  document.querySelectorAll("[data-pet-action], #petWardrobe button, #petFoods button").forEach(button => { button.disabled = disabled; });
 }
 
 /* ------------------------------ render ------------------------------ */
@@ -147,21 +202,14 @@ function renderPet(data) {
   for (const [id, value] of [["Happy", p.happiness], ["Energy", p.energy], ["Friend", p.friendship]]) {
     petEl(`pet${id}`).value = value;
     petEl(`pet${id}Text`).textContent = `${Math.round(value)}%`;
+    petEl(`petCare${id}`).textContent = `${Math.round(value)}%`;
   }
   petEl("petNap").textContent = p.asleep
     ? `Napping · about ${Math.max(1, Math.ceil(p.napRemainingMs / 60000))} minute(s) left.`
     : "His mood is a little game state, not a reading of your emotions.";
   petEl("petSubtitle").textContent = `${view.growth.title} · ${p.snacks} snacks shared`;
 
-  const select = petEl("petFoodSelect");
-  if (!select.options.length) {
-    Object.entries(view.foods).forEach(([key, icon]) => {
-      const option = document.createElement("option");
-      option.value = key;
-      option.textContent = `${icon} ${PET_FOOD_LABEL[key] || key}${view.favorites.includes(key) ? " · favourite" : ""}`;
-      select.appendChild(option);
-    });
-  }
+  renderPetFoods(view);
   document.querySelector('[data-pet-action="wake"]').hidden = !p.asleep;
   document.querySelector('[data-pet-action="nap"]').hidden = p.asleep;
 
@@ -183,18 +231,29 @@ function renderPet(data) {
   petEl("petStageBar").setAttribute("aria-label", `Progress to ${g.next ? g.next.title : "full growth"}`);
   petEl("petStageBar").querySelector("span").style.width = `${Math.round(g.progress * 100)}%`;
   const c = view.counters;
-  petEl("petCounters").textContent =
-    `${c.feeds} snacks · ${c.cuddles} cuddles · ${c.plays} plays · ${c.naps} naps · cared for on ${c.careDays} day(s)`;
+  petEl("petCounters").innerHTML = [
+    ["🍙", c.feeds, "snacks"], ["♡", c.cuddles, "cuddles"], ["⚽", c.plays, "plays"],
+    ["☾", c.naps, "naps"], ["📅", c.careDays, c.careDays === 1 ? "day cared for" : "days cared for"]
+  ].map(([icon, n, label]) => `<span class="pet-counter"><span aria-hidden="true">${icon}</span><b>${Number(n) || 0}</b> ${label}</span>`).join("");
+  const unlockedCount = view.keepsakes.filter(k => k.unlocked_at).length;
+  petEl("petKeepsakeCount").textContent = `${unlockedCount} of ${view.keepsakes.length}`;
 
+  // Unlocked first, then the next few to aim for; the rest fold away.
   const list = petEl("petKeepsakes");
   list.innerHTML = "";
-  view.keepsakes.forEach(k => {
+  const ordered = [...view.keepsakes.filter(k => k.unlocked_at), ...view.keepsakes.filter(k => !k.unlocked_at)];
+  const shown = unlockedCount + PET_NEXT_KEEPSAKES;
+  ordered.forEach((k, index) => {
     const item = document.createElement("li");
-    item.className = k.unlocked_at ? "unlocked" : "locked";
+    item.className = (k.unlocked_at ? "unlocked" : "locked") + (index >= shown ? " extra" : "");
     item.innerHTML = `<span class="pet-keepsake-icon" aria-hidden="true">${k.unlocked_at ? k.icon : "🔒"}</span>
       <span><b>${escapeHtml(k.title)}</b><br><span class="home-muted">${k.unlocked_at ? "Unlocked" : escapeHtml(k.hint)}</span></span>`;
     list.appendChild(item);
   });
+  const toggle = petEl("petKeepsakeToggle");
+  toggle.hidden = ordered.length <= shown;
+  toggle.dataset.total = ordered.length;
+  updatePetKeepsakeToggle();
 
   const figure = petEl("petFigure");
   figure.style.setProperty("--pet-growth", String(g.scale));
@@ -202,6 +261,40 @@ function renderPet(data) {
   if (p.asleep && petAnim.mode !== "sleep") playPet("sleep");
   if (!p.asleep && petAnim.mode === "sleep") playPet("wake");
   startPetLoop();
+}
+
+// Foods as tap-to-choose chips; Feed uses the chosen one.
+function renderPetFoods(view) {
+  const container = petEl("petFoods");
+  const foods = Object.entries(view.foods);
+  if (!petSelectedFood || !view.foods[petSelectedFood]) {
+    petSelectedFood = view.favorites.find(key => view.foods[key]) || foods[0]?.[0] || null;
+  }
+  if (container.childElementCount !== foods.length) {
+    container.innerHTML = "";
+    foods.forEach(([key, icon]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.food = key;
+      button.setAttribute("role", "radio");
+      const favourite = view.favorites.includes(key);
+      button.innerHTML = `<span class="pet-food-icon" aria-hidden="true">${icon}</span><span>${escapeHtml(PET_FOOD_LABEL[key] || key)}</span>${favourite ? `<span class="pet-fav" title="His favourite">♡</span>` : ""}`;
+      button.setAttribute("aria-label", `${PET_FOOD_LABEL[key] || key}${favourite ? ", his favourite" : ""}`);
+      button.onclick = () => choosePetFood(key);
+      container.appendChild(button);
+    });
+  }
+  choosePetFood(petSelectedFood);
+}
+
+function choosePetFood(key) {
+  petSelectedFood = key;
+  const view = petData?.pet?.view;
+  petEl("petFoods").querySelectorAll("button").forEach(button => {
+    button.setAttribute("aria-checked", String(button.dataset.food === key));
+  });
+  const feed = document.querySelector('[data-pet-action="feed"]');
+  if (view && key) feed.textContent = `Feed ${view.foods[key]} ${PET_FOOD_LABEL[key] || key}`;
 }
 
 function setWear(element, accessory, asleep) {
@@ -348,5 +441,5 @@ document.addEventListener("click", event => {
   const button = event.target.closest("[data-pet-action]");
   if (!button) return;
   const type = button.dataset.petAction;
-  petAction(type, type === "feed" ? { food: petEl("petFoodSelect").value } : {});
+  petAction(type, type === "feed" ? { food: petSelectedFood } : {});
 });

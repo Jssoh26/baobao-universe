@@ -97,6 +97,7 @@ try {
   await a.page.goto(base);
   await a.page.waitForSelector("#page5.active");
   await a.page.click('.nav-item[data-page="7"]');
+  await a.page.click('[data-inner-tabs="exercise"] [data-tab="stats"]');
   await a.page.waitForSelector(".stats-person");
 
   const giaCard = a.page.locator(".stats-person", { hasText: "Gia" });
@@ -147,16 +148,18 @@ try {
   await b.page.waitForSelector("#page5.active");
   await b.page.click("#mobileMenuButton");
   await b.page.click('.nav-item[data-page="7"]');
-  await b.page.waitForSelector(".stats-person");
+  await b.page.waitForSelector(".stats-person", { state: "attached" });
   await b.page.waitForTimeout(400);
   const gusMine = b.page.locator(".stats-person", { hasText: "Gus (you)" });
   const before = await tile(gusMine, "On-time rate");
   assert.equal(before, pct(gus7.summary.on_time_rate));
+  await b.page.locator(".exercise-board.mine .exercise-recent summary").click();
   await b.page.locator(".exercise-log", { hasText: "15 Squats" }).getByRole("button", { name: /Fix/ }).click();
   await b.page.waitForFunction(() => [...document.querySelectorAll(".stats-person")]
     .find((c) => c.textContent.includes("Gus (you)"))?.querySelector(".stat-tile strong")?.textContent === "100%");
   assert.equal(await tile(gusMine, "Current streak"), "3 🔥", "fixing the check-in completes a 3-day streak");
   assert.ok(await b.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "no sideways scroll on a phone");
+  await b.page.click('[data-inner-tabs="exercise"] [data-tab="stats"]');
   await b.page.locator(".stats-panel").scrollIntoViewIfNeeded();
   await b.page.screenshot({ path: path.join(shots, "phase2b-stats-phone.png"), fullPage: true });
 
@@ -165,7 +168,7 @@ try {
   await o.page.goto(base);
   await o.page.waitForSelector("#page5.active");
   await o.page.click('.nav-item[data-page="7"]');
-  await o.page.waitForSelector(".stats-person");
+  await o.page.waitForSelector(".stats-person", { state: "attached" });
   // Only the data areas: the add-exercise dropdown lists "Push-ups" as a preset.
   const otherText = (await o.page.locator("#exerciseBoards").innerText()) + (await o.page.locator(".stats-panel").innerText());
   assert.ok(!/Gia|Gus|Push-ups|Squats/.test(otherText), "another couple's page shows none of our stats");

@@ -50,13 +50,19 @@ async function loadExercise() {
 
 /* ------------------------------ boards ------------------------------ */
 
+// Which "Recent check-ins" lists are open, kept while boards re-render.
+const exerciseRecentOpen = new Set();
+
 function renderExerciseBoards() {
   const container = exEl("exerciseBoards");
   container.innerHTML = "";
 
-  exerciseOverview.members.forEach(member => {
+  // You first: your own goals are what you came to see.
+  const members = [...exerciseOverview.members].sort((a, b) => Number(b.is_me) - Number(a.is_me));
+  members.forEach(member => {
     const card = document.createElement("section");
-    card.className = "home-card exercise-board";
+    card.className = "home-card exercise-board" + (member.is_me ? " mine" : "");
+    if (member.is_me) card.dataset.me = "true";
 
     const totalDue = member.balances.reduce((sum, b) => sum + b.daily_target + b.carryover, 0);
     const totalDone = member.balances.reduce((sum, b) => sum + Math.min(b.logged, b.daily_target + b.carryover), 0);
@@ -69,11 +75,27 @@ function renderExerciseBoards() {
           ${member.telegram_linked ? "Telegram linked" : "Telegram not linked"}
         </span>
       </div>
-      <p class="home-muted">${member.balances.length ? `${percent}% of today's goal done` : "No exercises yet."}</p>
+      ${member.balances.length
+        ? `<div class="exercise-today">
+             <strong class="exercise-percent">${percent}%</strong>
+             <span class="home-muted">of today's goal · ${totalDone} of ${totalDue} reps</span>
+           </div>
+           <div class="exercise-bar exercise-total-bar" aria-hidden="true"><span style="width:${percent}%"></span></div>`
+        : `<p class="home-muted">${member.is_me ? "No exercises yet. Add one in ⚙️ Settings." : "No exercises yet."}</p>`}
+      ${member.is_me ? `<p class="exercise-streak home-muted" hidden></p>` : ""}
       <div class="exercise-rows"></div>
-      <h3 class="exercise-subhead">Recent check-ins</h3>
-      <ul class="exercise-log-list"></ul>
+      <details class="exercise-recent">
+        <summary>Recent check-ins <span class="home-muted">(${member.recent_logs.length})</span></summary>
+        <ul class="exercise-log-list"></ul>
+      </details>
     `;
+    const recent = card.querySelector(".exercise-recent");
+    const key = member.user_id || member.display_name;
+    recent.open = exerciseRecentOpen.has(key);
+    recent.addEventListener("toggle", () => {
+      if (recent.open) exerciseRecentOpen.add(key);
+      else exerciseRecentOpen.delete(key);
+    });
 
     const rows = card.querySelector(".exercise-rows");
     member.balances.forEach(balance => rows.appendChild(renderBalanceRow(balance)));
@@ -87,6 +109,7 @@ function renderExerciseBoards() {
 
     container.appendChild(card);
   });
+  renderExerciseStreak();
 }
 
 function renderBalanceRow(balance) {
@@ -383,10 +406,23 @@ async function loadExerciseStats(days = exerciseStatsDays) {
     return;
   }
   exerciseStats = data;
+  renderExerciseStreak();
   exEl("statsRangeLine").textContent =
     `${shortDay(data.window_from)} – ${shortDay(data.window_to)} (finished days), plus today in progress`;
   renderStatsCompare();
   renderStatsPeople();
+}
+
+// A one-line daily summary on the Today tab, from the same stats.
+function renderExerciseStreak() {
+  const line = document.querySelector(".exercise-board.mine .exercise-streak");
+  const me = exerciseStats?.members?.find(m => m.is_me);
+  if (!line || !me) return;
+  const s = me.summary;
+  const streak = s.current_streak > 0 ? `🔥 ${s.current_streak}-day streak` : "No streak yet: finish today to start one";
+  const rate = s.on_time_rate === null ? "" : ` · on time ${pct(s.on_time_rate)} over the last ${exerciseStatsDays} days`;
+  line.textContent = streak + rate;
+  line.hidden = false;
 }
 
 // Consistency first (on-time rate), completion as the tie-breaker. Both are

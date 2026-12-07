@@ -347,23 +347,73 @@ const SONG_AUDIO_TYPES = {
 };
 const SONG_MAX_BYTES = 50 * 1024 * 1024;
 
+// Songs start folded to a few rows (at most SONGS_FOLDED); "Show all"
+// opens the rest and "Show fewer" folds them again.
+const SONGS_FOLDED = 9;
+let songsExpanded = false;
+let currentSongId = null;
+
 function renderSongButtons(songs) {
   const container = document.getElementById("songButtons");
   container.innerHTML = "";
 
   songs.forEach(song => {
     const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.songId = song.id;
     button.textContent = song.audio_path ? `🎧 ${song.title}` : song.title;
     button.onclick = () => showSong(song);
     container.appendChild(button);
   });
+  markCurrentSong();
+  updateSongToggle();
 }
+
+function markCurrentSong() {
+  document.querySelectorAll("#songButtons button").forEach(button => {
+    const on = currentSongId !== null && button.dataset.songId === String(currentSongId);
+    button.classList.toggle("active-song", on);
+    button.setAttribute("aria-pressed", String(on));
+  });
+}
+
+function toggleSongList() {
+  songsExpanded = !songsExpanded;
+  updateSongToggle();
+}
+
+// Shows the toggle only when some songs are folded away.
+function updateSongToggle() {
+  const container = document.getElementById("songButtons");
+  const toggle = document.getElementById("songToggle");
+  if (!container || !toggle) return;
+  const buttons = [...container.querySelectorAll("button")];
+  container.classList.toggle("collapsed", !songsExpanded);
+  let folded = 0;
+  if (!songsExpanded) {
+    const limit = container.getBoundingClientRect().bottom;
+    folded = buttons.filter(button =>
+      getComputedStyle(button).display === "none" ||
+      button.getBoundingClientRect().bottom > limit + 1
+    ).length;
+  }
+  toggle.hidden = !songsExpanded && folded === 0;
+  toggle.setAttribute("aria-expanded", String(songsExpanded));
+  toggle.textContent = songsExpanded ? "Show fewer" : `Show all ${buttons.length} songs`;
+}
+
+window.addEventListener("resize", () => {
+  if (!songsExpanded) updateSongToggle();
+});
 
 // Existing YouTube songs play in the embed; uploaded tracks use the
 // background player so they keep playing across pages.
 function showSong(song) {
   const isTrack = Boolean(song.audio_path);
   const player = document.getElementById("youtubePlayer");
+  currentSongId = song.id;
+  markCurrentSong();
+  document.getElementById("songViewer").classList.add("has-song");
 
   document.getElementById("trackPanel").hidden = !isTrack;
   player.hidden = isTrack;
