@@ -3325,8 +3325,22 @@ body.has-music-bar .section {
   background: var(--surface-2);
 }
 
-.bg-track-list > li.home-muted {
+.bg-track-list > li.home-muted,
+.bg-track-list > li.bg-empty {
   grid-column: 1 / -1;
+}
+
+.bg-track-list > li.bg-empty {
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.bg-track-list > li.bg-empty b {
+  color: var(--text);
 }
 
 .settings-card input + .home-muted,
