@@ -375,6 +375,17 @@
     </div>
     <div id="calPreview" class="cal-preview" hidden>
       <h3 class="exercise-subhead" id="calPreviewTitle">What your partner sees</h3>
+      <div class="cal-month-card">
+        <div class="cal-month-header">
+          <h2 id="calPreviewMonthTitle">This month</h2>
+          <div class="cal-nav">
+            <button type="button" aria-label="Previous month" onclick="moveCalendarMonth(-1)">‹</button>
+            <button type="button" class="cal-today-btn" onclick="moveCalendarMonth(0)">Today</button>
+            <button type="button" aria-label="Next month" onclick="moveCalendarMonth(1)">›</button>
+          </div>
+        </div>
+        <div id="calPreviewGrid" class="cal-month"></div>
+      </div>
       <div id="calPreviewAgenda" class="cal-agenda"></div>
     </div>
     <div id="calGoogleDisconnect">

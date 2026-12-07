@@ -220,14 +220,31 @@ async function saveCalendarSettings() {
   }
 }
 
+// The partner's-eye view of my calendar, as the same month calendar.
 async function previewPartnerView() {
+  const grid = monthGrid();
   try {
-    const { preview, window: range } = await calInvoke({ op: "preview", from: localIsoDate(), days: 7 });
+    const { preview } = await calInvoke({ op: "preview", from: grid.from, days: grid.days });
+    calendarState.preview = preview;
     calEl("calPreview").hidden = false;
-    renderAgenda(calEl("calPreviewAgenda"), preview, { window: range, partnerView: true, previewOfMine: true });
+    renderPreview();
   } catch (error) {
     calSay(error.message, true);
   }
+}
+
+function renderPreview() {
+  const preview = calendarState.preview;
+  if (!preview) return;
+  const [y, m] = currentMonth().split("-").map(Number);
+  calEl("calPreviewMonthTitle").textContent = new Date(y, m - 1, 1).toLocaleDateString("en-SG", { month: "long", year: "numeric" });
+  const day = selectedDay();
+  renderMonth(calEl("calPreviewGrid"), preview.items || [], { partnerView: true, chosen: day, onPick: "selectCalendarDay" });
+  const container = calEl("calPreviewAgenda");
+  container.innerHTML = "";
+  const message = emptyMessage(preview, true, true);
+  if (message && !preview.items?.length) container.innerHTML = `<p class="cal-empty">${escapeHtml(message)}</p>`;
+  else renderDayDetail(container, preview.items || [], day);
 }
 
 async function disconnectGoogleCalendar() {
@@ -286,6 +303,7 @@ function moveCalendarMonth(direction) {
   }
   calendarState.selectedDay = today.startsWith(calendarState.month.slice(0, 8)) ? today : calendarState.month;
   loadCalendarEvents();
+  if (!calEl("calPreview").hidden) previewPartnerView();
 }
 
 function selectedDay() {
@@ -299,6 +317,7 @@ function selectedDay() {
 function selectCalendarDay(day) {
   calendarState.selectedDay = day;
   renderSchedule();
+  if (!calEl("calPreview").hidden) renderPreview();
 }
 
 function setCalendarTab(tab) {
@@ -384,11 +403,10 @@ const CAL_DEFAULT_COLOR = { mine: "#5b9bd5", partner: "#d77fa1", busy: "#b4a596"
 
 // A month grid like a phone calendar: one row per week, bars that span the
 // days an event covers, a few lanes per week and "+N" for the rest.
-function renderMonth(container, items, { partnerView = false, together = false } = {}) {
+function renderMonth(container, items, { partnerView = false, together = false, chosen = selectedDay(), onPick = "selectCalendarDay" } = {}) {
   const grid = monthGrid();
   const month = currentMonth().slice(0, 8);
   const today = localIsoDate();
-  const chosen = selectedDay();
   const maxLanes = window.matchMedia("(max-width: 600px)").matches ? 3 : 4;
   const weeks = grid.days / 7;
   const html = [`<div class="cal-month-head" aria-hidden="true">${["S", "M", "T", "W", "T", "F", "S"].map(d => `<span>${d}</span>`).join("")}</div>`];
@@ -433,7 +451,7 @@ function renderMonth(container, items, { partnerView = false, together = false }
       if (day === today) classes.push("today");
       if (day === chosen) classes.push("selected");
       const what = together ? (counts[c] ? "free together" : "") : `${counts[c]} event${counts[c] === 1 ? "" : "s"}`;
-      cells.push(`<button type="button" class="${classes.join(" ")}" data-day="${day}" style="grid-column:${c + 1}" onclick="selectCalendarDay('${day}')"
+      cells.push(`<button type="button" class="${classes.join(" ")}" data-day="${day}" style="grid-column:${c + 1}" onclick="${onPick}('${day}')"
         aria-label="${escapeHtmlAttribute(formatCalDay(day, { weekday: "long", day: "numeric", month: "long" }))}${what ? `, ${what}` : ""}"${day === chosen ? ' aria-pressed="true"' : ""}><span class="cal-date">${Number(day.slice(8))}</span></button>`);
       if (hidden[c]) bars.push(`<span class="cal-more" style="grid-column:${c + 1};grid-row:${maxLanes + 2}">+${hidden[c]}</span>`);
     }
@@ -475,19 +493,6 @@ function emptyMessage(view, partnerView, previewOfMine) {
 }
 
 // A day-by-day list (used for the "what my partner sees" preview).
-function renderAgenda(container, view, { window: range, partnerView = false, previewOfMine = false } = {}) {
-  container.innerHTML = "";
-  const message = emptyMessage(view, partnerView, previewOfMine);
-  if (message && !view.items?.length) {
-    container.innerHTML = `<p class="cal-empty">${escapeHtml(message)}</p>`;
-    return;
-  }
-  for (let i = 0; i < range.days; i++) {
-    const day = addIsoDays(range.from, i);
-    renderDayDetail(container, view.items || [], day);
-  }
-}
-
 // All-day items use dates (end exclusive); timed items use instants shown in
 // this device's time zone.
 function occursOn(item, day) {
@@ -704,7 +709,7 @@ function renderTogether(container, together) {
 
 function resetCalendar() {
   Object.assign(calendarState, { status: null, tab: "mine", month: null, selectedDay: null, events: null });
-  ["calAgenda", "calMonthGrid", "calPreviewAgenda", "calCalendarList"].forEach(id => { if (calEl(id)) calEl(id).innerHTML = ""; });
+  ["calAgenda", "calMonthGrid", "calPreviewGrid", "calPreviewAgenda", "calCalendarList"].forEach(id => { if (calEl(id)) calEl(id).innerHTML = ""; });
   if (calEl("calSettingsCard")) calEl("calSettingsCard").hidden = true;
   if (calEl("calPreview")) calEl("calPreview").hidden = true;
 }
