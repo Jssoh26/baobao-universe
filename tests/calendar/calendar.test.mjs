@@ -262,3 +262,29 @@ test("two couples are isolated; the API takes no user ids", async () => {
   const unauth = await handler(new Request("https://x/google-calendar", { method: "POST", body: JSON.stringify({ op: "events" }) }));
   assert.equal(unauth.status, 401);
 });
+
+test("Calendar API off at Google: back to the app with a clear reason, nothing stored, grant revoked", async () => {
+  const errors = [];
+  const apiOff = createCalendarHandler({
+    rpc: h.rpc, now: () => NOW,
+    fetch: async (input, init) => (String(input).includes("/users/me/calendarList")
+      ? new Response(JSON.stringify({ error: { code: 403, message: "Google Calendar API has not been used in project 1 before or it is disabled.",
+        errors: [{ reason: "accessNotConfigured" }], status: "PERMISSION_DENIED" } }), { status: 403, headers: { "content-type": "application/json" } })
+      : google.fetch(input, init)),
+    authenticateUser: async (jwt) => (jwt.startsWith("jwt:") ? h.user(jwt.slice(4)) : null),
+    config: { clientId: google.clientId, clientSecret: google.clientSecret, redirectUri: REDIRECT, encryptionKey: KEY, appUrl: APP },
+    log: { error: (...a) => errors.push(a.join(" ")) },
+  });
+  await h.webRpc("cal-dan@t", "create_couple", { p_name: "Off", p_timezone: "Asia/Singapore", p_display_name: "Dan" });
+  google.addAccount("dan@gmail.com", [{ id: "dan@gmail.com", summary: "Dan", primary: true, timeZone: "Asia/Singapore", events: [] }]);
+  const start = await apiOff(new Request("https://x/google-calendar", {
+    method: "POST", headers: { authorization: "Bearer jwt:cal-dan@t", "content-type": "application/json" }, body: JSON.stringify({ op: "connect_start" }),
+  }));
+  const revokes = google.calls.filter((c) => c.url.includes("/revoke")).length;
+  const back = await apiOff(new Request(google.consent((await start.json()).url, "dan@gmail.com")));
+  assert.equal(back.status, 302);
+  assert.equal(back.headers.get("location"), `${APP}#calendar=error&reason=api_disabled`);
+  assert.equal(google.calls.filter((c) => c.url.includes("/revoke")).length, revokes + 1, "the grant is handed back");
+  assert.equal((await op("cal-dan@t", "status")).connected, false, "nothing stored");
+  assert.ok(errors.some((e) => e.includes("403") && e.includes("accessNotConfigured")), "Google's reason is in the function log");
+});

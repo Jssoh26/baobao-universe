@@ -27,7 +27,7 @@ const REVOKE_URL = "https://oauth2.googleapis.com/revoke";
 const API = "https://www.googleapis.com/calendar/v3";
 const CACHE_SECONDS = 300;
 const LINK_COLORS = ["#f472b6", "#60a5fa", "#34d399", "#fbbf24", "#a78bfa"];
-const MAX_DAYS = 31;
+const MAX_DAYS = 42; // a 6-week month grid
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -272,7 +272,13 @@ export function createCalendarHandler({ rpc, authenticateUser, fetch: httpFetch,
   async function fetchCalendarList(token) {
     const result = await googleJson(`${API}/users/me/calendarList?maxResults=250&fields=items(id,summary,summaryOverride,backgroundColor,timeZone,primary,accessRole)`,
       { headers: { Authorization: `Bearer ${token}` } });
-    if (!result.ok) throw httpError(502, "Could not read your calendar list from Google.");
+    if (!result.ok) {
+      // Google's own reason (e.g. accessNotConfigured when the Calendar API
+      // isn't enabled for the OAuth client's project). No tokens or data.
+      const reason = result.body?.error?.errors?.[0]?.reason || result.body?.error?.status || "unknown";
+      log.error("google calendarList failed", result.status, reason, String(result.body?.error?.message || "").slice(0, 300));
+      throw httpError(502, "Could not read your calendar list from Google.", reason);
+    }
     return (result.body.items || []).map((c) => ({
       id: c.id, summary: c.summaryOverride || c.summary, color: c.backgroundColor || null,
       time_zone: c.timeZone || null, primary: Boolean(c.primary), access_role: c.accessRole || null,
@@ -425,14 +431,25 @@ export function createCalendarHandler({ rpc, authenticateUser, fetch: httpFetch,
       return redirect("calendar=error&reason=expired");
     }
     const token = await exchangeCode(url.searchParams.get("code") || "", consumed.code_verifier);
-    if (!token.ok) return redirect("calendar=error&reason=exchange");
+    if (!token.ok) {
+      log.error("google token exchange failed", token.status, token.body?.error || "unknown", String(token.body?.error_description || "").slice(0, 300));
+      return redirect("calendar=error&reason=exchange");
+    }
     const granted = String(token.body.scope || "").split(/\s+/);
     if (!SCOPES.every((s) => granted.includes(s))) {
       // Google lets people untick scopes; without both we cannot work.
       await revokeAtGoogle(token.body.refresh_token || token.body.access_token);
       return redirect("calendar=error&reason=scopes");
     }
-    const calendars = await fetchCalendarList(token.body.access_token);
+    let calendars;
+    try {
+      calendars = await fetchCalendarList(token.body.access_token);
+    } catch (error) {
+      // Nothing is stored; hand the grant back so a retry starts clean.
+      await revokeAtGoogle(token.body.refresh_token || token.body.access_token);
+      const disabled = ["accessNotConfigured", "SERVICE_DISABLED", "PERMISSION_DENIED"].includes(error.code);
+      return redirect(`calendar=error&reason=${disabled ? "api_disabled" : "list"}`);
+    }
     const primary = calendars.find((c) => c.primary);
     const c = await cipher();
     await call("gcal_save_connection", {
