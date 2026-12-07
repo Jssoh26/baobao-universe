@@ -155,8 +155,10 @@ try {
   await alice.click("#calSettingsCard >> text=Save");
   await alice.waitForFunction(() => /can now see/.test(document.getElementById("calStatus").textContent));
   await alice.click("#calPreviewButton");
-  await alice.waitForFunction(() => document.getElementById("calPreviewAgenda").children.length > 0);
-  const preview = await alice.locator("#calPreviewAgenda").innerText();
+  await alice.waitForFunction(() => document.querySelectorAll("#calPreviewGrid .cal-bar").length > 0);
+  const preview = await alice.locator("#calPreview").innerText();
+  await alice.locator("#calPreview").screenshot({ path: path.join(shots, "calendar-preview-desktop.png") });
+  assert.equal(await alice.locator("#calPreviewGrid .cal-week").count(), await alice.locator("#calMonthGrid .cal-week").count(), "preview is the same month calendar");
   assert.match(preview, /Busy/);
   assert.doesNotMatch(preview, /Standup|Lunch|Therapy|Tiong|Bintan|Anniversary|meet\.google/, "preview shows busy blocks only");
 
