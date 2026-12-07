@@ -321,10 +321,8 @@ function updateLoveCounter() {
     if (counter) {
 
       counter.innerHTML = `
-        <div>${days} days together</div>
-        <div style="font-size:20px; margin-top:8px;">
-          ${hours}h ${minutes}m ${seconds}s
-        </div>
+        <div class="love-days">${days} days together</div>
+        <div class="love-clock">${hours}h ${minutes}m ${seconds}s</div>
       `;
     }
 
