@@ -176,8 +176,13 @@ function renderMusicChooser() {
   const mode = musicMode();
   const chosen = music.prefs?.track_ids || [];
   list.innerHTML = "";
-  if (!music.tracks.length) {
-    list.innerHTML = `<li class="home-muted">Upload a track (＋ Upload Song → Upload audio) to use it as background music. YouTube songs play on this page only.</li>`;
+  // Only uploaded audio can keep playing across pages; with none yet there
+  // is nothing to tick, so show how to add one instead of the form.
+  const empty = !music.tracks.length;
+  musicEl("bgModeGroup").hidden = empty;
+  musicEl("bgMusicActions").hidden = empty && !music.prefs;
+  if (empty) {
+    list.innerHTML = `<li class="bg-empty"><b>No uploaded tracks yet.</b> Background music needs an audio file (MP3, M4A…), because YouTube songs can only play here on the Songs page. Press <b>＋ Upload Song</b>, choose <b>Upload audio</b>, then come back and tick it here.</li>`;
     return;
   }
   music.tracks.forEach(track => {
@@ -201,7 +206,7 @@ async function saveBackgroundMusic() {
   const mode = musicMode();
   const ids = [...document.querySelectorAll('#bgTrackList input[name="bgTrack"]:checked')].map(i => i.value);
   if (!ids.length) {
-    musicStatus(mode === "track" ? "Choose a track first." : "Tick at least one track.");
+    musicStatus(mode === "track" ? "Tap a track in the list above, then save." : "Tick at least one track in the list above, then save.");
     return;
   }
   const { error } = await db.rpc("set_my_background_music", { p_mode: mode, p_track_ids: ids });

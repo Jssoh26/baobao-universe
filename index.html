@@ -711,12 +711,12 @@
     </summary>
     <div class="collapsible-body">
     <p class="home-muted">It's your own choice: your partner picks theirs. Music starts only when you press ▶ in the player.</p>
-    <div class="bg-mode" role="radiogroup" aria-label="Background music type">
+    <div class="bg-mode" id="bgModeGroup" role="radiogroup" aria-label="Background music type">
       <label class="checkbox-row"><input type="radio" name="bgMode" value="track" checked onchange="renderMusicChooser()"> One track (repeats)</label>
       <label class="checkbox-row"><input type="radio" name="bgMode" value="playlist" onchange="renderMusicChooser()"> Playlist (in this order)</label>
     </div>
     <ul id="bgTrackList" class="bg-track-list"></ul>
-    <div class="entry-actions">
+    <div class="entry-actions" id="bgMusicActions">
       <button class="upload-btn" type="button" onclick="saveBackgroundMusic()">Save my background music</button>
       <button type="button" onclick="clearBackgroundMusic()">Clear</button>
     </div>
