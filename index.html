@@ -112,11 +112,19 @@
     </div>
 
     <form id="joinForm" onsubmit="return submitJoin(event)" hidden>
-      <p class="gate-note">💌 You're joining your partner's space with an invite link.</p>
+      <p class="gate-note" id="joinNote">💌 You're joining your partner's space with an invite link.</p>
       <label class="gate-label" for="joinName">Your name</label>
       <input id="joinName" type="text" maxlength="40" required placeholder="e.g. Baobao">
       <button class="upload-btn full" type="submit">Join our space</button>
       <button class="gate-link" type="button" onclick="discardInvite()">Create my own space instead</button>
+    </form>
+
+    <form id="switchForm" onsubmit="return submitSwitch(event)" hidden>
+      <p class="gate-note" id="switchText"></p>
+      <label class="gate-label" for="switchName" id="switchNameLabel">Your name</label>
+      <input id="switchName" type="text" maxlength="40" placeholder="e.g. Baobao">
+      <button class="upload-btn full danger-fill" type="submit" id="switchJoin">Delete my space and join</button>
+      <button class="gate-link" type="button" id="switchStay" onclick="stayInMySpace()">Stay in my space</button>
     </form>
 
     <form id="createSpaceForm" onsubmit="return submitCreateSpace(event)">
@@ -133,7 +141,14 @@
       <input id="setupTogetherSince" type="date">
 
       <button class="upload-btn full" type="submit">Create our space</button>
-      <p class="gate-hint">Has your partner already made one? Open the invite link they sent you on this device.</p>
+
+      <div class="paste-invite">
+        <p class="gate-hint">💌 <b>Has your partner already made one?</b> Don't create another: paste the invite link they sent you.</p>
+        <div class="paste-invite-row">
+          <input id="pasteInvite" type="text" inputmode="url" autocomplete="off" placeholder="Paste the invite link" aria-label="Invite link from your partner" onkeydown="if (event.key === 'Enter') { event.preventDefault(); usePastedInvite(); }">
+          <button type="button" onclick="usePastedInvite()">Use link</button>
+        </div>
+      </div>
     </form>
 
     <p id="setupStatus" class="gate-status" role="status"></p>
@@ -260,6 +275,55 @@
         </ol>
       </details>
       <p class="home-muted">Sign in once inside the app. Updates arrive by themselves; there's nothing to download from an app store.</p>
+    </section>
+
+    <section class="home-card settings-card widget-card" id="widgetCard">
+      <h2>📱 Home-screen widget</h2>
+      <p class="home-muted">See your days together, Xiaobaobao, today's exercise and today's plans on your home screen, without opening the app. It uses a free widget app and a private link that only shows <b>your</b> view.</p>
+      <p id="widgetState" class="widget-state" role="status"></p>
+      <button class="upload-btn full" type="button" id="widgetMakeButton" onclick="makeWidgetLink()">✨ Make my widget link</button>
+
+      <div id="widgetReady" class="widget-ready" hidden>
+        <p class="widget-ready-title">Your widget link is ready. Set up your phone now: it's only shown this once.</p>
+        <div class="widget-copy-row">
+          <button class="upload-btn" type="button" onclick="copyWidgetScript()">📱 Copy iPhone script</button>
+          <button class="upload-btn" type="button" onclick="copyWidgetFormulas()">🤖 Copy Android formulas</button>
+        </div>
+        <details class="widget-raw">
+          <summary>Show the link itself</summary>
+          <input id="widgetLinkInput" type="text" readonly aria-label="Your private widget link" onclick="this.select()">
+          <button type="button" onclick="copyWidgetLink()">📋 Copy link</button>
+        </details>
+        <p id="widgetCopyStatus" class="gate-status" role="status" aria-live="polite"></p>
+      </div>
+
+      <details class="install-help">
+        <summary>iPhone (Scriptable app)</summary>
+        <ol>
+          <li>Install <b>Scriptable</b> (free) from the App Store.</li>
+          <li>Tap <b>Copy iPhone script</b> above.</li>
+          <li>Open Scriptable, tap <b>+</b>, paste, then tap the title at the top and name it <b>Baobao Universe</b>. Tap <b>Done</b>.</li>
+          <li>On your home screen, touch and hold an empty spot → <b>Edit</b> → <b>Add Widget</b> → <b>Scriptable</b>. Pick small, medium or large, then <b>Add Widget</b>.</li>
+          <li>Touch and hold the new widget → <b>Edit Widget</b> → <b>Script</b> → <b>Baobao Universe</b>.</li>
+        </ol>
+        <p class="home-muted">It refreshes on its own every so often (iOS decides exactly when). Tapping it opens Baobao Universe.</p>
+      </details>
+      <details class="install-help">
+        <summary>Android (KWGT app)</summary>
+        <ol>
+          <li>Install <b>KWGT Kustom Widget Maker</b> (free) from the Play Store.</li>
+          <li>Touch and hold your home screen → <b>Widgets</b> → <b>KWGT</b>, and drag a <b>4×2</b> widget onto it. Tap it to open KWGT, then <b>Create</b> a new empty widget.</li>
+          <li>Tap <b>Copy Android formulas</b> above. You get five lines.</li>
+          <li>In KWGT tap <b>+</b> → <b>Text</b>, tap the text, delete what's there and paste <b>one line</b>. Add four more Text items, one for each line (paste all five, then delete the lines that item doesn't need).</li>
+          <li>Tap <b>💾</b> to save. To open the app with a tap: select the whole widget → <b>Touch</b> → <b>+</b> → <b>Open link</b> → paste this site's address.</li>
+        </ol>
+        <p class="home-muted">KWGT refreshes web data about every 30 minutes.</p>
+      </details>
+
+      <div class="entry-actions">
+        <button type="button" class="danger" id="widgetOffButton" onclick="turnOffWidget()" hidden>Turn off my widget link</button>
+      </div>
+      <p class="home-muted widget-note">Anyone with your link could see this summary (not your diary, photos or anything else), so don't share it. Making a new link or turning it off stops the old one straight away.</p>
     </section>
   </div>
 </div>
@@ -1181,6 +1245,7 @@
 <script src="music.js"></script>
 <script src="calendar.js"></script>
 <script src="tabs.js"></script>
+<script src="phone-widget.js"></script>
 <script src="app.js"></script>
 <script src="pwa.js"></script>
 

@@ -91,3 +91,16 @@ To install or update the extension, see [PHASE-3.md](PHASE-3.md#install-or-updat
 ## Google Calendar (Phase 5)
 
 See [PHASE-5.md](PHASE-5.md#google-oauth-setup) for the Google Cloud steps, the secrets (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `TOKEN_ENCRYPTION_KEY`, `APP_BASE_URL`) and the deploy command (`supabase functions deploy google-calendar --no-verify-jwt`).
+
+## Home-screen widgets
+
+Each person can make a private widget link on the Our Space page. The `widget` function exchanges it for a read-only summary: days together, today's exercise for both of you, Xiaobaobao and today's plans. Scriptable (iPhone, `widget/baobao-widget-ios.js`) and KWGT (Android) display it.
+
+There are no new secrets. It reads calendars with the same code and secrets as `google-calendar`, so deploy that first.
+
+```bash
+supabase db push
+supabase functions deploy widget --no-verify-jwt
+```
+
+Only a hash of each link's token is stored. Making a new link or turning it off on the Our Space page stops the old one straight away. The summary follows the same partner-sharing rules as the website, so a partner's busy-only calendar never shows event titles.

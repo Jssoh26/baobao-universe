@@ -127,15 +127,22 @@
       async signInWithPassword({ email, password }) {
         const user = state.users[email];
         if (!user || user.password !== password) return err("Invalid login credentials");
-        state.session = { user: { id: user.id, email } }; save(); emit("SIGNED_IN");
+        state.session = { user: { id: user.id, email, user_metadata: user.meta || {} } }; save(); emit("SIGNED_IN");
         return { data: { session: state.session }, error: null };
       },
-      async signUp({ email, password }) {
-        state.users[email] = { id: "u-" + rand().slice(0, 6), password };
-        state.session = { user: { id: state.users[email].id, email } }; save(); emit("SIGNED_IN");
+      async signUp({ email, password, options }) {
+        state.users[email] = { id: "u-" + rand().slice(0, 6), password, meta: { ...(options?.data || {}) } };
+        state.session = { user: { id: state.users[email].id, email, user_metadata: state.users[email].meta } }; save(); emit("SIGNED_IN");
         return { data: { session: state.session }, error: null };
       },
       async signInWithOtp() { return { data: {}, error: null }; },
+      async updateUser({ data }) {
+        if (!state.session) return err("Not signed in");
+        const meta = { ...(state.session.user.user_metadata || {}), ...(data || {}) };
+        state.session.user.user_metadata = meta;
+        const u = state.users[state.session.user.email]; if (u) u.meta = meta;
+        save(); emit("USER_UPDATED"); return { data: { user: state.session.user }, error: null };
+      },
       async signOut() { state.session = null; save(); emit("SIGNED_OUT"); return { error: null }; }
     },
     // When a test exposes window.__dbRpc, RPCs run against the real local test
