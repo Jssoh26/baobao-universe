@@ -54,6 +54,7 @@ async function openAs(browser, email, viewport) {
   return { page, errors };
 }
 
+const exTab = (page, tab) => page.click(`[data-inner-tabs="exercise"] [data-tab="${tab}"]`);
 const boardText = (page, name) => page.locator(".exercise-board", { hasText: name }).innerText();
 
 let browser;
@@ -84,7 +85,11 @@ try {
   assert.match(await boardText(a.page, "Andy"), /Telegram linked/);
   assert.match(await a.page.textContent("#telegramGroupState"), /Our little gym/);
 
+  // Today's goals come first; Telegram linking lives in the Settings tab.
+  assert.equal(await a.page.getAttribute("#exerciseTabToday", "aria-selected"), "true");
+  assert.equal(await a.page.isVisible("#telegramLinkButton"), false);
   // Link Alice's Telegram from the page, then send the shown code to the bot
+  await exTab(a.page, "settings");
   await a.page.click("#telegramLinkButton");
   await a.page.waitForFunction(() => document.getElementById("telegramCode").textContent.trim().length > 0);
   const shown = (await a.page.textContent("#telegramCode")).trim();
@@ -99,7 +104,11 @@ try {
 
   await a.page.click("#page7 >> text=↻ Refresh");
   await a.page.waitForFunction(() => document.querySelector("#telegramAccountState").textContent.includes("@alice_tg"));
+  await exTab(a.page, "today");
+  // Recent check-ins are folded; opening them stays open across refreshes.
+  await a.page.locator(".exercise-board.mine .exercise-recent summary").click();
   let board = await boardText(a.page, "Alice");
+  assert.match(board, /\d+%\s+of today's goal/);
   assert.match(board, /Sit-ups\s+5 to go/);
   assert.match(board, /15 Sit-ups\s+🎥/);
   assert.match(board, /group/);
@@ -121,6 +130,7 @@ try {
   assert.match(await boardText(a.page, "Alice"), /corrected/);
 
   // Add a custom exercise and change a target (applies tomorrow)
+  await exTab(a.page, "settings");
   await a.page.selectOption("#addExercisePreset", "__custom");
   await a.page.fill("#addExerciseCustom", "Squats");
   await a.page.fill("#addExerciseTarget", "25");
@@ -132,7 +142,9 @@ try {
   // Sit-ups was added today, so fixing its target applies today (no history
   // yet). Changes to older exercises start tomorrow (covered in the SQL tests).
   await a.page.waitForFunction(() => document.getElementById("exerciseStatus").textContent.includes("from today"));
+  await exTab(a.page, "today");
   assert.match(await boardText(a.page, "Alice"), /Sit-ups\s+17 to go/, "30 target - 13 done");
+  await exTab(a.page, "settings");
 
   // Reminder settings
   await a.page.fill("#reminderTime", "07:15");

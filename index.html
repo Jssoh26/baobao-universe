@@ -394,86 +394,139 @@
     <button class="upload-btn" type="button" onclick="adoptPet()">🐻 Adopt a new Xiaobaobao</button>
   </section>
 
-  <div id="petMain" class="pet-layout" hidden>
-    <section class="home-card pet-room-card" aria-labelledby="petMood">
-      <div class="pet-room" id="petRoom">
-        <div class="pet-figure" id="petFigure">
-          <div class="pet-sprite" id="petSprite" role="img" aria-label="Xiaobaobao"></div>
-          <span class="pet-wear" id="petWear" aria-hidden="true"></span>
-          <span class="pet-food" id="petFood" aria-hidden="true" hidden></span>
-          <span class="pet-snore" id="petSnore" aria-hidden="true" hidden>Z</span>
+  <div id="petMain" class="tab-group" hidden>
+    <div class="inner-tabs" role="tablist" aria-label="Xiaobaobao" data-inner-tabs="pet">
+      <button type="button" role="tab" id="petTabOverview" aria-controls="petPanelOverview" data-tab="overview">🐻 Overview</button>
+      <button type="button" role="tab" id="petTabCare" aria-controls="petPanelCare" data-tab="care">🍙 Care</button>
+      <button type="button" role="tab" id="petTabGrowing" aria-controls="petPanelGrowing" data-tab="growing">🌱 Growing</button>
+    </div>
+
+    <div id="petPanelOverview" class="tab-panel" role="tabpanel" aria-labelledby="petTabOverview">
+      <section class="home-card pet-hero" aria-labelledby="petMood">
+        <div class="pet-room" id="petRoom">
+          <div class="pet-figure" id="petFigure">
+            <div class="pet-sprite" id="petSprite" role="img" aria-label="Xiaobaobao"></div>
+            <span class="pet-wear" id="petWear" aria-hidden="true"></span>
+            <span class="pet-food" id="petFood" aria-hidden="true" hidden></span>
+            <span class="pet-snore" id="petSnore" aria-hidden="true" hidden>Z</span>
+          </div>
         </div>
-      </div>
-      <div class="pet-mood-row">
-        <h2 id="petMood">✦ Content</h2>
-        <span id="petBond" class="visibility-badge shared"></span>
-      </div>
-      <p id="petMoodHelp" class="home-muted"></p>
-      <div class="pet-meters">
-        <label>Happiness <span id="petHappyText"></span><meter id="petHappy" min="0" max="100"></meter></label>
-        <label>Energy <span id="petEnergyText"></span><meter id="petEnergy" min="0" max="100"></meter></label>
-        <label>Friendship <span id="petFriendText"></span><meter id="petFriend" min="0" max="100"></meter></label>
-      </div>
-      <p id="petNap" class="home-muted"></p>
-    </section>
+        <div class="pet-hero-info">
+          <div class="pet-mood-row">
+            <h2 id="petMood">✦ Content</h2>
+            <span id="petBond" class="visibility-badge shared"></span>
+          </div>
+          <p id="petMoodHelp" class="home-muted"></p>
+          <div class="pet-stats">
+            <label class="pet-stat" data-stat="happiness">
+              <span class="pet-stat-icon" aria-hidden="true">😊</span>
+              <span class="pet-stat-name">Happiness</span>
+              <b id="petHappyText" class="pet-stat-value"></b>
+              <meter id="petHappy" min="0" max="100" low="35" high="68" optimum="100"></meter>
+            </label>
+            <label class="pet-stat" data-stat="energy">
+              <span class="pet-stat-icon" aria-hidden="true">⚡</span>
+              <span class="pet-stat-name">Energy</span>
+              <b id="petEnergyText" class="pet-stat-value"></b>
+              <meter id="petEnergy" min="0" max="100" low="35" high="68" optimum="100"></meter>
+            </label>
+            <label class="pet-stat" data-stat="friendship">
+              <span class="pet-stat-icon" aria-hidden="true">💞</span>
+              <span class="pet-stat-name">Friendship</span>
+              <b id="petFriendText" class="pet-stat-value"></b>
+              <meter id="petFriend" min="0" max="100"></meter>
+            </label>
+          </div>
+          <p id="petNap" class="home-muted pet-note"></p>
+          <button type="button" class="pet-goto-care" onclick="selectInnerTab('pet', 'care', true)">🍙 Care for him</button>
+        </div>
+      </section>
 
-    <section class="home-card settings-card pet-care">
-      <h2>Care</h2>
-      <div class="pet-feed-row">
-        <label class="visually-hidden" for="petFoodSelect">Food</label>
-        <select id="petFoodSelect"></select>
-        <button class="upload-btn" type="button" data-pet-action="feed">🍙 Feed</button>
-      </div>
-      <div class="pet-actions">
-        <button type="button" data-pet-action="cuddle">♡ Cuddle</button>
-        <button type="button" data-pet-action="play">⚽ Play</button>
-        <button type="button" data-pet-action="nap">☾ Nap</button>
-        <button type="button" data-pet-action="wake">☀ Wake gently</button>
-      </div>
-      <p class="home-muted">Burgers and onigiri are his favourites. Friendship grows at most once a minute, and nothing is lost while you're away.</p>
+      <section class="home-card pet-partner" id="petPartner" hidden>
+        <div class="pet-partner-row">
+          <div class="pet-mini"><div class="pet-sprite" id="petPartnerSprite" role="img" aria-label="Partner's Xiaobaobao"></div><span class="pet-wear" id="petPartnerWear" aria-hidden="true"></span></div>
+          <div>
+            <h2 id="petPartnerTitle">Partner's Xiaobaobao</h2>
+            <p id="petPartnerText" class="home-muted"></p>
+            <p class="home-muted pet-note">Look, don't touch: only your partner can care for theirs.</p>
+          </div>
+        </div>
+      </section>
+    </div>
 
-      <h3 class="exercise-subhead">Wardrobe</h3>
-      <div id="petWardrobe" class="pet-wardrobe" role="group" aria-label="What he wears"></div>
-    </section>
+    <div id="petPanelCare" class="tab-panel pet-care-panel" role="tabpanel" aria-labelledby="petTabCare" hidden>
+      <section class="home-card pet-care">
+        <div class="pet-chips" aria-label="His stats now">
+          <span class="pet-chip" data-stat="happiness" title="Happiness">😊 <b id="petCareHappy"></b></span>
+          <span class="pet-chip" data-stat="energy" title="Energy">⚡ <b id="petCareEnergy"></b></span>
+          <span class="pet-chip" data-stat="friendship" title="Friendship">💞 <b id="petCareFriend"></b></span>
+        </div>
+        <p id="petCareFeedback" class="pet-feedback" role="status" aria-live="polite"></p>
 
-    <section class="home-card settings-card pet-growth">
-      <h2>Growing together</h2>
-      <p><b id="petStage"></b> <span id="petStageNext" class="home-muted"></span></p>
-      <div class="exercise-bar" role="progressbar" id="petStageBar" aria-valuemin="0" aria-valuemax="100"><span></span></div>
-      <p id="petCounters" class="home-muted"></p>
-      <h3 class="exercise-subhead">Keepsakes</h3>
-      <ul id="petKeepsakes" class="pet-keepsakes"></ul>
-    </section>
+        <h2 class="pet-care-title">Food</h2>
+        <div id="petFoods" class="pet-foods" role="radiogroup" aria-label="Food"></div>
+        <button class="upload-btn full pet-feed" type="button" data-pet-action="feed">Feed</button>
+        <p class="pet-effect">Energy +10 · Happiness +4 · Friendship +1 <span>· favourites ♡ give Happiness +7 · Friendship +3</span></p>
 
-    <section class="home-card settings-card pet-partner" id="petPartner" hidden>
-      <h2 id="petPartnerTitle">Partner's Xiaobaobao</h2>
-      <div class="pet-partner-row">
-        <div class="pet-mini"><div class="pet-sprite" id="petPartnerSprite" role="img" aria-label="Partner's Xiaobaobao"></div><span class="pet-wear" id="petPartnerWear" aria-hidden="true"></span></div>
-        <p id="petPartnerText" class="home-muted"></p>
-      </div>
-      <p class="home-muted">Look, don't touch: only your partner can care for their Xiaobaobao.</p>
-    </section>
+        <h2 class="pet-care-title">Play &amp; rest</h2>
+        <div class="pet-actions">
+          <button type="button" data-pet-action="cuddle"><span>♡ Cuddle</span><small>Happiness +4 · Friendship +1</small></button>
+          <button type="button" data-pet-action="play"><span>⚽ Play</span><small>Happiness +6 · Friendship +1 · Energy −3</small></button>
+          <button type="button" data-pet-action="nap"><span>☾ Nap</span><small>5–15 min · restores energy</small></button>
+          <button type="button" data-pet-action="wake"><span>☀ Wake gently</span><small>Energy +10 to +35</small></button>
+        </div>
+        <p class="home-muted pet-note">Happiness and friendship grow at most once a minute. Nothing is lost while you're away.</p>
+      </section>
+
+      <section class="home-card pet-wardrobe-card">
+        <h2>Wardrobe</h2>
+        <div id="petWardrobe" class="pet-wardrobe" role="group" aria-label="What he wears"></div>
+      </section>
+    </div>
+
+    <div id="petPanelGrowing" class="tab-panel" role="tabpanel" aria-labelledby="petTabGrowing" hidden>
+      <section class="home-card pet-growth">
+        <div class="pet-stage">
+          <span class="pet-stage-label">Stage</span>
+          <h2 id="petStage"></h2>
+          <p id="petStageNext" class="home-muted"></p>
+        </div>
+        <div class="exercise-bar pet-stage-bar" role="progressbar" id="petStageBar" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+        <div id="petCounters" class="pet-counters"></div>
+      </section>
+
+      <section class="home-card">
+        <h2>Keepsakes <span id="petKeepsakeCount" class="pet-count"></span></h2>
+        <ul id="petKeepsakes" class="pet-keepsakes collapsed"></ul>
+        <button type="button" id="petKeepsakeToggle" class="pet-keepsake-toggle" aria-controls="petKeepsakes" aria-expanded="false" onclick="togglePetKeepsakes()" hidden></button>
+      </section>
+    </div>
   </div>
 
-  <section class="home-card settings-card pet-devices">
-    <h2>Chrome extension</h2>
-    <p class="home-muted">Optional. Link your Xiaobaobao Chrome extension (2.1.0 or newer) so he's the same bear in Chrome and here. Only his care, progress and accessory sync. Site permissions, his page position, browser settings and local AI pairing stay in Chrome.</p>
-    <button class="upload-btn" type="button" onclick="createPetPairCode()">🔗 Link Chrome extension</button>
-    <div id="petPairBox" class="telegram-code-box" hidden>
-      <p>In Chrome, open the Xiaobaobao extension → <b>Sync</b> → enter this code:</p>
-      <code id="petPairCode" class="telegram-code"></code>
-      <p id="petPairExpiry" class="home-muted"></p>
+  <details class="home-card collapsible-card pet-devices" id="petDevicesCard">
+    <summary>
+      <span class="collapsible-title">🔗 Chrome extension</span>
+      <span class="collapsible-sub">Optional · the same bear in Chrome and here</span>
+    </summary>
+    <div class="collapsible-body">
+      <p class="home-muted">Link your Xiaobaobao Chrome extension (2.1.0 or newer) so he's the same bear in Chrome and here. Only his care, progress and accessory sync. Site permissions, his page position, browser settings and local AI pairing stay in Chrome.</p>
+      <button class="upload-btn" type="button" onclick="createPetPairCode()">🔗 Link Chrome extension</button>
+      <div id="petPairBox" class="telegram-code-box" hidden>
+        <p>In Chrome, open the Xiaobaobao extension → <b>Sync</b> → enter this code:</p>
+        <code id="petPairCode" class="telegram-code"></code>
+        <p id="petPairExpiry" class="home-muted"></p>
+      </div>
+      <h3 class="exercise-subhead">Linked browsers</h3>
+      <ul id="petDevices" class="exercise-log-list"></ul>
     </div>
-    <h3 class="exercise-subhead">Linked browsers</h3>
-    <ul id="petDevices" class="exercise-log-list"></ul>
-  </section>
+  </details>
 </div>
 
 <!-- PAGE 7: EXERCISE CHALLENGE -->
 <div class="section page-center" id="page7">
   <div class="page-header">
     <div>
-      <h1>Exercise Challenge</h1>
+      <h1>Exercise</h1>
       <p id="exerciseDayLine">Your daily reps, with carry-over.</p>
     </div>
     <button type="button" onclick="loadExercise()">↻ Refresh</button>
@@ -481,107 +534,121 @@
 
   <p id="exerciseStatus" class="gate-status exercise-status" role="status"></p>
 
-  <div id="exerciseBoards" class="exercise-boards"></div>
+  <div class="inner-tabs" role="tablist" aria-label="Exercise" data-inner-tabs="exercise">
+    <button type="button" role="tab" id="exerciseTabToday" aria-controls="exercisePanelToday" data-tab="today">🎯 Today</button>
+    <button type="button" role="tab" id="exerciseTabStats" aria-controls="exercisePanelStats" data-tab="stats">📊 Stats</button>
+    <button type="button" role="tab" id="exerciseTabSettings" aria-controls="exercisePanelSettings" data-tab="settings">⚙️ Settings</button>
+  </div>
 
-  <section class="home-card settings-card exercise-log-card">
-    <h2>Log reps here</h2>
-    <p class="home-muted">For when you are not in Telegram. Telegram check-ins show up here too.</p>
-    <form id="webLogForm" onsubmit="return submitWebLog(event)">
-      <label class="gate-label" for="webLogExercise">Exercise</label>
-      <select id="webLogExercise" required></select>
-      <label class="gate-label" for="webLogReps">Reps</label>
-      <input id="webLogReps" type="number" min="1" max="10000" inputmode="numeric" required>
-      <button class="upload-btn full" type="submit">＋ Log</button>
-    </form>
-  </section>
+  <div id="exercisePanelToday" class="tab-panel" role="tabpanel" aria-labelledby="exerciseTabToday">
+    <section class="home-card settings-card exercise-log-card">
+      <div class="exercise-log-head">
+        <h2>Log reps</h2>
+        <span class="home-muted">Telegram check-ins count too</span>
+      </div>
+      <form id="webLogForm" onsubmit="return submitWebLog(event)">
+        <label class="gate-label" for="webLogExercise">Exercise</label>
+        <select id="webLogExercise" required></select>
+        <label class="gate-label" for="webLogReps">Reps</label>
+        <input id="webLogReps" type="number" min="1" max="10000" inputmode="numeric" required>
+        <button class="upload-btn full" type="submit">＋ Log</button>
+      </form>
+    </section>
 
-  <section class="home-card stats-panel" aria-labelledby="statsTitle">
-    <div class="stats-head">
-      <div>
-        <h2 id="statsTitle">Stats</h2>
-        <p id="statsRangeLine" class="home-muted"></p>
+    <div id="exerciseBoards" class="exercise-boards"></div>
+  </div>
+
+  <div id="exercisePanelStats" class="tab-panel" role="tabpanel" aria-labelledby="exerciseTabStats" hidden>
+    <section class="home-card stats-panel" aria-labelledby="statsTitle">
+      <div class="stats-head">
+        <div>
+          <h2 id="statsTitle">Stats</h2>
+          <p id="statsRangeLine" class="home-muted"></p>
+        </div>
+        <div class="stats-range" role="group" aria-label="Time range">
+          <button type="button" data-stats-days="7" aria-pressed="true" onclick="loadExerciseStats(7)">7 days</button>
+          <button type="button" data-stats-days="30" aria-pressed="false" onclick="loadExerciseStats(30)">30 days</button>
+        </div>
       </div>
-      <div class="stats-range" role="group" aria-label="Time range">
-        <button type="button" data-stats-days="7" aria-pressed="true" onclick="loadExerciseStats(7)">7 days</button>
-        <button type="button" data-stats-days="30" aria-pressed="false" onclick="loadExerciseStats(30)">30 days</button>
-      </div>
+
+      <div id="statsCompare" class="stats-compare"></div>
+      <div id="statsPeople" class="stats-people"></div>
+
+      <details class="stats-explainer">
+        <summary>How the scoring works</summary>
+        <ul>
+          <li><b>Daily completion</b> is how much of <i>that day's own target</i> you did, averaged over your exercises, and never above 100%. Carry-over isn't included; it's shown separately.</li>
+          <li><b>On time</b> means you finished the day with nothing left: today's target <i>and</i> any carried-over reps. If you owe reps from yesterday, today only counts as on time once those are cleared too. So carry-over makes the next day harder to be on time, but never lowers its completion.</li>
+          <li><b>On-time rate</b> is on-time days ÷ days with a goal, over the finished days in the range. Today shows as "in progress" and isn't counted until tomorrow.</li>
+          <li><b>Streaks</b> count on-time days in a row. Days with no goal (before you started, or while an exercise was removed) are skipped: they don't break a streak or add to it. An unfinished today doesn't break your current streak. Finishing it on time adds it.</li>
+          <li><b>Fair play:</b> you each have your own exercises and targets, so you're compared on <i>consistency</i> (on-time rate), with average completion as the tie-breaker. Raw rep counts aren't used to rank.</li>
+          <li>Fixing or removing a check-in recalculates every day after it. Target changes only affect days from when they start.</li>
+        </ul>
+      </details>
+    </section>
+  </div>
+
+  <div id="exercisePanelSettings" class="tab-panel" role="tabpanel" aria-labelledby="exerciseTabSettings" hidden>
+    <div class="settings-grid exercise-settings">
+
+      <section class="home-card settings-card">
+        <h2>My exercises</h2>
+        <p class="home-muted">Target changes start tomorrow, so today and your history stay as they were.</p>
+        <div id="myExerciseList" class="my-exercise-list"></div>
+        <form id="addExerciseForm" onsubmit="return submitAddExercise(event)">
+          <label class="gate-label" for="addExercisePreset">Add an exercise</label>
+          <select id="addExercisePreset" onchange="toggleCustomExercise()">
+            <option value="Push-ups">Push-ups</option>
+            <option value="Sit-ups">Sit-ups</option>
+            <option value="Jumping jacks">Jumping jacks</option>
+            <option value="__custom">Custom…</option>
+          </select>
+          <input id="addExerciseCustom" type="text" maxlength="40" placeholder="e.g. Squats" hidden>
+          <label class="gate-label" for="addExerciseTarget">Daily target (reps)</label>
+          <input id="addExerciseTarget" type="number" min="1" max="10000" inputmode="numeric" value="10" required>
+          <button class="upload-btn full" type="submit">Add exercise</button>
+        </form>
+      </section>
+
+      <section class="home-card settings-card">
+        <h2>Daily reminder</h2>
+        <form id="reminderForm" onsubmit="return submitReminder(event)">
+          <label class="checkbox-row">
+            <input id="reminderEnabled" type="checkbox" checked>
+            Send me a daily reminder
+          </label>
+          <label class="gate-label" for="reminderTime">Time (<span id="reminderTimezone">our timezone</span>)</label>
+          <input id="reminderTime" type="time" value="08:00" required>
+          <label class="gate-label" for="reminderDestination">Send it to</label>
+          <select id="reminderDestination">
+            <option value="dm">My Telegram DM</option>
+            <option value="group">Our linked Telegram group</option>
+          </select>
+          <button class="upload-btn full" type="submit">Save reminder</button>
+        </form>
+      </section>
+
+      <section class="home-card settings-card">
+        <h2>Telegram</h2>
+        <div id="telegramAccountState" class="home-muted"></div>
+        <div class="entry-actions">
+          <button id="telegramLinkButton" type="button" onclick="createTelegramCode('account')">🔗 Link my Telegram</button>
+          <button id="telegramUnlinkButton" type="button" class="danger" onclick="unlinkTelegram()" hidden>Unlink</button>
+        </div>
+        <div id="telegramGroupState" class="home-muted"></div>
+        <div class="entry-actions">
+          <button id="telegramGroupButton" type="button" onclick="createTelegramCode('group')">👥 Link our group</button>
+          <button id="telegramGroupUnlinkButton" type="button" class="danger" onclick="unlinkTelegramGroup()" hidden>Unlink group</button>
+        </div>
+        <div id="telegramCodeBox" class="telegram-code-box" hidden>
+          <p id="telegramCodeHelp"></p>
+          <code id="telegramCode" class="telegram-code"></code>
+          <a id="telegramDeepLink" class="upload-btn" target="_blank" rel="noopener" hidden>Open Telegram</a>
+          <p id="telegramCodeExpiry" class="home-muted"></p>
+        </div>
+      </section>
     </div>
 
-    <div id="statsCompare" class="stats-compare"></div>
-    <div id="statsPeople" class="stats-people"></div>
-
-    <details class="stats-explainer">
-      <summary>How the scoring works</summary>
-      <ul>
-        <li><b>Daily completion</b> is how much of <i>that day's own target</i> you did, averaged over your exercises, and never above 100%. Carry-over isn't included; it's shown separately.</li>
-        <li><b>On time</b> means you finished the day with nothing left: today's target <i>and</i> any carried-over reps. If you owe reps from yesterday, today only counts as on time once those are cleared too. So carry-over makes the next day harder to be on time, but never lowers its completion.</li>
-        <li><b>On-time rate</b> is on-time days ÷ days with a goal, over the finished days in the range. Today shows as "in progress" and isn't counted until tomorrow.</li>
-        <li><b>Streaks</b> count on-time days in a row. Days with no goal (before you started, or while an exercise was removed) are skipped: they don't break a streak or add to it. An unfinished today doesn't break your current streak. Finishing it on time adds it.</li>
-        <li><b>Fair play:</b> you each have your own exercises and targets, so you're compared on <i>consistency</i> (on-time rate), with average completion as the tie-breaker. Raw rep counts aren't used to rank.</li>
-        <li>Fixing or removing a check-in recalculates every day after it. Target changes only affect days from when they start.</li>
-      </ul>
-    </details>
-  </section>
-
-  <h2 class="section-title">Settings</h2>
-  <div class="settings-grid exercise-settings">
-
-    <section class="home-card settings-card">
-      <h2>My exercises</h2>
-      <p class="home-muted">Target changes start tomorrow, so today and your history stay as they were.</p>
-      <div id="myExerciseList" class="my-exercise-list"></div>
-      <form id="addExerciseForm" onsubmit="return submitAddExercise(event)">
-        <label class="gate-label" for="addExercisePreset">Add an exercise</label>
-        <select id="addExercisePreset" onchange="toggleCustomExercise()">
-          <option value="Push-ups">Push-ups</option>
-          <option value="Sit-ups">Sit-ups</option>
-          <option value="Jumping jacks">Jumping jacks</option>
-          <option value="__custom">Custom…</option>
-        </select>
-        <input id="addExerciseCustom" type="text" maxlength="40" placeholder="e.g. Squats" hidden>
-        <label class="gate-label" for="addExerciseTarget">Daily target (reps)</label>
-        <input id="addExerciseTarget" type="number" min="1" max="10000" inputmode="numeric" value="10" required>
-        <button class="upload-btn full" type="submit">Add exercise</button>
-      </form>
-    </section>
-
-    <section class="home-card settings-card">
-      <h2>Daily reminder</h2>
-      <form id="reminderForm" onsubmit="return submitReminder(event)">
-        <label class="checkbox-row">
-          <input id="reminderEnabled" type="checkbox" checked>
-          Send me a daily reminder
-        </label>
-        <label class="gate-label" for="reminderTime">Time (<span id="reminderTimezone">our timezone</span>)</label>
-        <input id="reminderTime" type="time" value="08:00" required>
-        <label class="gate-label" for="reminderDestination">Send it to</label>
-        <select id="reminderDestination">
-          <option value="dm">My Telegram DM</option>
-          <option value="group">Our linked Telegram group</option>
-        </select>
-        <button class="upload-btn full" type="submit">Save reminder</button>
-      </form>
-    </section>
-
-    <section class="home-card settings-card">
-      <h2>Telegram</h2>
-      <div id="telegramAccountState" class="home-muted"></div>
-      <div class="entry-actions">
-        <button id="telegramLinkButton" type="button" onclick="createTelegramCode('account')">🔗 Link my Telegram</button>
-        <button id="telegramUnlinkButton" type="button" class="danger" onclick="unlinkTelegram()" hidden>Unlink</button>
-      </div>
-      <div id="telegramGroupState" class="home-muted"></div>
-      <div class="entry-actions">
-        <button id="telegramGroupButton" type="button" onclick="createTelegramCode('group')">👥 Link our group</button>
-        <button id="telegramGroupUnlinkButton" type="button" class="danger" onclick="unlinkTelegramGroup()" hidden>Unlink group</button>
-      </div>
-      <div id="telegramCodeBox" class="telegram-code-box" hidden>
-        <p id="telegramCodeHelp"></p>
-        <code id="telegramCode" class="telegram-code"></code>
-        <a id="telegramDeepLink" class="upload-btn" target="_blank" rel="noopener" hidden>Open Telegram</a>
-        <p id="telegramCodeExpiry" class="home-muted"></p>
-      </div>
-    </section>
   </div>
 </div>
 
@@ -600,14 +667,18 @@
     </button>
   </div>
 
-  <div id="songButtons" class="song-buttons">
-    <p class="loading-text">Loading songs...</p>
+  <div class="song-list">
+    <div id="songButtons" class="song-buttons collapsed">
+      <p class="loading-text">Loading songs...</p>
+    </div>
+    <button id="songToggle" class="song-toggle" type="button" aria-controls="songButtons" aria-expanded="false" onclick="toggleSongList()" hidden>Show all songs</button>
   </div>
 
 
   <div id="songViewer" class="song-viewer">
     <div class="youtube-panel">
       <h2 id="nowPlaying">Select a song</h2>
+      <p class="home-muted song-idle-hint">Pick a song above to play it here, with its lyrics.</p>
 
       <div id="trackPanel" class="track-panel" hidden>
         <p class="home-muted">🎧 Uploaded track · private to the two of you</p>
@@ -633,9 +704,13 @@
     </div>
   </div>
 
-  <section id="bgMusicCard" class="home-card settings-card bg-music-card">
-    <h2>My background music</h2>
-    <p class="home-muted">Pick one uploaded track or a playlist. It's your own choice: your partner picks theirs. Music starts only when you press ▶ in the player, and keeps playing while you move between pages.</p>
+  <details id="bgMusicCard" class="home-card settings-card collapsible-card bg-music-card">
+    <summary>
+      <span class="collapsible-title">🎵 My background music</span>
+      <span class="collapsible-sub">One track or a playlist that keeps playing across pages</span>
+    </summary>
+    <div class="collapsible-body">
+    <p class="home-muted">It's your own choice: your partner picks theirs. Music starts only when you press ▶ in the player.</p>
     <div class="bg-mode" role="radiogroup" aria-label="Background music type">
       <label class="checkbox-row"><input type="radio" name="bgMode" value="track" checked onchange="renderMusicChooser()"> One track (repeats)</label>
       <label class="checkbox-row"><input type="radio" name="bgMode" value="playlist" onchange="renderMusicChooser()"> Playlist (in this order)</label>
@@ -646,7 +721,8 @@
       <button type="button" onclick="clearBackgroundMusic()">Clear</button>
     </div>
     <p id="bgMusicStatus" class="gate-status" role="status"></p>
-  </section>
+    </div>
+  </details>
 
 </div>
 
@@ -1104,6 +1180,7 @@
 <script src="pet.js"></script>
 <script src="music.js"></script>
 <script src="calendar.js"></script>
+<script src="tabs.js"></script>
 <script src="app.js"></script>
 <script src="pwa.js"></script>
 

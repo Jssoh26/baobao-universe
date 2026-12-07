@@ -84,6 +84,8 @@ async function openPetPage(page, base) {
   await page.waitForFunction(() => !document.getElementById("petAdopt").hidden || !document.getElementById("petMain").hidden);
 }
 const refreshWeb = async (page) => { await page.click("#page8 >> text=↻ Refresh"); await page.waitForFunction(() => document.getElementById("petStatus").textContent.includes("Up to date")); };
+const petTab = (page, tab) => page.click(`[data-inner-tabs="pet"] [data-tab="${tab}"]`);
+const openDevices = (page) => page.evaluate(() => { document.getElementById("petDevicesCard").open = true; });
 const webSnacks = async (page) => Number((await page.textContent("#petSubtitle")).match(/(\d+) snacks/)[1]);
 
 let context, other, browser;
@@ -122,6 +124,9 @@ try {
   assert.equal(await web.isVisible("#petAdopt"), true);
 
   // 2. She links the extension from the Pet page.
+  // The extension card starts folded under the pet.
+  assert.equal(await web.isVisible("text=🔗 Link Chrome extension"), false);
+  await web.click("#petDevicesCard summary");
   await web.click("text=🔗 Link Chrome extension");
   await web.waitForFunction(() => /^[A-HJ-NP-Z2-9]{8}$/.test(document.getElementById("petPairCode").textContent));
   const code = await web.textContent("#petPairCode");
@@ -148,9 +153,15 @@ try {
   assert.match(await web.textContent("#petDevices"), /Chrome · Xiaobaobao 2\.1\.0/);
 
   // 4. Feed on the website → Chrome shows it.
-  await web.selectOption("#petFoodSelect", "burger");
+  // Care lives in its own tab; the food chips say which is a favourite.
+  assert.equal(await web.isVisible('[data-pet-action="feed"]'), false, "care is tucked into the Care tab");
+  await petTab(web, "care");
+  await web.click('#petFoods [data-food="burger"]');
+  assert.equal(await web.getAttribute('#petFoods [data-food="burger"]', "aria-checked"), "true");
+  assert.match(await web.textContent('[data-pet-action="feed"]'), /Feed .*Burger/);
   await web.click('[data-pet-action="feed"]');
-  await web.waitForFunction(() => /His favourite|Snack time/.test(document.getElementById("petStatus").textContent));
+  await web.waitForFunction(() => /His favourite|Snack time/.test(document.getElementById("petCareFeedback").textContent));
+  assert.match(await web.textContent("#petCareFeedback"), /(Energy|Happiness|Friendship) \+\d+/, "feeding shows what changed");
   assert.equal(await webSnacks(web), 8);
   await popup.click('[data-panel="pet"]');
   await popup.click("#refreshState");
@@ -196,6 +207,9 @@ try {
   assert.match(await web.textContent("#petMood"), /Resting/);
   await web.click('[data-pet-action="wake"]');
   await web.waitForFunction(() => !/Resting/.test(document.getElementById("petMood").textContent));
+  await petTab(web, "growing");
+  assert.equal(await web.isVisible("#petKeepsakes"), true);
+  assert.match(await web.textContent("#petKeepsakeCount"), /\d+ of \d+/);
   assert.match(await web.textContent("#petKeepsakes"), /First snack\s*Unlocked/);
   assert.match(await web.textContent("#petKeepsakes"), /Tucked in\s*Unlocked/);
   await web.screenshot({ path: path.join(shots, "phase3-pet-desktop.png"), fullPage: false });
@@ -210,6 +224,8 @@ try {
   assert.match(await pete.textContent("#petPartnerText"), /10 snacks/, "Pete sees Pia's pet");
   await pete.click("text=🐻 Adopt a new Xiaobaobao");
   await pete.waitForSelector("#petMain:not([hidden])");
+  assert.equal(await pete.isVisible("#petTabOverview"), true, "tabs sit near the top");
+  await petTab(pete, "care");
   await pete.click('[data-pet-action="feed"]');
   await pete.waitForFunction(() => /snacks shared/.test(document.getElementById("petSubtitle").textContent) && document.getElementById("petSubtitle").textContent.includes("1 snacks"));
   await refreshWeb(web);
@@ -228,6 +244,7 @@ try {
   assert.doesNotMatch(await zed.textContent("#page8"), /Pia|Pete/);
 
   // 9. Revoke from the website: Chrome stops syncing and keeps its pet.
+  await openDevices(web);
   await web.click('#petDevices button:has-text("Unlink")');
   await web.waitForFunction(() => /unlinked/.test(document.getElementById("petStatus").textContent));
   await popup.evaluate(() => chrome.runtime.sendMessage({ type: "xb-life", action: "cuddle" }));
