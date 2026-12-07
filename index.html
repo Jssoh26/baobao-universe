@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Baobao Universe</title>
   <meta name="description" content="A private little universe for two.">
-  <meta name="theme-color" content="#2a2266">
+  <meta name="theme-color" content="#faf6f1">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
@@ -18,33 +18,13 @@
 </head>
 
 <body class="signed-out">
-  <button
-  id="mobileMenuButton"
-  class="mobile-menu-button"
-  type="button"
-  aria-label="Open navigation"
-  onclick="toggleMobileSidebar()"
->
-  ☰
-</button>
-<div class="hearts">
-  <div class="heart">♡</div>
-  <div class="heart">❤️</div>
-  <div class="heart">♡</div>
-  <div class="heart">💕</div>
-  <div class="heart">♡</div>
-</div>
+<header class="mobile-topbar">
+  <button id="mobileMenuButton" class="mobile-menu-button" type="button" aria-label="Open navigation" onclick="toggleMobileSidebar()">☰</button>
+  <div class="mobile-brand"><img src="icons/icon-192.png" alt="" width="28" height="28"><span>Baobao Universe</span></div>
+</header>
 
 <aside id="sidebar">
-  
-  <button
-  class="mobile-sidebar-close"
-  type="button"
-  aria-label="Close navigation"
-  onclick="closeMobileSidebar()"
->
-  ×
-</button>
+  <button class="mobile-sidebar-close" type="button" aria-label="Close navigation" onclick="closeMobileSidebar()">×</button>
 
   <div class="sidebar-logo">
     <div class="logo-icon"><img src="icons/icon-192.png" alt="" width="42" height="42"></div>
@@ -228,6 +208,7 @@
       <p id="profileEmail" class="home-muted"></p>
       <button class="upload-btn full" type="submit">Save profile</button>
       <p id="profileStatus" class="gate-status" role="status"></p>
+      <button class="gate-link" type="button" onclick="signOut()">Sign out</button>
     </form>
 
     <form class="home-card settings-card" onsubmit="return saveCoupleSettings(event)">
@@ -257,7 +238,6 @@
         </div>
         <p id="inviteStatus" class="gate-status" role="status"></p>
       </div>
-      <button class="upload-btn full secondary-btn" type="button" onclick="signOut()">Sign out</button>
     </section>
 
     <section class="home-card settings-card install-card" id="installCard">
@@ -403,7 +383,7 @@
       <h1>Xiaobaobao</h1>
       <p id="petSubtitle">Your own little galaxy bear.</p>
     </div>
-    <button class="upload-btn" type="button" onclick="loadPet(true)">↻ Refresh</button>
+    <button type="button" onclick="loadPet(true)">↻ Refresh</button>
   </div>
 
   <p id="petStatus" class="gate-status exercise-status" role="status" aria-live="polite"></p>
@@ -496,12 +476,24 @@
       <h1>Exercise Challenge</h1>
       <p id="exerciseDayLine">Your daily reps, with carry-over.</p>
     </div>
-    <button class="upload-btn" type="button" onclick="loadExercise()">↻ Refresh</button>
+    <button type="button" onclick="loadExercise()">↻ Refresh</button>
   </div>
 
   <p id="exerciseStatus" class="gate-status exercise-status" role="status"></p>
 
   <div id="exerciseBoards" class="exercise-boards"></div>
+
+  <section class="home-card settings-card exercise-log-card">
+    <h2>Log reps here</h2>
+    <p class="home-muted">For when you are not in Telegram. Telegram check-ins show up here too.</p>
+    <form id="webLogForm" onsubmit="return submitWebLog(event)">
+      <label class="gate-label" for="webLogExercise">Exercise</label>
+      <select id="webLogExercise" required></select>
+      <label class="gate-label" for="webLogReps">Reps</label>
+      <input id="webLogReps" type="number" min="1" max="10000" inputmode="numeric" required>
+      <button class="upload-btn full" type="submit">＋ Log</button>
+    </form>
+  </section>
 
   <section class="home-card stats-panel" aria-labelledby="statsTitle">
     <div class="stats-head">
@@ -531,18 +523,8 @@
     </details>
   </section>
 
+  <h2 class="section-title">Settings</h2>
   <div class="settings-grid exercise-settings">
-    <section class="home-card settings-card">
-      <h2>Log reps here</h2>
-      <p class="home-muted">For when you are not in Telegram. Telegram check-ins show up here too.</p>
-      <form id="webLogForm" onsubmit="return submitWebLog(event)">
-        <label class="gate-label" for="webLogExercise">Exercise</label>
-        <select id="webLogExercise" required></select>
-        <label class="gate-label" for="webLogReps">Reps</label>
-        <input id="webLogReps" type="number" min="1" max="10000" inputmode="numeric" required>
-        <button class="upload-btn full" type="submit">＋ Log</button>
-      </form>
-    </section>
 
     <section class="home-card settings-card">
       <h2>My exercises</h2>
@@ -608,7 +590,7 @@
 
   <div class="page-header">
     <div>
-      <h1>Baobao Universe Songs</h1>
+      <h1>Songs</h1>
       <p id="monthsaryText"></p>
       <p>Choose a song to play with its video and lyrics.</p>
     </div>
@@ -622,20 +604,6 @@
     <p class="loading-text">Loading songs...</p>
   </div>
 
-  <section id="bgMusicCard" class="home-card settings-card bg-music-card">
-    <h2>My background music</h2>
-    <p class="home-muted">Pick one uploaded track or a playlist. It's your own choice: your partner picks theirs. Music starts only when you press ▶ in the player, and keeps playing while you move between pages.</p>
-    <div class="bg-mode" role="radiogroup" aria-label="Background music type">
-      <label class="checkbox-row"><input type="radio" name="bgMode" value="track" checked onchange="renderMusicChooser()"> One track (repeats)</label>
-      <label class="checkbox-row"><input type="radio" name="bgMode" value="playlist" onchange="renderMusicChooser()"> Playlist (in this order)</label>
-    </div>
-    <ul id="bgTrackList" class="bg-track-list"></ul>
-    <div class="entry-actions">
-      <button class="upload-btn" type="button" onclick="saveBackgroundMusic()">Save my background music</button>
-      <button type="button" onclick="clearBackgroundMusic()">Clear</button>
-    </div>
-    <p id="bgMusicStatus" class="gate-status" role="status"></p>
-  </section>
 
   <div id="songViewer" class="song-viewer">
     <div class="youtube-panel">
@@ -664,6 +632,21 @@
       <div id="lyricsContent">Select a song to view lyrics.</div>
     </div>
   </div>
+
+  <section id="bgMusicCard" class="home-card settings-card bg-music-card">
+    <h2>My background music</h2>
+    <p class="home-muted">Pick one uploaded track or a playlist. It's your own choice: your partner picks theirs. Music starts only when you press ▶ in the player, and keeps playing while you move between pages.</p>
+    <div class="bg-mode" role="radiogroup" aria-label="Background music type">
+      <label class="checkbox-row"><input type="radio" name="bgMode" value="track" checked onchange="renderMusicChooser()"> One track (repeats)</label>
+      <label class="checkbox-row"><input type="radio" name="bgMode" value="playlist" onchange="renderMusicChooser()"> Playlist (in this order)</label>
+    </div>
+    <ul id="bgTrackList" class="bg-track-list"></ul>
+    <div class="entry-actions">
+      <button class="upload-btn" type="button" onclick="saveBackgroundMusic()">Save my background music</button>
+      <button type="button" onclick="clearBackgroundMusic()">Clear</button>
+    </div>
+    <p id="bgMusicStatus" class="gate-status" role="status"></p>
+  </section>
 
 </div>
 
