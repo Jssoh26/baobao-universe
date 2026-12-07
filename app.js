@@ -349,6 +349,7 @@ function renderSpaceSettings() {
 
   renderMembers($("spaceMembers"));
   $("invitePanel").hidden = members.length >= 2;
+  if (typeof loadWidgetStatus === "function") loadWidgetStatus();
 
   if (!activeInvite) {
     $("inviteResult").hidden = true;
@@ -463,6 +464,7 @@ function resetPrivateViews() {
   }
   if (typeof songData !== "undefined") songData = [];
   if (typeof resetCalendar === "function") resetCalendar();
+  if (typeof resetWidgetCard === "function") resetWidgetCard();
   if (typeof petData !== "undefined") {
     petData = null;
     if ($("petMain")) $("petMain").hidden = true;
