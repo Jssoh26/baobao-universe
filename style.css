@@ -1418,6 +1418,33 @@ body.signed-out .music-bar {
   display: none;
 }
 
+.memory-meta {
+  margin: 2px 0 0;
+  padding: 0 var(--s1);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.memory-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: var(--s2);
+}
+
+.memory-actions button {
+  flex: 1;
+  min-height: 34px;
+  padding: 4px 8px;
+  font-size: var(--fs-sm);
+}
+
+.memory-actions button.danger {
+  flex: 0 0 44px;
+}
+
 #lightbox {
   display: none;
   position: fixed;
@@ -1513,8 +1540,12 @@ body.signed-out .music-bar {
   padding-top: var(--s4);
 }
 
+.video-actions {
+  flex-wrap: wrap;
+}
+
 .video-actions button {
-  flex: 1;
+  flex: 1 1 0;
   min-height: 34px;
   padding: 6px 12px;
   font-size: var(--fs-sm);

@@ -22,6 +22,8 @@ let selectedDiaryDate = null;
 let memoryImageSource = "file";
 let selectedMemoryFile = null;
 let editingVideoId = null;
+let editingMemoryId = null;
+let memoryData = [];
 let videoData = [];
 
 
@@ -196,6 +198,8 @@ async function loadMemories() {
     return;
   }
 
+  memoryData = data || [];
+
   if (!data.length) {
     container.innerHTML = `<p class="loading-text">No memories yet.</p>`;
     setHomeCount("homeMemoriesCount", 0);
@@ -214,15 +218,77 @@ async function loadMemories() {
       ? signedUrls[memory.storage_path] || ""
       : memory.image_url;
 
+    memory.display_url = imageUrl;
+    const meta = [formatMemoryDate(memory.memory_date), memory.location].filter(Boolean).join(" · ");
+
     div.innerHTML = `
       <img src="${escapeHtmlAttribute(imageUrl)}" alt="${escapeHtmlAttribute(memory.caption || "Memory")}" onclick="openImg(this)">
       <div class="caption">${escapeHtml(memory.caption || "")}</div>
+      ${meta ? `<p class="memory-meta">${escapeHtml(meta)}</p>` : ""}
+      <div class="memory-actions">
+        <button type="button" onclick="editMemory('${memory.id}')" aria-label="Edit memory${memory.caption ? `: ${escapeHtmlAttribute(memory.caption)}` : ""}">✏ Edit</button>
+        <button type="button" class="danger" onclick="deleteMemory('${memory.id}')" aria-label="Delete memory${memory.caption ? `: ${escapeHtmlAttribute(memory.caption)}` : ""}">🗑</button>
+      </div>
     `;
 
     container.appendChild(div);
   });
 
   setHomeCount("homeMemoriesCount", data.length);
+}
+
+function formatMemoryDate(value) {
+  if (!value) return "";
+  const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
+function editMemory(id) {
+  const memory = memoryData.find(item => item.id === id);
+  if (!memory) {
+    alert("Memory could not be found.");
+    return;
+  }
+  resetMemoryForm();
+  editingMemoryId = memory.id;
+  document.getElementById("memoryCaptionInput").value = memory.caption || "";
+  document.getElementById("memoryDateInput").value = memory.memory_date ? String(memory.memory_date).slice(0, 10) : "";
+  document.getElementById("memoryLocationInput").value = memory.location || "";
+  document.getElementById("memoryModalTitle").textContent = "Edit Memory";
+  document.getElementById("memorySourceLabel").textContent = "Replace the photo (optional)";
+  document.getElementById("memorySaveButton").textContent = "Save Changes";
+  if (memory.display_url) showMemoryPreview(memory.display_url);
+  document.getElementById("memoryModal").classList.add("active");
+}
+
+async function deleteMemory(id) {
+  const memory = memoryData.find(item => item.id === id);
+  if (!memory) {
+    alert("Memory could not be found.");
+    return;
+  }
+  const name = memory.caption ? `"${memory.caption}"` : "this memory";
+  if (!confirm(`Delete ${name}? The photo is removed for both of you and can't be brought back.`)) {
+    return;
+  }
+
+  const { data, error } = await db.from("memories").delete().eq("id", id).select();
+  if (error) {
+    alert(error.message);
+    return;
+  }
+  if (!data || data.length === 0) {
+    alert("Nothing was deleted.");
+    return;
+  }
+  // The uploaded file goes too, so it doesn't linger in storage.
+  if (memory.storage_path) {
+    const { error: removeError } = await db.storage.from("couple-media").remove([memory.storage_path]);
+    if (removeError) console.error("Remove memory file error:", removeError);
+  }
+  await loadMemories();
 }
 
 // Private media lives in the "couple-media" bucket and is shown through
@@ -733,6 +799,11 @@ function closeMemoryModal() {
 function resetMemoryForm() {
   memoryImageSource = "file";
   selectedMemoryFile = null;
+  editingMemoryId = null;
+
+  document.getElementById("memoryModalTitle").textContent = "Add Memory";
+  document.getElementById("memorySourceLabel").textContent = "Choose image source";
+  document.getElementById("memorySaveButton").textContent = "Save Memory";
 
   document.getElementById("memoryFileInput").value = "";
   document.getElementById("memoryImageInput").value = "";
@@ -1609,12 +1680,18 @@ async function saveMemory() {
 
   let imageUrl = "";
   let storagePath = null;
+  const editing = memoryData.find(item => item.id === editingMemoryId) || null;
+  const newUrl = document.getElementById("memoryImageInput").value.trim();
+  // When editing, the photo only changes if a new file or link was given.
+  const replacingImage = !editing || (memoryImageSource === "file" ? Boolean(selectedMemoryFile) : Boolean(newUrl));
 
   try {
     saveButton.disabled = true;
     saveButton.textContent = "Saving...";
 
-    if (memoryImageSource === "file") {
+    if (!replacingImage) {
+      // keep the current photo
+    } else if (memoryImageSource === "file") {
       if (!selectedMemoryFile) {
         alert("Please select an image from your computer.");
         return;
@@ -1647,21 +1724,33 @@ async function saveMemory() {
 
     saveButton.textContent = "Saving memory...";
 
-    const { error } = await db
-      .from("memories")
-      .insert([
-        {
-          couple_id: window.baobao.coupleId,
-          image_url: imageUrl,
-          storage_path: storagePath,
-          caption,
-          memory_date: memoryDate || null,
-          location
-        }
-      ]);
+    const fields = { caption, memory_date: memoryDate || null, location };
+    if (replacingImage) {
+      fields.image_url = imageUrl;
+      fields.storage_path = storagePath;
+    }
 
-    if (error) {
-      throw error;
+    if (editing) {
+      const { data, error } = await db.from("memories").update(fields).eq("id", editing.id).select();
+      if (error) {
+        throw error;
+      }
+      if (!data || data.length === 0) {
+        throw new Error("Nothing was updated.");
+      }
+      // The old uploaded file is no longer used once the photo is replaced.
+      if (replacingImage && editing.storage_path && editing.storage_path !== storagePath) {
+        const { error: removeError } = await db.storage.from("couple-media").remove([editing.storage_path]);
+        if (removeError) console.error("Remove old memory file error:", removeError);
+      }
+    } else {
+      const { error } = await db
+        .from("memories")
+        .insert([{ couple_id: window.baobao.coupleId, ...fields }]);
+
+      if (error) {
+        throw error;
+      }
     }
 
     closeMemoryModal();
@@ -1671,7 +1760,7 @@ async function saveMemory() {
     alert(error.message || "Unable to save the memory.");
   } finally {
     saveButton.disabled = false;
-    saveButton.textContent = "Save Memory";
+    saveButton.textContent = editingMemoryId ? "Save Changes" : "Save Memory";
   }
 }
 
@@ -1862,6 +1951,15 @@ async function loadVideos() {
         >
           ✏ Edit
         </button>
+
+        <button
+          type="button"
+          class="danger video-delete-btn"
+          onclick="deleteVideo('${video.id}')"
+          aria-label="Delete video: ${escapeHtmlAttribute(video.title)}"
+        >
+          🗑 Delete
+        </button>
       </div>
     `;
 
@@ -1906,6 +2004,37 @@ function editVideo(id) {
   previewVideoThumbnail();
 
   document.getElementById("videoModal").classList.add("active");
+}
+
+async function deleteVideo(id) {
+  const video = videoData.find(item => item.id === id);
+
+  if (!video) {
+    alert("Video could not be found.");
+    return;
+  }
+
+  if (!confirm(`Delete "${video.title}" from Videos for both of you? The file itself stays in Google Drive.`)) {
+    return;
+  }
+
+  const { data, error } = await db
+    .from("monthly_videos")
+    .delete()
+    .eq("id", id)
+    .select();
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    alert("Nothing was deleted.");
+    return;
+  }
+
+  await loadVideos();
 }
 
 function showVideoPlaceholder(image) {
