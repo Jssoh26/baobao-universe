@@ -121,7 +121,8 @@ export function createRealBackend(h, root) {
     }
   }
 
-  async function wire(context, email) {
+  // opts.signedOut: start with no session; opts.metadata: user_metadata.
+  async function wire(context, email, opts = {}) {
     await context.route("https://cdn.jsdelivr.net/**", (route) =>
       route.fulfill({ contentType: "text/javascript", body: fs.readFileSync(path.join(root, "tests/web/mock-supabase.js"), "utf8") }));
     await context.route("https://www.youtube.com/**", (route) => route.fulfill({ body: "" }));
@@ -131,10 +132,11 @@ export function createRealBackend(h, root) {
     });
     await context.exposeBinding("__dbQuery", (_s, userEmail, request) => query(userEmail, request));
     await context.exposeBinding("__storage", (_s, userEmail, request) => storage(userEmail, request));
-    await context.addInitScript((e) => {
-      localStorage.setItem("mockdb", JSON.stringify({ users: {}, session: { user: { id: "mock", email: e } }, profiles: {}, couples: {},
+    await context.addInitScript(([e, o]) => {
+      const session = o.signedOut ? null : { user: { id: "mock", email: e, user_metadata: o.metadata || {} } };
+      localStorage.setItem("mockdb", JSON.stringify({ users: {}, session, profiles: {}, couples: {},
         members: [], invites: [], songs: [], diary_entries: [], memories: [], monthly_videos: [], uploads: [] }));
-    }, email);
+    }, [email, { signedOut: Boolean(opts.signedOut), metadata: opts.metadata || null }]);
   }
 
   return {

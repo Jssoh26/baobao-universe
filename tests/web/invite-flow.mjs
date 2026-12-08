@@ -35,22 +35,7 @@ async function open(browser, email, url, { phone = false, metadata = null, signe
   const context = await browser.newContext(phone
     ? { viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true }
     : { viewport: { width: 1280, height: 900 } });
-  await backend.wire(context, email);
-  if (signedOut) {
-    await context.addInitScript(() => {
-      const s = JSON.parse(localStorage.getItem("mockdb"));
-      if (!sessionStorage.getItem("iv-started")) { s.session = null; sessionStorage.setItem("iv-started", "1"); }
-      else s.session = JSON.parse(localStorage.getItem("iv-session") || "null");
-      localStorage.setItem("mockdb", JSON.stringify(s));
-    });
-  }
-  if (metadata) {
-    await context.addInitScript((meta) => {
-      const s = JSON.parse(localStorage.getItem("mockdb"));
-      s.session.user.user_metadata = meta;
-      localStorage.setItem("mockdb", JSON.stringify(s));
-    }, metadata);
-  }
+  await backend.wire(context, email, { signedOut, metadata });
   const page = await context.newPage();
   page.errors = [];
   page.on("pageerror", (e) => page.errors.push(e.message));
@@ -140,7 +125,8 @@ try {
   assert.equal(await visible(eve, "#authInviteNote"), true);
   await eve.click("#authTabSignUp");
   await eve.fill("#authEmail", "iv-eve2@t");
-  await eve.fill("#authPassword", "secret-pass-1");
+  await eve.fill("#authPassword", "Secret-pass-1!");
+  await eve.fill("#authPasswordConfirm", "Secret-pass-1!");
   await eve.click("#authSubmit");
   await setupShown(eve);
   const eveMeta = await eve.evaluate(() => JSON.parse(localStorage.getItem("mockdb")).users["iv-eve2@t"].meta);

@@ -89,10 +89,26 @@
     </div>
 
     <label class="gate-label" for="authEmail">Email</label>
-    <input id="authEmail" type="email" autocomplete="email" required>
+    <input id="authEmail" type="email" autocomplete="email" required oninput="updatePasswordRules()">
 
     <label class="gate-label" for="authPassword">Password</label>
-    <input id="authPassword" type="password" autocomplete="current-password" minlength="8" required>
+    <input id="authPassword" class="pw-field" type="password" autocomplete="current-password" minlength="8" required oninput="updatePasswordRules()">
+
+    <div id="signupPasswordExtras" hidden>
+      <div class="pw-meter" aria-hidden="true"><span id="pwMeterBar"></span></div>
+      <p id="pwStrength" class="pw-strength" role="status" aria-live="polite"></p>
+      <ul id="pwRules" class="pw-rules" aria-label="Password rules">
+        <li data-rule="length">At least 8 characters</li>
+        <li data-rule="lower">A lowercase letter (a–z)</li>
+        <li data-rule="upper">An uppercase letter (A–Z)</li>
+        <li data-rule="digit">A number (0–9)</li>
+        <li data-rule="symbol">A symbol (e.g. ! @ # ? _)</li>
+        <li data-rule="personal">Not your email or a common password</li>
+      </ul>
+      <label class="gate-label" for="authPasswordConfirm">Confirm password</label>
+      <input id="authPasswordConfirm" class="pw-field" type="password" autocomplete="new-password" oninput="updatePasswordRules()">
+      <p id="pwMatch" class="pw-match" role="status" aria-live="polite"></p>
+    </div>
 
     <button id="authSubmit" class="upload-btn full" type="submit">Sign in</button>
     <button class="gate-link" type="button" onclick="sendMagicLink()">Email me a sign-in link instead</button>
@@ -141,15 +157,28 @@
       <input id="setupTogetherSince" type="date">
 
       <button class="upload-btn full" type="submit">Create our space</button>
+    </form>
 
+    <div id="joinOptions" class="join-options">
+      <p class="gate-hint">💌 <b>Has your partner already made a space?</b> Don't create another: join theirs instead.</p>
       <div class="paste-invite">
-        <p class="gate-hint">💌 <b>Has your partner already made one?</b> Don't create another: paste the invite link they sent you.</p>
+        <p class="join-option-title">With the invite link they sent you</p>
         <div class="paste-invite-row">
           <input id="pasteInvite" type="text" inputmode="url" autocomplete="off" placeholder="Paste the invite link" aria-label="Invite link from your partner" onkeydown="if (event.key === 'Enter') { event.preventDefault(); usePastedInvite(); }">
           <button type="button" onclick="usePastedInvite()">Use link</button>
         </div>
       </div>
-    </form>
+      <form id="nameJoinForm" class="name-join" onsubmit="return submitNameJoin(event)">
+        <p class="join-option-title">Or with the space name and join password</p>
+        <label class="gate-label" for="nameJoinSpace">Space name</label>
+        <input id="nameJoinSpace" type="text" maxlength="60" autocomplete="off" required placeholder="e.g. Baobao Universe">
+        <label class="gate-label" for="nameJoinPassword">Join password</label>
+        <input id="nameJoinPassword" class="pw-field" type="password" autocomplete="off" required>
+        <label class="gate-label" for="nameJoinName">Your name</label>
+        <input id="nameJoinName" type="text" maxlength="40" required placeholder="e.g. Baobao">
+        <button class="upload-btn full" type="submit">Join space</button>
+      </form>
+    </div>
 
     <p id="setupStatus" class="gate-status" role="status"></p>
     <button class="gate-link" type="button" onclick="signOut()">Sign out</button>
@@ -252,6 +281,32 @@
           </div>
         </div>
         <p id="inviteStatus" class="gate-status" role="status"></p>
+
+        <div class="join-password-box">
+          <h3>🔑 Or let your partner join with a password</h3>
+          <p id="joinPwState" class="home-muted" role="status"></p>
+          <form id="joinPwForm" onsubmit="return saveJoinPassword(event)">
+            <label class="gate-label" for="joinPwInput">Join password</label>
+            <input id="joinPwInput" class="pw-field" type="password" autocomplete="new-password" maxlength="72" required placeholder="At least 8 characters">
+            <div class="entry-actions">
+              <button type="submit" id="joinPwSave">Turn on</button>
+              <button type="button" class="danger" id="joinPwOff" onclick="turnOffJoinPassword()" hidden>Turn off</button>
+            </div>
+          </form>
+          <p id="joinPwStatus" class="gate-status" role="status"></p>
+        </div>
+
+        <details id="joinOtherPanel" class="join-other">
+          <summary>Your partner already made their own space? Join theirs</summary>
+          <form id="joinOtherForm" onsubmit="return submitJoinOther(event)">
+            <label class="gate-label" for="joinOtherSpace">Their space name</label>
+            <input id="joinOtherSpace" type="text" maxlength="60" autocomplete="off" required>
+            <label class="gate-label" for="joinOtherPassword">Their join password</label>
+            <input id="joinOtherPassword" class="pw-field" type="password" autocomplete="off" required>
+            <button class="upload-btn full" type="submit">Join their space</button>
+          </form>
+          <p id="joinOtherStatus" class="gate-status" role="status"></p>
+        </details>
       </div>
     </section>
 
