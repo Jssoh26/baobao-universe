@@ -4414,3 +4414,38 @@ meter::-moz-meter-bar { border-radius: var(--r-pill); background: var(--accent);
 
 .trends-range button { flex: 1 1 auto; padding: 6px 10px; }
 .trends-who { margin: var(--s3) 0; max-width: 260px; }
+
+/* ---------------- Health trends ---------------- */
+.trends-charts { display: grid; gap: var(--s5, 20px); margin-top: var(--s4, 16px); min-width: 0; }
+.trend-block { min-width: 0; }
+.trend-block h3 { margin: 0 0 4px; font-size: 1rem; }
+.trend-sub { margin: 0 0 8px; font-size: .85rem; }
+.trend-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 10px;
+}
+.trend-kpi {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border-top: 4px solid var(--c-missing);
+  background: var(--surface-2, rgba(0, 0, 0, .03));
+}
+.trend-kpi b { font-size: 1.15rem; overflow-wrap: anywhere; }
+.trend-kpi span, .trend-kpi small { color: var(--text-2); font-size: .8rem; }
+.trend-kpi.kcal { border-top-color: var(--c-kcal); }
+.trend-kpi.exercise { border-top-color: var(--c-exercise); }
+.trend-kpi.protein { border-top-color: var(--c-protein); }
+.trend-kpi.water { border-top-color: var(--c-missing); }
+.trend-missing { fill: var(--c-missing); }
+.trend-missing-key {
+  background: repeating-linear-gradient(135deg, var(--c-missing) 0 3px, transparent 3px 6px) !important;
+  border: 1px solid var(--c-missing);
+}
+.trend-line { fill: none; stroke: var(--text, #3b2f2a); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.trend-dot { fill: var(--text, #3b2f2a); stroke: var(--card, #fff); stroke-width: 2; }
+.trend-dot:focus-visible { outline: none; stroke: var(--c-exercise); stroke-width: 3; }
+.trend-patterns ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
