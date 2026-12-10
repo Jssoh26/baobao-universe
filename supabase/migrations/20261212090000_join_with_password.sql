@@ -10,7 +10,8 @@
 --    can read or write; everything goes through the functions below;
 --  - a wrong name and a wrong password look the same to the person trying;
 --  - wrong tries are limited: 5 per person per 15 minutes, and a space stops
---    accepting its password after 20 wrong tries in an hour.
+--    accepting its password after 20 wrong tries in an hour (tries are kept
+--    for a day only).
 
 create table public.couple_join_settings (
   couple_id     uuid primary key references public.couples (id) on delete cascade,
@@ -166,6 +167,8 @@ begin
   if v_uid is null then
     raise exception 'Please sign in first.' using errcode = '42501';
   end if;
+  -- Only recent tries matter; don't keep the rest.
+  delete from public.couple_join_attempts where created_at < now() - interval '1 day';
   if (select count(*) from public.couple_join_attempts
        where user_id = v_uid and not succeeded and created_at > now() - interval '15 minutes') >= 5 then
     return jsonb_build_object('status', 'too_many');

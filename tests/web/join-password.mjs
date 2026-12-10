@@ -68,6 +68,18 @@ try {
   // Common password.
   await neo.fill("#authPassword", "Password1!");
   assert.equal(await neo.$eval('#pwRules li[data-rule="personal"]', (e) => e.classList.contains("ok")), false);
+  // Only the symbols Supabase Auth accepts count (not spaces or accents).
+  await neo.fill("#authPassword", "Moonlit éTea42");
+  assert.equal(await neo.$eval('#pwRules li[data-rule="symbol"]', (e) => e.classList.contains("ok")), false);
+  // Supabase Auth's own refusals read plainly.
+  const authErrors = await neo.evaluate(() => [
+    "Password should contain at least one character of each: abcdefghijklmnopqrstuvwxyz, ABCDEFGHIJKLMNOPQRSTUVWXYZ, 0123456789, !@#$%^&*()_+-=[]{};'\\:\"|<>?,./`~",
+    "Password should be at least 8 characters.",
+    "Password is known to be weak and easy to guess, please choose a different one."
+  ].map((message) => friendlyError({ message })));
+  assert.match(authErrors[0], /needs a lowercase letter, an uppercase letter, a number and a symbol/);
+  assert.equal(authErrors[1], "Your password needs at least 8 characters.");
+  assert.match(authErrors[2], /data leak/);
   await neo.fill("#authPassword", "Moonlit!Tea42");
   assert.equal((await neo.$$eval("#pwRules li.ok", (l) => l.length)), 6);
   assert.equal(await text(neo, "#pwStrength"), "Strength: Strong");

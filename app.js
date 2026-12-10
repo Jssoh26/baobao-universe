@@ -45,6 +45,15 @@ function friendlyError(error) {
   const message = error?.message || String(error || "Something went wrong.");
   if (/Invalid login credentials/i.test(message)) return "That email and password don't match.";
   if (/Email not confirmed/i.test(message)) return "Please confirm your email first. Check your inbox for the link.";
+  // Supabase Auth's own password rules (set in the dashboard).
+  if (/Password should contain at least one character/i.test(message)) {
+    return "Your password needs a lowercase letter, an uppercase letter, a number and a symbol (like ! @ # ? _).";
+  }
+  const tooShort = message.match(/Password should be at least (\d+) characters/i);
+  if (tooShort) return `Your password needs at least ${tooShort[1]} characters.`;
+  if (/known to be weak|easy to guess|pwned|leaked/i.test(message)) {
+    return "That password has shown up in a data leak elsewhere, so it isn't safe. Please pick a different one.";
+  }
   return message;
 }
 
@@ -164,7 +173,7 @@ function passwordChecks(password, email = "") {
     lower: /[a-z]/.test(value),
     upper: /[A-Z]/.test(value),
     digit: /[0-9]/.test(value),
-    symbol: /[^A-Za-z0-9]/.test(value),
+    symbol: /[!@#$%^&*()_+\-=\[\]{};'\\:"|<>?,.\/`~]/.test(value),
     personal: value.length > 0 &&
       !(local.length >= 3 && lowered.includes(local)) &&
       !COMMON_PASSWORDS.has(lowered) && !COMMON_PASSWORDS.has(stripped)
@@ -260,7 +269,7 @@ function hideAllPasswords() {
 /* ------------------- joining by name + password ------------------- */
 
 const JOIN_PROBLEMS = {
-  no_match: "No space matches that name and join password. Check both with your partner: the name is at the top of their Our Space page.",
+  no_match: "No space matches that name and join password. Check both with your partner: the space name is in their Our Space → Couple space.",
   too_many: "Too many wrong tries. Wait 15 minutes, then try again.",
   same_space: "That's your own space. Give the name and password to your partner instead.",
   shared: "You already share a space with someone, so you can't join another one."
