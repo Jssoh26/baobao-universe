@@ -44,7 +44,11 @@ overflow narrow cards (fixed globally in Phase 7).
    * The partner sees your companion's level, form, outfit and streak, never your logs, EXP history or breaks.
    * The art uses the original sprite frames only. Outfits are a colour layer masked by the sprite sheet itself (clipped to the torso and multiplied, so outlines and shading stay his own); accessories, auras and backgrounds are separate pixel SVG layers.
 4. `20261217090000_couple_challenges.sql`
-   * `couple_challenges` (invite → accept → active → completed/expired; combined or each-person goals; progress computed from real logs), `achievements` + `achievement_unlocks` (personal and couple), `fitness_events` (date-boxed EXP multiplier ≤ 2× and featured challenges: the hook for future seasonal events).
+   * `couple_challenges`: one partner proposes, the other accepts or declines (invites lapse after 3 days), and it runs from that day for 1–30 days. Goals are reps, seconds, minutes, steps or active days, for one activity or any, either **together** (combined) or **each** (both must reach it). At most 3 open at once. Progress is computed from both partners' real logs; finishing it pays each partner a `couple_challenge` amount of EXP (50) through the same ledger, once (`couple:<id>`). Either partner can stop an active one; only the proposer can withdraw an invite.
+   * `achievements` + `achievement_unlocks`: 12 personal badges (first move, 7-day streak, 20 active days, 10 challenges, comeback, levels 10/50/100, each form) and 5 couple badges (first couple challenge, five of them, both active on the same day, both Fit, combined level 100). Checked by the server; personal ones are removed with "delete my health data", couple ones stay.
+   * `fitness_events`: date-boxed (≤ 62 days), global or for one couple, with an EXP multiplier of 1–2× on activity EXP and an optional featured couple challenge. This is the hook for seasonal events; for now they are added with SQL (see `docs/HEALTH-SETUP.md`).
+   * `get_couple_hub` (the 💞 Together tab): both companions' level and form, both active days this week, and the week's minutes/steps/reps. A partner's numbers show only if they share their health summary, and the combined totals only when both do.
+   * Lock order: every fitness sync takes the couple's lock before the person's, so two partners syncing at once queue instead of deadlocking.
 
 Rollback notes are at the top of each migration. Raw records (logs) are never
 overwritten by aggregates: charts are computed on read, and days with no data

@@ -131,8 +131,8 @@ try {
 
   // Fair-play comparison names a leader and explains why
   assert.match(await a.page.locator("#statsCompare").innerText(), /is ahead on consistency|Neck and neck/);
-  await a.page.locator(".stats-explainer summary").click();
-  assert.match(await a.page.locator(".stats-explainer").innerText(), /carried-over reps/);
+  await a.page.locator("#page7 .stats-explainer summary").click();
+  assert.match(await a.page.locator("#page7 .stats-explainer").innerText(), /carried-over reps/);
 
   // 30-day view
   await a.page.click('[data-stats-days="30"]');

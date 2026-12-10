@@ -10,6 +10,7 @@
 
 let fitData = null;        // get_my_fitness()
 let fitCouple = null;      // get_couple_fitness()
+let fitHub = null;         // get_couple_hub(): couple challenges, achievements, events
 let fitLoading = false;
 let fitCelebrateReturn = null;
 const fitStages = {};
@@ -65,9 +66,13 @@ async function loadFitness() {
   }
   fEl("page11")?.setAttribute("aria-busy", "true");
   try {
-    const [mine, couple] = await Promise.all([fitRpc("get_my_fitness"), fitRpc("get_couple_fitness")]);
+    // The companion first (it settles couple challenges and pays their EXP),
+    // then the partner view and the hub.
+    const mine = await fitRpc("get_my_fitness");
+    const [couple, hub] = await Promise.all([fitRpc("get_couple_fitness"), fitRpc("get_couple_hub")]);
     fitData = mine;
     fitCouple = couple;
+    fitHub = hub;
     fitSay("");
     renderFitness();
     if (fitPageActive() && (fitData.level_up || fitData.form_up)) openFitCelebrate();
@@ -90,6 +95,9 @@ async function refreshFitnessQuietly() {
   try {
     const mine = await fitRpc("get_my_fitness");
     fitData = mine;
+    const hubBefore = fitHub;
+    fitHub = await fitRpc("get_couple_hub").catch(() => fitHub);
+    fitAnnounceHub(hubBefore, fitHub);
     if (fitCouple?.members) {
       fitCouple.members = fitCouple.members.map(m => (m.is_me ? { ...m, ...pickFitPublic(mine) } : m));
     }
@@ -125,9 +133,10 @@ function fitAnnounce(before, after) {
 function resetFitness() {
   fitData = null;
   fitCouple = null;
+  fitHub = null;
   closeFitCelebrate(false);
   ["fitChallenges", "fitCustomList", "fitPartner", "fitWardrobe", "fitRecent", "fitForms", "fitRules", "fitAscend",
-    "fitNextForm", "fitUnlocks", "fitRestList"].forEach(id => {
+    "fitNextForm", "fitUnlocks", "fitRestList", "fitTogetherWeek", "fitEvents", "fitCoupleList", "fitBadges"].forEach(id => {
     if (fEl(id)) fEl(id).innerHTML = "";
   });
   if (fEl("homeFitLevel")) fEl("homeFitLevel").textContent = "—";
@@ -152,6 +161,7 @@ function renderFitness() {
   renderFitForms();
   renderFitRules();
   renderFitAscend();
+  renderFitTogether();
   fitArtStart();
 }
 
@@ -455,8 +465,11 @@ async function fitAction(run, success) {
     if (success) showToast(success, "good");
     const mine = await fitRpc("get_my_fitness");
     fitData = mine;
+    const hubBefore = fitHub;
+    fitHub = await fitRpc("get_couple_hub").catch(() => fitHub);
     renderFitness();
     if (before) fitAnnounce(before, mine);
+    fitAnnounceHub(hubBefore, fitHub);
     return true;
   } catch (error) {
     showToast(uiError(error), "error");
@@ -609,3 +622,236 @@ document.addEventListener("keydown", event => {
 document.addEventListener("innertab", event => {
   if (event.detail?.name === "fit") fitArtStart();
 });
+
+/* ------------------------------ together: couple challenges, achievements, events ------------------------------ */
+
+const FIT_KIND_UNIT = { minutes: "min", seconds: "s", steps: "steps", reps: "reps", active_days: "active days" };
+const FIT_STATUS_LABEL = {
+  invited: "Proposed", active: "On", completed: "Done", expired: "Ended", declined: "Declined", cancelled: "Stopped"
+};
+
+function fitPartnerName() {
+  return (fitHub?.members || []).find(m => !m.is_me)?.name || "your partner";
+}
+
+function fitAnnounceHub(before, after) {
+  if (!before || !after) return;
+  const was = new Map((before.challenges || []).map(c => [c.id, c.status]));
+  (after.challenges || []).filter(c => c.status === "completed" && was.has(c.id) && was.get(c.id) !== "completed")
+    .forEach(c => showToast(`💞 ${c.title}: done together! +${c.exp} EXP each`, "good", 4500));
+}
+
+function renderFitTogether() {
+  if (!fitHub) return;
+  const pending = (fitHub.challenges || []).some(c => c.can_respond);
+  const dot = fEl("fitTogetherDot");
+  if (dot) dot.hidden = !pending;
+  fEl("fitTabTogether")?.setAttribute("aria-label", pending ? "Together (a challenge is waiting for your answer)" : "Together");
+  renderFitWeek();
+  renderFitEvents();
+  renderFitCoupleList();
+  renderFitBadges();
+  const form = fEl("fitCoupleForm");
+  if (form) {
+    const blocked = !fitHub.has_partner;
+    form.querySelectorAll("input, select, button").forEach(el => { el.disabled = blocked; });
+    if (blocked) fEl("fitCoupleNew").open = false;
+    fEl("fitCoupleNew").querySelector("summary").textContent = blocked
+      ? "＋ Propose a challenge (once your partner joins)" : "＋ Propose a challenge";
+  }
+}
+
+function renderFitWeek() {
+  const hub = fitHub;
+  const t = hub.together || {};
+  const members = hub.members || [];
+  const cell = (label, value) => `<div><dt>${uiEscape(label)}</dt><dd>${value}</dd></div>`;
+  const person = m => `
+    <li class="fit-person ${m.is_me ? "me" : "partner"}">
+      <b>${uiEscape(m.is_me ? "You" : m.name || "Partner")}</b>
+      <span>Level ${m.level} · ${FIT_FORM_LOOK[m.form?.key]?.emoji || ""} ${uiEscape(m.form?.name || "Normal")}</span>
+      <span>${m.active_days_week} / 7 active days</span>
+      <span class="home-muted">${m.week
+        ? `${uiNum(m.week.minutes)} min · ${uiNum(m.week.steps)} steps · ${uiNum(m.week.reps)} reps`
+        : "Minutes and steps are private"}</span>
+    </li>`;
+  fEl("fitTogetherWeek").innerHTML = `
+    <dl class="fit-facts">
+      ${cell("Both active", hub.has_partner ? `${t.both_active_days_week ?? 0} / 7 days` : "—")}
+      ${cell("Combined level", uiNum(t.combined_level))}
+      ${cell("Together", t.visible && t.week ? `${uiNum(t.week.minutes)} min` : "—")}
+    </dl>
+    <ul class="fit-people">${members.map(person).join("")}</ul>
+    ${hub.has_partner && !t.visible ? `<p class="home-muted">Combined minutes and steps show when you both share your health summary
+      (🥗 Health → Profile → Sharing).</p>` : ""}
+    ${hub.has_partner ? "" : `<p class="home-muted">Invite your partner from ⚙️ Settings to do challenges together.</p>`}`;
+}
+
+function renderFitEvents() {
+  const events = fitHub.events || [];
+  fEl("fitEvents").innerHTML = events.length ? `
+    <section class="home-card fit-events" aria-labelledby="fitEventsTitle">
+      <h2 id="fitEventsTitle">🎉 Events</h2>
+      <ul class="fit-challenges">${events.map(e => `
+        <li class="fit-event ${e.active ? "on" : ""}">
+          <div class="fit-challenge-head">
+            <span aria-hidden="true">${uiEscape(e.emoji)}</span>
+            <b>${uiEscape(e.name)}</b>
+            ${Number(e.exp_multiplier) > 1 ? `<span class="fit-exp">${uiNum(e.exp_multiplier, 2)}× EXP</span>` : ""}
+          </div>
+          ${e.description ? `<p class="home-muted">${uiEscape(e.description)}</p>` : ""}
+          <div class="fit-challenge-foot">
+            <span class="home-muted">${e.active ? `Until ${uiDayLabel(e.ends_on)}` : `Starts ${uiDayLabel(e.starts_on)}`}</span>
+            ${e.active && e.challenge && fitHub.has_partner ? `<button type="button" class="upload-btn"
+              onclick="startEventChallenge('${e.id}')">Start “${uiEscape(e.challenge.title)}”</button>` : ""}
+          </div>
+        </li>`).join("")}</ul>
+    </section>` : "";
+}
+
+function fitCoupleProgress(c) {
+  const parts = c.progress || [];
+  const unit = FIT_KIND_UNIT[c.kind] || "";
+  if (!parts.length) return "";
+  if (c.mode === "together") {
+    const total = parts.reduce((sum, p) => sum + Number(p.value || 0), 0);
+    const segments = parts.map(p => {
+      const pct = Math.min(100, (Number(p.value || 0) / Math.max(1, c.target)) * 100);
+      return `<span class="${p.is_me ? "me" : "partner"}" style="width:${pct}%"></span>`;
+    }).join("");
+    const pct = Math.min(100, Math.round((total / Math.max(1, c.target)) * 100));
+    return `
+      <div class="fit-bar small fit-bar-split" role="progressbar" aria-label="${uiEscape(c.title)}: together"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"
+           aria-valuetext="${uiNum(total)} of ${uiNum(c.target)} ${unit}">${segments}</div>
+      <p class="fit-split-key">${parts.map(p => `<span class="${p.is_me ? "me" : "partner"}">${uiEscape(p.is_me ? "You" : p.name || "Partner")}
+        ${uiNum(p.value)}</span>`).join("")} <span class="home-muted">· ${uiNum(Math.min(total, c.target))} / ${uiNum(c.target)} ${unit}</span></p>`;
+  }
+  return parts.map(p => {
+    const pct = Math.min(100, Math.round((Number(p.value || 0) / Math.max(1, c.target)) * 100));
+    const who = p.is_me ? "You" : p.name || "Partner";
+    return `
+      <div class="fit-each ${p.is_me ? "me" : "partner"}">
+        <span>${uiEscape(who)}: ${uiNum(Math.min(Number(p.value || 0), c.target))} / ${uiNum(c.target)} ${unit}</span>
+        <div class="fit-bar small" role="progressbar" aria-label="${uiEscape(c.title)}: ${uiEscape(who)}"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
+      </div>`;
+  }).join("");
+}
+
+function renderFitCoupleList() {
+  const list = fitHub.challenges || [];
+  const partner = uiEscape(fitPartnerName());
+  fEl("fitCoupleList").innerHTML = list.length ? list.map(c => {
+    const what = `${uiNum(c.target)} ${FIT_KIND_UNIT[c.kind]}${c.activity !== "any" && c.kind !== "steps" && c.kind !== "active_days" ? ` of ${uiEscape(c.activity)}` : ""}
+      ${c.mode === "together" ? "together" : "each"} in ${c.days} day${c.days === 1 ? "" : "s"}`;
+    let foot = "";
+    if (c.status === "invited" && c.can_respond) {
+      foot = `<span class="home-muted">${partner} proposed this</span>
+        <span class="fit-actions">
+          <button type="button" class="upload-btn" onclick="answerCoupleChallenge('${c.id}', true)">Accept</button>
+          <button type="button" onclick="answerCoupleChallenge('${c.id}', false)">Decline</button>
+        </span>`;
+    } else if (c.status === "invited") {
+      foot = `<span class="home-muted">Waiting for ${partner} to accept</span>
+        <button type="button" class="link-btn" onclick="stopCoupleChallenge('${c.id}', false)">Withdraw</button>`;
+    } else if (c.status === "active") {
+      foot = `<span class="home-muted">${c.days_left} day${c.days_left === 1 ? "" : "s"} left · +${c.exp} EXP each</span>
+        <button type="button" class="link-btn" onclick="stopCoupleChallenge('${c.id}', true)">Stop</button>`;
+    } else if (c.status === "completed") {
+      foot = `<span class="fit-done-note">🎉 Done ${uiDayLabel(c.completed_on)} · +${c.exp} EXP each</span>`;
+    }
+    return `
+      <li class="fit-challenge fit-couple ${c.status}" data-id="${c.id}">
+        <div class="fit-challenge-head">
+          <span class="fit-diff fit-status-${c.status}">${FIT_STATUS_LABEL[c.status] || c.status}</span>
+          <b>${c.event ? `${uiEscape(c.event.emoji)} ` : ""}${uiEscape(c.title)}</b>
+        </div>
+        <p class="home-muted fit-couple-what">${what}</p>
+        ${c.status === "active" || c.status === "completed" ? fitCoupleProgress(c) : ""}
+        <div class="fit-challenge-foot">${foot}</div>
+      </li>`;
+  }).join("") : `<li class="ui-state ui-state-empty">🌱 No couple challenges yet. Propose one below!</li>`;
+}
+
+function renderFitBadges() {
+  const all = fitHub.achievements || [];
+  const badge = (a, unlockedAt, who) => `
+    <li class="fit-badge ${unlockedAt ? "got" : ""}" title="${uiEscape(a.description)}">
+      <span class="fit-badge-emoji" aria-hidden="true">${uiEscape(a.emoji)}</span>
+      <b>${uiEscape(a.name)}</b>
+      <small>${unlockedAt ? `${who ? `${uiEscape(who)} · ` : ""}${uiDayLabel(String(unlockedAt).slice(0, 10), { day: "numeric", month: "short" })}`
+        : uiEscape(a.description)}</small>
+      <span class="visually-hidden">${unlockedAt ? "Unlocked" : "Locked"}</span>
+    </li>`;
+  const couple = all.filter(a => a.scope === "couple");
+  const personal = all.filter(a => a.scope === "person");
+  const partner = fitPartnerName();
+  const count = list => list.filter(x => x).length;
+  fEl("fitBadges").innerHTML = `
+    <h3>Together <small class="home-muted">${count(couple.map(a => a.unlocked?.couple))} / ${couple.length}</small></h3>
+    <ul class="fit-badges">${couple.map(a => badge(a, a.unlocked?.couple)).join("")}</ul>
+    <h3>Yours <small class="home-muted">${count(personal.map(a => a.unlocked?.me))} / ${personal.length}</small></h3>
+    <ul class="fit-badges">${personal.map(a => badge(a, a.unlocked?.me)).join("")}</ul>
+    ${fitHub.has_partner ? `
+      <h3>${uiEscape(partner)} <small class="home-muted">${count(personal.map(a => a.unlocked?.partner))} / ${personal.length}</small></h3>
+      <ul class="fit-badges">${personal.filter(a => a.unlocked?.partner).map(a => badge(a, a.unlocked.partner)).join("")
+        || `<li class="home-muted">None yet.</li>`}</ul>` : ""}`;
+}
+
+function syncCoupleForm() {
+  const kind = fEl("fitCoupleKind").value;
+  fEl("fitCoupleActivityField").hidden = kind === "steps" || kind === "active_days";
+  const target = fEl("fitCoupleTarget");
+  target.placeholder = { minutes: "150", steps: "50000", reps: "300", seconds: "600", active_days: "3" }[kind];
+  target.max = kind === "active_days" ? fEl("fitCoupleDays").value : "";
+}
+
+function fitHubAction(run, success) {
+  return fitAction(run, success);
+}
+
+async function submitCoupleChallenge(event) {
+  event.preventDefault();
+  const kind = fEl("fitCoupleKind").value;
+  const target = Math.round(Number(fEl("fitCoupleTarget").value));
+  if (!target || target < 1) {
+    showToast("Enter a target.", "error");
+    fEl("fitCoupleTarget").focus();
+    return false;
+  }
+  const ok = await fitHubAction(() => fitRpc("create_couple_challenge", {
+    p_title: fEl("fitCoupleName").value.trim() || null,
+    p_kind: kind,
+    p_activity: fEl("fitCoupleActivity").value.trim() || null,
+    p_mode: document.querySelector('input[name="fitCoupleMode"]:checked')?.value || "together",
+    p_target: target,
+    p_days: Number(fEl("fitCoupleDays").value),
+    p_event_id: null
+  }), `💌 Sent to ${fitPartnerName()}`);
+  if (ok) {
+    fEl("fitCoupleForm").reset();
+    fEl("fitCoupleNew").open = false;
+    syncCoupleForm();
+  }
+  return false;
+}
+
+function startEventChallenge(eventId) {
+  return fitHubAction(() => fitRpc("create_couple_challenge", {
+    p_title: null, p_kind: null, p_activity: null, p_mode: null, p_target: null, p_days: null, p_event_id: eventId
+  }), `💌 Sent to ${fitPartnerName()}`);
+}
+
+function answerCoupleChallenge(id, accept) {
+  return fitHubAction(() => fitRpc("respond_couple_challenge", { p_id: id, p_accept: accept }),
+    accept ? "🤝 Challenge on! It starts today." : "Declined");
+}
+
+function stopCoupleChallenge(id, active) {
+  if (active && !window.confirm("Stop this challenge for both of you?")) return false;
+  return fitHubAction(() => fitRpc("cancel_couple_challenge", { p_id: id }), active ? "Challenge stopped" : "Proposal withdrawn");
+}
+
+document.addEventListener("DOMContentLoaded", () => { if (fEl("fitCoupleKind")) syncCoupleForm(); });
+if (document.readyState !== "loading" && fEl("fitCoupleKind")) syncCoupleForm();

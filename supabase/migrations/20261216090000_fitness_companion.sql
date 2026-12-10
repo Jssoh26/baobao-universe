@@ -22,7 +22,7 @@
 --     public.equip_fitness_item, public.add_custom_challenge, public.archive_custom_challenge,
 --     public.ascend_fitness, public.fitness_level_for, public.fitness_exp_for_level, public._fitness_rule,
 --     public._fitness_sync, public._fitness_day_stats, public._fitness_active_days, public._fitness_streak,
---     public._fitness_inactive_run, public._fitness_progress, public._fitness_is_rest,
+--     public._fitness_inactive_run, public._fitness_day_multiplier, public._fitness_extra_awards, public._fitness_progress, public._fitness_is_rest,
 --     public._fitness_form, public._fitness_view, public._fitness_companion, public._fitness_make_challenges;
 --   drop table if exists public.fitness_exp_ledger, public.fitness_inventory, public.daily_challenges,
 --     public.custom_challenges, public.fitness_rest_days, public.fitness_companions, public.fitness_rewards,
@@ -466,6 +466,25 @@ begin
 end;
 $$;
 
+-- Hooks for later migrations (couple challenges and events replace these).
+create or replace function public._fitness_day_multiplier(p_couple_id uuid, p_day date)
+returns numeric
+language sql stable security definer
+set search_path = ''
+as $$
+  select 1::numeric;
+$$;
+
+create or replace function public._fitness_extra_awards(p_user_id uuid, p_couple_id uuid, p_since date)
+returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  return;
+end;
+$$;
+
 -- ---------------------------------------------------------------------------
 -- The sync: turns logs into ledger rows, idempotently.
 -- Recomputes from a week before the last sync (late logs count), never
@@ -499,7 +518,12 @@ declare
   v_form text;
   v_ch record;
   v_progress numeric;
+  v_mult numeric;
 begin
+  -- Lock order: the couple first, then the person. Both partners' syncs
+  -- (and couple challenge settlement) take the couple lock first, so they
+  -- queue instead of deadlocking.
+  perform pg_advisory_xact_lock(hashtext('couple-fitness:' || v_c.couple_id::text));
   perform pg_advisory_xact_lock(hashtext('fitness:' || p_user_id::text));
   select * into v_c from public.fitness_companions where user_id = p_user_id;
   v_from := greatest(v_c.started_on, coalesce(v_c.last_ascended_on + 1, v_c.started_on),
@@ -520,6 +544,11 @@ begin
       'food', case when (v_stats ->> 'food')::boolean then public._fitness_rule('food_logged') else 0 end,
       'water', case when (v_stats ->> 'water_goal')::boolean then public._fitness_rule('water_goal') else 0 end);
     v_amount := (select sum(value::numeric)::integer from jsonb_each_text(v_detail));
+    v_mult := public._fitness_day_multiplier(v_c.couple_id, v_day);
+    if v_amount > 0 and v_mult > 1 then
+      v_amount := round(v_amount * v_mult)::integer;
+      v_detail := v_detail || jsonb_build_object('multiplier', v_mult);
+    end if;
     if v_amount > 0 then
       insert into public.fitness_exp_ledger (user_id, day, source_key, amount, reason, detail)
       values (p_user_id, v_day, 'day:' || v_day, v_amount, 'Daily activity', v_detail || jsonb_build_object('stats', v_stats))
@@ -600,7 +629,8 @@ begin
     v_day := v_day + 1;
   end loop;
 
-  -- Level, form and rewards.
+  -- Awards from other features (couple challenges), then level, form and rewards.
+  perform public._fitness_extra_awards(p_user_id, v_c.couple_id, coalesce(v_c.last_ascended_on + 1, v_c.started_on));
   select coalesce(sum(amount), 0) into v_total from public.fitness_exp_ledger where user_id = p_user_id;
   v_level := public.fitness_level_for(v_total);
   select count(distinct d) into v_active30 from (
@@ -977,6 +1007,7 @@ end;
 $$;
 
 revoke all on function public._fitness_rule(text), public._fitness_active_days(uuid, date, date),
+  public._fitness_day_multiplier(uuid, date), public._fitness_extra_awards(uuid, uuid, date),
   public._fitness_streak(date, date[], smallint[], date[], date), public._fitness_inactive_run(date, date[], smallint[], date[], date), public._fitness_is_rest(uuid, date, smallint[]),
   public._fitness_day_stats(uuid, date), public._fitness_progress(uuid, date, text, text, uuid),
   public._fitness_form(integer, integer), public._fitness_companion(uuid),

@@ -1131,6 +1131,7 @@
     <button type="button" role="tab" id="fitTabCompanion" aria-controls="fitPanelCompanion" data-tab="companion"><span aria-hidden="true">🐻</span> Companion</button>
     <button type="button" role="tab" id="fitTabChallenges" aria-controls="fitPanelChallenges" data-tab="challenges"><span aria-hidden="true">🎯</span> Challenges</button>
     <button type="button" role="tab" id="fitTabWardrobe" aria-controls="fitPanelWardrobe" data-tab="wardrobe"><span aria-hidden="true">🎒</span> Wardrobe</button>
+    <button type="button" role="tab" id="fitTabTogether" aria-controls="fitPanelTogether" data-tab="together"><span aria-hidden="true">💞</span> Together<i class="fit-tab-dot" id="fitTogetherDot" hidden></i></button>
     <button type="button" role="tab" id="fitTabJourney" aria-controls="fitPanelJourney" data-tab="journey"><span aria-hidden="true">🗺️</span> Journey</button>
   </div>
 
@@ -1215,6 +1216,66 @@
       <p class="home-muted">Styles are yours to choose, any day. New items unlock with levels, forms and ascension.</p>
     </section>
     <div id="fitWardrobe" class="fit-wardrobe"></div>
+  </div>
+
+  <div id="fitPanelTogether" class="tab-panel" role="tabpanel" aria-labelledby="fitTabTogether" hidden>
+    <section class="home-card" aria-labelledby="fitWeekTitle">
+      <h2 id="fitWeekTitle">💞 This week together</h2>
+      <div id="fitTogetherWeek"></div>
+    </section>
+    <div id="fitEvents"></div>
+    <section class="home-card" aria-labelledby="fitCoupleTitle">
+      <h2 id="fitCoupleTitle">🤝 Couple challenges</h2>
+      <p class="home-muted">Propose one, your partner accepts, and it starts that day. Finishing it earns you both EXP.</p>
+      <ul id="fitCoupleList" class="fit-challenges"></ul>
+      <details class="fit-new-couple" id="fitCoupleNew">
+        <summary>＋ Propose a challenge</summary>
+        <form id="fitCoupleForm" class="fit-custom-form" onsubmit="return submitCoupleChallenge(event)" novalidate>
+          <div class="fit-field">
+            <label class="gate-label" for="fitCoupleKind">What counts</label>
+            <select id="fitCoupleKind" onchange="syncCoupleForm()">
+              <option value="minutes">Minutes of activity</option>
+              <option value="steps">Steps</option>
+              <option value="reps">Reps</option>
+              <option value="seconds">Seconds (e.g. plank)</option>
+              <option value="active_days">Active days</option>
+            </select>
+          </div>
+          <div class="fit-field" id="fitCoupleActivityField">
+            <label class="gate-label" for="fitCoupleActivity">Activity (empty = any)</label>
+            <input id="fitCoupleActivity" type="text" maxlength="40" list="fitActivityList" placeholder="e.g. walk" autocomplete="off">
+          </div>
+          <fieldset class="fit-field fit-mode">
+            <legend class="gate-label">How</legend>
+            <label><input type="radio" name="fitCoupleMode" value="together" checked> Together (combined)</label>
+            <label><input type="radio" name="fitCoupleMode" value="each"> Each of us</label>
+          </fieldset>
+          <div class="fit-field">
+            <label class="gate-label" for="fitCoupleTarget">Target</label>
+            <input id="fitCoupleTarget" type="number" min="1" inputmode="numeric" required>
+          </div>
+          <div class="fit-field">
+            <label class="gate-label" for="fitCoupleDays">For</label>
+            <select id="fitCoupleDays">
+              <option value="1">1 day</option>
+              <option value="3">3 days</option>
+              <option value="7" selected>7 days</option>
+              <option value="14">14 days</option>
+              <option value="30">30 days</option>
+            </select>
+          </div>
+          <div class="fit-field">
+            <label class="gate-label" for="fitCoupleName">Name (optional)</label>
+            <input id="fitCoupleName" type="text" maxlength="60" placeholder="Weekend walks" autocomplete="off">
+          </div>
+          <button class="upload-btn" type="submit">Send to my partner</button>
+        </form>
+      </details>
+    </section>
+    <section class="home-card" aria-labelledby="fitBadgesTitle">
+      <h2 id="fitBadgesTitle">🏅 Achievements</h2>
+      <div id="fitBadges"></div>
+    </section>
   </div>
 
   <div id="fitPanelJourney" class="tab-panel" role="tabpanel" aria-labelledby="fitTabJourney" hidden>

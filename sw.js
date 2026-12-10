@@ -3,7 +3,7 @@
 // fetched fresh first (so updates show at once); the cached copy is only a
 // fallback when offline. Nothing from Supabase or other sites is touched,
 // and nothing private is cached: only this site's own files.
-const CACHE = "baobao-shell-v7";
+const CACHE = "baobao-shell-v8";
 const SHELL = [
   "./", "index.html", "style.css", "supabase.js", "script.js", "exercise.js", "exercise-charts.js", "ui.js", "health.js", "health-charts.js", "fitness-art.js", "fitness.js", "pet.js", "music.js", "calendar.js", "tabs.js", "phone-widget.js", "app.js", "pwa.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png",

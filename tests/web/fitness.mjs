@@ -127,7 +127,7 @@ try {
   await ana.locator(`#fitChallenges [data-id="${plank.id}"] button[type=submit]`).click();
   await ana.waitForSelector(`#fitChallenges [data-id="${plank.id}"].done`);
   await dismissCelebration(ana);
-  await ana.waitForSelector(".toast", { hasText: /done! \+25 EXP/ });
+  await ana.locator(".toast", { hasText: /done! \+25 EXP/ }).first().waitFor();
   const afterPlank = await fit(ANA);
   assert.ok(afterPlank.challenges.find((c) => c.id === plank.id).done, "plank done on the server");
   // First activity today: active-day EXP + the challenge + whole minutes of plank.
@@ -177,7 +177,7 @@ try {
   assert.equal(await crown.getAttribute("aria-disabled"), "true");
   assert.match(await crown.textContent(), /Level 250/);
   await crown.dispatchEvent("click"); // aria-disabled: still tappable for the unlock hint
-  await ana.waitForSelector(".toast", { hasText: /Crown: Level 250 to unlock/ });
+  await ana.locator(".toast", { hasText: /Crown: Level 250 to unlock/ }).first().waitFor();
   const forced = await ana.evaluate(() => db.rpc("equip_fitness_item", { p_slot: "head", p_key: "crown" }).then((r) => r.error?.message));
   assert.match(forced || "", /Unlock it first/, "the server refuses locked items");
   await ana.locator("#fitPanelWardrobe").screenshot({ path: path.join(shots, "fit-wardrobe-desktop.png") });
@@ -185,7 +185,7 @@ try {
   // --- Journey: weekly rest day, a one-off rest day, recent EXP, rules.
   await ana.click("#fitTabJourney");
   await ana.locator(".fit-weekday", { hasText: "Mon" }).click();
-  await ana.waitForSelector(".toast", { hasText: /Weekly rest days saved/ });
+  await ana.locator(".toast", { hasText: /Weekly rest days saved/ }).first().waitFor();
   assert.deepEqual((await fit(ANA)).rest_weekdays, [1]);
   const tomorrow = (() => { const d = new Date(`${today}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); })();
   await ana.fill("#fitRestDate", tomorrow);

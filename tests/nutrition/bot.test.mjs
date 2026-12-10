@@ -135,39 +135,39 @@ test("parsing and cleaning", () => {
 });
 
 test("setup: two couples, a health profile, consent-based linking", async () => {
-  await h.webRpc("fern@t", "create_couple", { p_name: "F", p_timezone: "Asia/Singapore", p_display_name: "Fern" });
-  const invite = (await h.asUser("fern@t", "select token from public.create_couple_invite(72)"))[0].token;
-  await h.webRpc("gus@t", "accept_couple_invite", { p_token: invite, p_display_name: "Gus" });
-  await h.webRpc("hal@t", "create_couple", { p_name: "H", p_timezone: "Europe/London", p_display_name: "Hal" });
-  await h.webRpc("fern@t", "save_my_health_profile", { p: {
+  await h.webRpc("nb-fern@t", "create_couple", { p_name: "F", p_timezone: "Asia/Singapore", p_display_name: "Fern" });
+  const invite = (await h.asUser("nb-fern@t", "select token from public.create_couple_invite(72)"))[0].token;
+  await h.webRpc("nb-gus@t", "accept_couple_invite", { p_token: invite, p_display_name: "Gus" });
+  await h.webRpc("nb-hal@t", "create_couple", { p_name: "H", p_timezone: "Europe/London", p_display_name: "Hal" });
+  await h.webRpc("nb-fern@t", "save_my_health_profile", { p: {
     birth_date: "1995-03-01", sex: "female", height_cm: 165, weight_kg: 60, activity_level: "moderate", goal: "maintain",
     allergies: ["peanuts"],
   } });
 
-  await assert.rejects(h.webRpc("fern@t", "create_food_bot_code", { p_purpose: "nutrition", p_consent: false }), /agree/);
-  const fernCode = (await h.webRpc("fern@t", "create_food_bot_code", { p_purpose: "nutrition", p_consent: true })).code;
+  await assert.rejects(h.webRpc("nb-fern@t", "create_food_bot_code", { p_purpose: "nutrition", p_consent: false }), /agree/);
+  const fernCode = (await h.webRpc("nb-fern@t", "create_food_bot_code", { p_purpose: "nutrition", p_consent: true })).code;
   await send({ message: message({ from: fern, chat: dm(fern), text: `/start ${fernCode}` }) });
   assert.match(telegram.lastText(), /Linked! Hi Fern/);
 
-  const exerciseCode = (await h.webRpc("gus@t", "create_telegram_link_code", { p_purpose: "account" })).code;
+  const exerciseCode = (await h.webRpc("nb-gus@t", "create_telegram_link_code", { p_purpose: "account" })).code;
   await send({ message: message({ from: gus, chat: dm(gus), text: `/start ${exerciseCode}` }) });
   assert.match(telegram.lastText(), /invalid, used or expired/, "an exercise-bot code does not link the food bot");
 
-  const gusCode = (await h.webRpc("gus@t", "create_food_bot_code", { p_purpose: "nutrition", p_consent: true })).code;
+  const gusCode = (await h.webRpc("nb-gus@t", "create_food_bot_code", { p_purpose: "nutrition", p_consent: true })).code;
   await send({ message: message({ from: gus, chat: group(-1), text: `/link ${gusCode}` }) });
   assert.match(telegram.lastText(), /private chat/, "personal codes are refused in groups");
   await send({ message: message({ from: gus, chat: dm(gus), text: `/link ${gusCode}` }) });
   assert.match(telegram.lastText(), /Linked! Hi Gus/);
 
-  const halCode = (await h.webRpc("hal@t", "create_food_bot_code", { p_purpose: "nutrition", p_consent: true })).code;
+  const halCode = (await h.webRpc("nb-hal@t", "create_food_bot_code", { p_purpose: "nutrition", p_consent: true })).code;
   await send({ message: message({ from: hal, chat: dm(hal), text: `/start ${halCode}` }) });
 
-  const groupCode = (await h.webRpc("fern@t", "create_food_bot_code", { p_purpose: "nutrition_group", p_consent: true })).code;
+  const groupCode = (await h.webRpc("nb-fern@t", "create_food_bot_code", { p_purpose: "nutrition_group", p_consent: true })).code;
   await send({ message: message({ from: fern, chat: groupF, text: `/linkgroup@BaobaoFoodBot ${groupCode}` }) });
   assert.match(telegram.lastText(), /now linked to <b>F<\/b>/);
 
-  ids.target = (await h.webRpc("fern@t", "get_my_health")).target.calories; // depends on age today
-  const status = await h.webRpc("fern@t", "my_food_bot_status");
+  ids.target = (await h.webRpc("nb-fern@t", "get_my_health")).target.calories; // depends on age today
+  const status = await h.webRpc("nb-fern@t", "my_food_bot_status");
   assert.equal(status.linked, true);
   assert.equal(status.group_linked, true);
 });
@@ -209,7 +209,7 @@ test("photo → estimate card → confirm saves once", async () => {
   assert.match(card.text, /fibre \?/, "unknown fibre shows ?, not 0");
   const buttons = keyboardData(card);
   assert.equal(buttons.length, 3);
-  assert.equal((await entriesFor("fern@t")).length, 0, "nothing saved before Confirm");
+  assert.equal((await entriesFor("nb-fern@t")).length, 0, "nothing saved before Confirm");
 
   const draft = await pendingDraft(fern.id);
   ids.fernDraft = draft.id;
@@ -223,7 +223,7 @@ test("photo → estimate card → confirm saves once", async () => {
 
   await send(callback(fern, cardMessage(dm(fern), card.message_id), `fd:ok:${draft.id}`));
   assert.equal(lastCall("answerCallbackQuery").text, "Already saved");
-  const entries = await entriesFor("fern@t");
+  const entries = await entriesFor("nb-fern@t");
   assert.equal(entries.length, 1, "double-tapping Confirm saves once");
   assert.equal(Number(entries[0].kcal), 690);
   assert.equal(entries[0].source, "telegram");
@@ -273,7 +273,7 @@ test("edit: half portion, remove an item, typed correction; discard saves nothin
 
   await send(callback(gus, cardMessage(dm(gus), 1), `fd:no:${draft.id}`));
   assert.match(lastCall("editMessageText").text, /Discarded. Nothing was saved/);
-  assert.equal((await entriesFor("gus@t")).length, 0);
+  assert.equal((await entriesFor("nb-gus@t")).length, 0);
   await send(callback(gus, card, `fd:ok:${draft.id}`));
   assert.match(lastCall("answerCallbackQuery").text, /discarded/);
 });
@@ -294,10 +294,10 @@ test("group: only addressed photos, attributed to the sender, partner cannot con
   await send(callback(fern, cardMessage(groupF, card.message_id), `fd:ok:${draft.id}`));
   assert.match(lastCall("answerCallbackQuery").text, /Only the person who sent this/);
   assert.equal(lastCall("answerCallbackQuery").show_alert, true);
-  assert.equal((await entriesFor("gus@t")).length, 0, "the partner's tap saved nothing");
+  assert.equal((await entriesFor("nb-gus@t")).length, 0, "the partner's tap saved nothing");
 
   await send(callback(gus, cardMessage(groupF, card.message_id), `fd:ok:${draft.id}`));
-  const entries = await entriesFor("gus@t");
+  const entries = await entriesFor("nb-gus@t");
   assert.equal(entries.length, 1);
   assert.equal(entries[0].meal, "dinner");
 
@@ -334,7 +334,7 @@ test("AI outages, refusals, not-food and missing key all fall back to manual log
 });
 
 test("rate limit stops AI calls per person", async () => {
-  const halId = await h.user("hal@t");
+  const halId = await h.user("nb-hal@t");
   await h.pool.query("insert into public.nutrition_ai_usage (user_id) select $1 from generate_series(1, 12)", [halId]);
   const before = anthropic.requests.length;
   await send({ message: photoMessage({ from: hal, chat: dm(hal) }) });
@@ -391,7 +391,7 @@ test("/edit: remove with confirmation, fix with a new estimate", async () => {
   assert.match(telegram.lastText(), /New estimate for Fern[\s\S]*Confirm to replace/);
   const replace = await pendingDraft(fern.id);
   await send(callback(fern, cardMessage(dm(fern), 1), `fd:ok:${replace.id}`));
-  const entries = await entriesFor("fern@t");
+  const entries = await entriesFor("nb-fern@t");
   assert.equal(entries.length, 2, "fixing replaces the meal instead of adding one");
   assert.deepEqual(entries.map((e) => Number(e.kcal)).sort((a, b) => a - b), [290, 690]);
 
@@ -401,7 +401,7 @@ test("/edit: remove with confirmation, fix with a new estimate", async () => {
   assert.match(telegram.lastText(), /^Remove lunch/);
   await send(callback(fern, cardMessage(dm(fern), 1), removeOld.replace("fe:rm:", "fe:ry:")));
   assert.equal(lastCall("answerCallbackQuery").text, "Removed");
-  assert.equal((await entriesFor("fern@t")).length, 1);
+  assert.equal((await entriesFor("nb-fern@t")).length, 1);
 });
 
 test("webhook rejects requests without Telegram's secret", async () => {
@@ -416,7 +416,7 @@ test("webhook rejects requests without Telegram's secret", async () => {
 });
 
 test("unlinking on the website stops the bot for that person", async () => {
-  await h.webRpc("hal@t", "unlink_my_food_bot");
+  await h.webRpc("nb-hal@t", "unlink_my_food_bot");
   await send({ message: message({ from: hal, chat: dm(hal), text: "/today" }) });
   assert.match(telegram.lastText(), /don't know you yet/);
   assert.equal(anthropic.pending(), 0, "every queued AI reply was used");
