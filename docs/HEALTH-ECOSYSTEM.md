@@ -32,7 +32,7 @@ overflow narrow cards (fixed globally in Phase 7).
    * Server-side calculation: Mifflin-St Jeor BMR × activity factor = TDEE. A gentle goal adjustment (at most −20% / −500 kcal, never below the higher of BMR and a 1,200/1,500 kcal floor). Protein by body weight, fat 30%, carbs fill the rest, WHO limits for sugar, sodium and saturated fat. Under-18s get no calorie target.
    * Exercise calories: `exercise_kcal(slug, reps, weight)` in SQL (MET-style per-rep values, scaled by latest weight).
 2. `20261215090000_nutrition_bot.sql`
-   * `nutrition_links` (consent time, separate from the exercise bot link), `nutrition_bot_groups`, `nutrition_updates` (de-dupe), `food_drafts` (pending AI estimates: confirm/edit/discard, expire after 24 h; only Telegram's `file_id` is kept, never the photo), `nutrition_ai_usage` (rate limits).
+   * `nutrition_links` (consent time, separate from the exercise bot link), `nutrition_groups`, `nutrition_link_codes` (hashed, 10 minutes, single use, only made after consent), `nutrition_updates` (de-dupe), `nutrition_sessions` (multi-step replies), `food_drafts` (pending AI estimates: confirm/edit/discard within 24 h; only Telegram's `file_id` is kept, cleared once decided, and drafts are deleted after 7 days; never the photo), `nutrition_ai_usage` (12 AI calls an hour and 50 a day per person).
 3. `20261216090000_fitness_companion.sql`
    * `exp_rules` (configurable EXP values), `exp_ledger` (unique `source_key` per person = no double awards), `fitness_companions` (style, equipped items, rest days, ascension).
    * `fitness_rewards` + `fitness_inventory`, `challenge_templates` + `daily_challenges` + `custom_challenges`, `activity_logs` (seconds, minutes and steps).
@@ -51,7 +51,10 @@ come back as `null` (shown grey), never as zero.
 * A separate Edge Function, `nutrition-bot`, with its own bot token. It shares only the `_shared` helpers.
 * Linking: the website makes a code once the person ticks a consent box. The box explains that photos are sent to the AI provider for analysis and are not stored. `/start CODE` in a private chat links that Telegram account to **this bot only**.
 * A photo or text goes to Claude, which returns a structured estimate (items, portion, nutrients, confidence). The bot shows **Confirm / Edit / Discard**. Nothing is saved until Confirm. In groups, only the sender can press the buttons, and an estimate always belongs to its sender.
-* If the AI is down or unsure, the reply says so and offers manual entry (`/food 2 eggs 140 kcal 12p`).
+* Edit offers ½ or 1½ portions, removing an item, or typing a correction ("no sambal, half the rice"), which Claude applies to the current items. `/edit` fixes or removes a recent meal (removal asks first).
+* If the AI is down, refuses, is over the rate limit or isn't configured, the reply says so and offers manual entry (`/food lunch chicken rice 600, tea 90 kcal 2p`), which needs no AI.
+* Calls use the official Anthropic SDK with `claude-opus-5-5`, structured JSON output, and server-side refusal fallbacks (`fallbacks: "default"`). Every number is clamped in the function and validated again by the database.
+* In groups the bot only reacts to commands, replies to it and mentions, so photos need the caption `/food` (with BotFather privacy mode on, it can't see other messages anyway).
 * Commands: `/start /food /today /calories /protein /history /targets /edit /help`, plus plain questions ("how much protein left?").
 * Secrets live only in Supabase Function secrets: `NUTRITION_BOT_TOKEN`, `NUTRITION_BOT_USERNAME`, `NUTRITION_WEBHOOK_SECRET`, `ANTHROPIC_API_KEY`, optional `NUTRITION_AI_MODEL`.
 

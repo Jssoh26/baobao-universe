@@ -178,6 +178,33 @@ try {
   await phone.click("#healthTabFood");
   await phone.screenshot({ path: path.join(shots, "health-food-phone.png"), fullPage: true });
 
+  // --- Food bot: consent first, then a single-use code; a confirmed bot
+  // estimate shows up in the food list marked as an AI estimate.
+  await ada.click("#healthTabFood");
+  await ada.waitForFunction(() => document.querySelector("#foodBotState")?.textContent.includes("Not linked"));
+  await ada.click("#foodBotLinkButton");
+  await ada.waitForSelector(".toast-error:has-text('tick the box')");
+  assert.equal(await ada.isHidden("#foodBotCodeBox"), true, "no code without consent");
+  await ada.check("#foodBotAgree");
+  await ada.click("#foodBotLinkButton");
+  await ada.waitForSelector("#foodBotCodeBox:not([hidden])");
+  const tgId = 700000 + Math.floor(Math.random() * 1e8); // the test database is shared between runs
+  const linkCode = (await ada.textContent("#foodBotCode")).replace("/start ", "").trim();
+  assert.match(linkCode, /^[A-Z2-9]{8}$/);
+  await h.rpc("nb_link_account", { p_code: linkCode, p_telegram_user_id: tgId, p_username: "ada_tg", p_first_name: "Ada" });
+  const botDraft = await h.rpc("nb_create_draft", {
+    p_telegram_user_id: tgId, p_chat_id: tgId, p_chat_type: "private", p_message_id: 1, p_source_key: `web-test:${run}`,
+    p_source: "photo", p_file_id: "f", p_caption: null, p_items: [{ name: "Roti prata", calories: 330, protein_g: 7 }],
+    p_meal: "breakfast", p_confidence: "medium", p_notes: null, p_eaten_at: new Date().toISOString(),
+  });
+  await h.rpc("nb_confirm_draft", { p_draft_id: botDraft.id, p_telegram_user_id: tgId });
+  await ada.evaluate(() => loadHealth());
+  await ada.waitForFunction(() => document.querySelector("#foodBotState")?.textContent.includes("@ada_tg"));
+  assert.equal(await ada.isVisible("#foodBotUnlinkButton"), true);
+  await ada.waitForSelector("#foodList :text('Roti prata')");
+  assert.match(await ada.locator("#foodList li.food-entry", { hasText: "Roti prata" }).innerText(), /estimate/i, "bot meals are marked as estimates");
+  await noOverflow(ada, "food bot card");
+
   // Delete my health data.
   await ada.click("#healthTabProfile");
   ada.on("dialog", (d) => d.accept());
@@ -187,7 +214,7 @@ try {
   assert.equal((await h.webRpc(ADA, "get_my_health")).profile, null);
 
   for (const p of [ada, ben, phone]) assert.deepEqual(p.errors, [], "no page errors");
-  console.log("PASS: health page — profile/targets, overrides, meals, water/weight/activity, privacy, missing days, phone layout");
+  console.log("PASS: health page — profile/targets, overrides, meals, water/weight/activity, privacy, missing days, food bot linking, phone layout");
 } finally {
   await browser?.close();
   await backend.close?.();
