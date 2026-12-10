@@ -691,6 +691,12 @@
       </div>
 
       <div id="statsCompare" class="stats-compare"></div>
+
+      <div class="stats-block">
+        <h3 class="exercise-subhead">Reps per day</h3>
+        <div id="statsDailyChart"></div>
+      </div>
+
       <div id="statsPeople" class="stats-people"></div>
 
       <details class="stats-explainer">
@@ -702,8 +708,19 @@
           <li><b>Streaks</b> count on-time days in a row. Days with no goal (before you started, or while an exercise was removed) are skipped: they don't break a streak or add to it. An unfinished today doesn't break your current streak. Finishing it on time adds it.</li>
           <li><b>Fair play:</b> you each have your own exercises and targets, so you're compared on <i>consistency</i> (on-time rate), with average completion as the tie-breaker. Raw rep counts aren't used to rank.</li>
           <li>Fixing or removing a check-in recalculates every day after it. Target changes only affect days from when they start.</li>
+          <li><b>Calories burned</b> are a rough estimate from your reps, for a person of about 70 kg (once the calorie tracker knows your weight, it uses that). Per rep: push-up ~0.4 kcal, sit-up ~0.25, squat or lunge ~0.35, jumping jack ~0.15, burpee ~1; other exercises ~0.3. Real numbers vary with speed, form and body.</li>
         </ul>
       </details>
+    </section>
+
+    <section class="home-card stats-panel" aria-labelledby="statsMonthlyTitle">
+      <div class="stats-head">
+        <div>
+          <h2 id="statsMonthlyTitle">Monthly trend</h2>
+          <p class="home-muted">The last 12 months, including this one so far</p>
+        </div>
+      </div>
+      <div id="statsMonthly" class="stats-monthly"><p class="home-muted">Loading…</p></div>
     </section>
   </div>
 
@@ -1296,6 +1313,7 @@
 <script src="supabase.js"></script>
 <script src="script.js"></script>
 <script src="exercise.js"></script>
+<script src="exercise-charts.js"></script>
 <script src="pet.js"></script>
 <script src="music.js"></script>
 <script src="calendar.js"></script>
