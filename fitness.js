@@ -682,7 +682,7 @@ function renderFitWeek() {
       ${cell("Together", t.visible && t.week ? `${uiNum(t.week.minutes)} min` : "—")}
     </dl>
     <ul class="fit-people">${members.map(person).join("")}</ul>
-    ${hub.has_partner && !t.visible ? `<p class="home-muted">Combined minutes and steps show when you both share your health summary
+    ${hub.has_partner && !t.visible ? `<p class="home-muted fit-note">Combined minutes and steps show when you both share your health summary
       (🥗 Health → Profile → Sharing).</p>` : ""}
     ${hub.has_partner ? "" : `<p class="home-muted">Invite your partner from ⚙️ Settings to do challenges together.</p>`}`;
 }

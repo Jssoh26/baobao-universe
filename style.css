@@ -2602,6 +2602,7 @@ body.has-music-bar .section {
   display: flex;
   align-items: center;
   gap: 2px;
+  margin-left: auto;
 }
 
 .cal-agenda {
@@ -2808,6 +2809,7 @@ body.has-music-bar .section {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--s2);
   padding: 0 6px var(--s3);
 }
@@ -4687,6 +4689,11 @@ meter::-moz-meter-bar { border-radius: var(--r-pill); background: var(--accent);
     padding: 4px 2px; font-size: var(--fs-xs); line-height: 1.2;
   }
   .inner-tabs-stack [role="tab"] > span { font-size: 15px; }
+  /* Size each tab to its word, so short words give room to long ones. */
+  .inner-tabs-stack [role="tab"] { flex: 1 1 auto; }
+}
+@media (max-width: 350px) {
+  .inner-tabs-stack [role="tab"] { padding: 4px 1px; font-size: 11px; letter-spacing: -0.01em; }
 }
 
 /* Baobao Fit: together (couple challenges, achievements, events) */
@@ -4736,3 +4743,4 @@ meter::-moz-meter-bar { border-radius: var(--r-pill); background: var(--accent);
 .fit-badge b { overflow-wrap: anywhere; }
 .fit-badge small { color: var(--text-2); font-size: var(--fs-xs); overflow-wrap: anywhere; }
 #fitBadges h3 { margin: var(--s2) 0; font-size: var(--fs-md); }
+.fit-note { margin-top: var(--s2); }
