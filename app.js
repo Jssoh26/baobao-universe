@@ -45,6 +45,15 @@ function friendlyError(error) {
   const message = error?.message || String(error || "Something went wrong.");
   if (/Invalid login credentials/i.test(message)) return "That email and password don't match.";
   if (/Email not confirmed/i.test(message)) return "Please confirm your email first. Check your inbox for the link.";
+  // Supabase Auth's own password rules (set in the dashboard).
+  if (/Password should contain at least one character/i.test(message)) {
+    return "Your password needs a lowercase letter, an uppercase letter, a number and a symbol (like ! @ # ? _).";
+  }
+  const tooShort = message.match(/Password should be at least (\d+) characters/i);
+  if (tooShort) return `Your password needs at least ${tooShort[1]} characters.`;
+  if (/known to be weak|easy to guess|pwned|leaked/i.test(message)) {
+    return "That password has shown up in a data leak elsewhere, so it isn't safe. Please pick a different one.";
+  }
   return message;
 }
 
@@ -144,6 +153,260 @@ const INVITE_PROBLEMS = {
   full: "That couple space already has two people in it."
 };
 
+/* ------------------------- passwords ------------------------- */
+
+const COMMON_PASSWORDS = new Set([
+  "password", "password1", "password123", "passw0rd", "12345678", "123456789", "1234567890",
+  "qwerty123", "qwertyuiop", "iloveyou", "iloveyou1", "abc12345", "11111111", "00000000",
+  "baobao", "baobao123", "letmein1", "welcome1", "admin123", "sunshine1", "princess1"
+]);
+
+// Standard sign-up rules. Supabase Auth enforces the same server-side (set in
+// the dashboard: Authentication → Sign In / Providers → Email).
+function passwordChecks(password, email = "") {
+  const value = String(password || "");
+  const lowered = value.toLowerCase();
+  const local = String(email || "").split("@")[0].toLowerCase();
+  const stripped = lowered.replace(/[^a-z]/g, "");
+  return {
+    length: value.length >= 8,
+    lower: /[a-z]/.test(value),
+    upper: /[A-Z]/.test(value),
+    digit: /[0-9]/.test(value),
+    symbol: /[!@#$%^&*()_+\-=\[\]{};'\\:"|<>?,.\/`~]/.test(value),
+    personal: value.length > 0 &&
+      !(local.length >= 3 && lowered.includes(local)) &&
+      !COMMON_PASSWORDS.has(lowered) && !COMMON_PASSWORDS.has(stripped)
+  };
+}
+
+const PASSWORD_RULE_TEXT = {
+  length: "at least 8 characters",
+  lower: "a lowercase letter",
+  upper: "an uppercase letter",
+  digit: "a number",
+  symbol: "a symbol",
+  personal: "to not be your email or a common password"
+};
+
+function passwordStrength(password, email) {
+  const checks = passwordChecks(password, email);
+  const met = Object.values(checks).filter(Boolean).length;
+  if (!password) return { score: 0, label: "" };
+  const allMet = met === 6;
+  if (allMet && password.length >= 12) return { score: 4, label: "Strong" };
+  if (allMet) return { score: 3, label: "Good" };
+  if (met >= 4) return { score: 2, label: "Almost there" };
+  return { score: 1, label: "Weak" };
+}
+
+function signupPasswordProblem(password, confirm, email) {
+  const checks = passwordChecks(password, email);
+  const missing = Object.keys(checks).filter(rule => !checks[rule]).map(rule => PASSWORD_RULE_TEXT[rule]);
+  if (missing.length) return `Your password needs ${missing.join(", ")}.`;
+  if (password !== confirm) return "The two passwords don't match.";
+  return null;
+}
+
+function updatePasswordRules() {
+  if (authMode !== "signup") return;
+  const password = $("authPassword").value;
+  const confirm = $("authPasswordConfirm").value;
+  const email = $("authEmail").value.trim();
+  const checks = passwordChecks(password, email);
+  document.querySelectorAll("#pwRules li").forEach(item => {
+    const ok = Boolean(checks[item.dataset.rule]);
+    item.classList.toggle("ok", ok);
+    item.setAttribute("aria-label", `${item.textContent}: ${ok ? "done" : "not yet"}`);
+  });
+  const strength = passwordStrength(password, email);
+  $("pwMeterBar").style.width = `${strength.score * 25}%`;
+  $("pwMeterBar").dataset.score = String(strength.score);
+  $("pwStrength").textContent = strength.label ? `Strength: ${strength.label}` : "";
+  $("pwMatch").textContent = !confirm ? "" : confirm === password ? "✓ Passwords match" : "Passwords don't match yet";
+  $("pwMatch").classList.toggle("ok", Boolean(confirm) && confirm === password);
+}
+
+// A Show/Hide button on every password box (.pw-field).
+function addPasswordToggles(root = document) {
+  root.querySelectorAll("input.pw-field:not([data-toggle-ready])").forEach(input => {
+    input.dataset.toggleReady = "1";
+    const wrap = document.createElement("span");
+    wrap.className = "pw-wrap";
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "pw-toggle";
+    button.textContent = "Show";
+    button.setAttribute("aria-label", "Show password");
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("click", () => {
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      button.textContent = show ? "Hide" : "Show";
+      button.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      button.setAttribute("aria-pressed", String(show));
+      input.focus();
+    });
+    wrap.appendChild(button);
+  });
+}
+
+// Hide passwords again (e.g. after signing out or submitting).
+function hideAllPasswords() {
+  document.querySelectorAll("input.pw-field").forEach(input => {
+    input.type = "password";
+    const button = input.parentNode.querySelector(".pw-toggle");
+    if (button) {
+      button.textContent = "Show";
+      button.setAttribute("aria-label", "Show password");
+      button.setAttribute("aria-pressed", "false");
+    }
+  });
+}
+
+/* ------------------- joining by name + password ------------------- */
+
+const JOIN_PROBLEMS = {
+  no_match: "No space matches that name and join password. Check both with your partner: the space name is in their Our Space → Couple space.",
+  too_many: "Too many wrong tries. Wait 15 minutes, then try again.",
+  same_space: "That's your own space. Give the name and password to your partner instead.",
+  shared: "You already share a space with someone, so you can't join another one."
+};
+
+async function joinSpaceByName({ space, password, name, replace = false }) {
+  const { data, error } = await db.rpc("join_space_with_password", {
+    p_space_name: space,
+    p_password: password,
+    p_display_name: name,
+    p_replace_own: replace
+  });
+  if (error) throw error;
+  return data || {};
+}
+
+async function submitNameJoin(event) {
+  event.preventDefault();
+  const form = $("nameJoinForm");
+  setBusy(form, true);
+  setStatus("setupStatus", "Joining…");
+  try {
+    const result = await joinSpaceByName({
+      space: $("nameJoinSpace").value.trim(),
+      password: $("nameJoinPassword").value,
+      name: $("nameJoinName").value.trim()
+    });
+    if (result.status !== "joined") {
+      setStatus("setupStatus", JOIN_PROBLEMS[result.status] || "Couldn't join that space.", true);
+      return false;
+    }
+    $("nameJoinPassword").value = "";
+    hideAllPasswords();
+    await forgetInvite();
+    await enterApp({ landOn: 5 });
+  } catch (error) {
+    setStatus("setupStatus", friendlyError(error), true);
+  } finally {
+    setBusy(form, false);
+  }
+  return false;
+}
+
+// Our Space: already in my own space (alone), join my partner's instead.
+async function submitJoinOther(event) {
+  event.preventDefault();
+  const form = $("joinOtherForm");
+  const request = {
+    space: $("joinOtherSpace").value.trim(),
+    password: $("joinOtherPassword").value,
+    name: window.baobao.profile?.display_name || ""
+  };
+  setBusy(form, true);
+  setStatus("joinOtherStatus", "Checking…");
+  try {
+    let result = await joinSpaceByName(request);
+    if (result.status === "needs_replace") {
+      const ok = confirm(
+        `Join “${result.couple_name}”? Your own space “${result.my_space_name}” and everything in it ` +
+        "(songs, photos, diary, exercises, calendar links…) will be deleted. This can't be undone."
+      );
+      if (!ok) {
+        setStatus("joinOtherStatus", "Nothing changed.");
+        return false;
+      }
+      result = await joinSpaceByName({ ...request, replace: true });
+    }
+    if (result.status !== "joined") {
+      setStatus("joinOtherStatus", JOIN_PROBLEMS[result.status] || "Couldn't join that space.", true);
+      return false;
+    }
+    form.reset();
+    hideAllPasswords();
+    setStatus("joinOtherStatus", "");
+    contentLoadedFor = null;
+    await enterApp({ landOn: 5 });
+  } catch (error) {
+    setStatus("joinOtherStatus", friendlyError(error), true);
+  } finally {
+    setBusy(form, false);
+  }
+  return false;
+}
+
+async function loadJoinPasswordStatus() {
+  const { data, error } = await db.rpc("my_space_join_status");
+  const name = window.baobao.couple?.name || "your space";
+  const on = !error && data?.enabled;
+  if (error) {
+    $("joinPwState").textContent = "Couldn't check joining by password right now.";
+  } else if (on) {
+    const when = data.updated_at ? new Date(data.updated_at).toLocaleDateString() : "";
+    const who = data.set_by_name ? ` by ${data.set_by_name}` : "";
+    $("joinPwState").textContent =
+      `On. Your partner can join by typing the space name “${name}” and the join password (set ${when}${who}). ` +
+      "It's stored scrambled, so it can't be shown again; set a new one if you forgot it. It turns off by itself once your partner joins.";
+  } else {
+    $("joinPwState").textContent =
+      `Off. Set a password, then tell your partner the space name “${name}” and the password (in person or by private message).`;
+  }
+  $("joinPwSave").textContent = on ? "Change password" : "Turn on";
+  $("joinPwOff").hidden = !on;
+}
+
+async function saveJoinPassword(event) {
+  event.preventDefault();
+  const password = $("joinPwInput").value;
+  if (password.length < 8) {
+    setStatus("joinPwStatus", "The join password needs at least 8 characters.", true);
+    return false;
+  }
+  setBusy($("joinPwForm"), true);
+  setStatus("joinPwStatus", "Saving…");
+  const { error } = await db.rpc("set_space_join_password", { p_password: password });
+  setBusy($("joinPwForm"), false);
+  if (error) {
+    setStatus("joinPwStatus", friendlyError(error), true);
+    return false;
+  }
+  $("joinPwInput").value = "";
+  hideAllPasswords();
+  setStatus("joinPwStatus", "Saved. Share the space name and this password with your partner.");
+  await loadJoinPasswordStatus();
+  return false;
+}
+
+async function turnOffJoinPassword() {
+  setStatus("joinPwStatus", "Turning off…");
+  const { error } = await db.rpc("set_space_join_password", { p_password: null });
+  if (error) {
+    setStatus("joinPwStatus", friendlyError(error), true);
+    return;
+  }
+  setStatus("joinPwStatus", "Joining by password is off.");
+  await loadJoinPasswordStatus();
+}
+
 /* ------------------------------ auth ----------------------------- */
 
 function setAuthMode(mode) {
@@ -155,6 +418,11 @@ function setAuthMode(mode) {
   $("authTabSignUp").setAttribute("aria-selected", String(signUp));
   $("authSubmit").textContent = signUp ? "Create account" : "Sign in";
   $("authPassword").autocomplete = signUp ? "new-password" : "current-password";
+  $("signupPasswordExtras").hidden = !signUp;
+  // Sign-up explains every rule itself (instead of the browser's bubble).
+  if (signUp) $("authPassword").removeAttribute("minlength");
+  else $("authPassword").setAttribute("minlength", "8");
+  updatePasswordRules();
   setStatus("authStatus", "");
 }
 
@@ -167,6 +435,14 @@ async function submitAuth(event) {
   const form = $("authForm");
   const email = $("authEmail").value.trim();
   const password = $("authPassword").value;
+
+  if (authMode === "signup") {
+    const problem = signupPasswordProblem(password, $("authPasswordConfirm").value, email);
+    if (problem) {
+      setStatus("authStatus", problem, true);
+      return false;
+    }
+  }
 
   setBusy(form, true);
   setStatus("authStatus", authMode === "signup" ? "Creating your account…" : "Signing in…");
@@ -276,6 +552,7 @@ async function renderSetup() {
   $("switchForm").hidden = true;
   $("joinForm").hidden = !invite;
   $("createSpaceForm").hidden = Boolean(invite);
+  $("joinOptions").hidden = Boolean(invite);
   $("setupTitle").textContent = invite ? "Join your partner" : "Your couple space";
   $("setupSubtitle").textContent = invite
     ? "One step left and you'll share a universe."
@@ -295,6 +572,7 @@ async function renderSetup() {
     await forgetInvite();
     $("joinForm").hidden = true;
     $("createSpaceForm").hidden = false;
+    $("joinOptions").hidden = false;
     $("setupTitle").textContent = "Your couple space";
     setStatus("setupStatus", INVITE_PROBLEMS[preview.status], true);
   }
@@ -336,6 +614,7 @@ async function offerInviteSwitch(token) {
   $("switchStay").textContent = canSwitch ? `Stay in “${mine}”` : `OK, go to “${mine}”`;
   $("joinForm").hidden = true;
   $("createSpaceForm").hidden = true;
+  $("joinOptions").hidden = true;
   form.hidden = false;
   setStatus("setupStatus", "");
   showGate("setupScreen");
@@ -500,6 +779,7 @@ function renderSpaceSettings() {
 
   renderMembers($("spaceMembers"));
   $("invitePanel").hidden = members.length >= 2;
+  if (members.length < 2) loadJoinPasswordStatus();
   if (typeof loadWidgetStatus === "function") loadWidgetStatus();
 
   if (!activeInvite) {
@@ -617,6 +897,9 @@ function resetPrivateViews() {
   if (typeof songData !== "undefined") songData = [];
   if (typeof resetCalendar === "function") resetCalendar();
   if (typeof resetWidgetCard === "function") resetWidgetCard();
+  ["authPassword", "authPasswordConfirm", "joinPwInput", "nameJoinPassword", "joinOtherPassword"]
+    .forEach(id => { if ($(id)) $(id).value = ""; });
+  hideAllPasswords();
   if (typeof petData !== "undefined") {
     petData = null;
     if ($("petMain")) $("petMain").hidden = true;
@@ -655,6 +938,7 @@ async function handleSession(session) {
 
 async function bootApp() {
   captureInviteFromUrl();
+  addPasswordToggles();
 
   // supabase.js declares `db` with const, so it is not a window property.
   if (typeof db === "undefined" || !db?.auth) {

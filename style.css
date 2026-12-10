@@ -3802,3 +3802,144 @@ meter::-moz-meter-bar { border-radius: var(--r-pill); background: var(--accent);
 .upload-btn.danger-fill:hover {
   background: #a83226;
 }
+
+/* ---------------- Password boxes: show/hide, rules, strength ---------------- */
+.pw-wrap {
+  position: relative;
+  display: block;
+}
+
+.pw-wrap input {
+  width: 100%;
+  padding-right: 68px;
+}
+
+.pw-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  min-width: 52px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pw-toggle:hover { background: var(--surface-3); }
+
+.pw-meter {
+  height: 6px;
+  margin-top: var(--s2);
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.pw-meter span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--danger);
+  transition: width .2s ease, background .2s ease;
+}
+
+.pw-meter span[data-score="2"] { background: var(--warn); }
+.pw-meter span[data-score="3"] { background: var(--good); }
+.pw-meter span[data-score="4"] { background: var(--good); }
+
+.pw-strength {
+  margin: 6px 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  min-height: 1em;
+}
+
+.pw-rules {
+  margin: var(--s2) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.pw-rules li::before {
+  content: "○";
+  display: inline-block;
+  width: 1.4em;
+}
+
+.pw-rules li.ok { color: var(--good); }
+.pw-rules li.ok::before { content: "✓"; }
+
+.pw-match {
+  margin: 6px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  min-height: 1em;
+}
+
+.pw-match.ok { color: var(--good); }
+
+/* ---------------- Joining by name + password ---------------- */
+.join-options {
+  margin-top: var(--s5);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--border);
+}
+
+.join-options > .gate-hint {
+  margin-top: 0;
+  text-align: left;
+}
+
+.join-options .paste-invite {
+  margin-top: var(--s3);
+  padding-top: 0;
+  border-top: 0;
+}
+
+.join-option-title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.name-join {
+  margin-top: var(--s4);
+  padding: var(--s4);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.name-join .gate-label:first-of-type { margin-top: var(--s2); }
+
+.join-password-box {
+  margin-top: var(--s5);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--border);
+}
+
+.join-password-box h3 {
+  margin: 0 0 var(--s2);
+  font-size: var(--fs-md);
+}
+
+.join-other {
+  margin-top: var(--s4);
+}
+
+.join-other summary {
+  cursor: pointer;
+  color: var(--text-2);
+  font-weight: 600;
+}
