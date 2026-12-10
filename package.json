@@ -8,7 +8,7 @@
     "test:telegram": "node --test tests/telegram/bot.test.mjs",
     "test:web": "node tests/web/phase1-smoke.cjs",
     "test:exercise-web": "node tests/web/phase2-exercise.mjs",
-    "test": "npm run check && npm run test:extension && npm run test:db && npm run test:baseline && npm run test:prod-shape && npm run test:stopgap && npm run test:backup-restore && npm run test:telegram && npm run test:nutrition && npm run test:pets && npm run test:calendar && npm run test:web && npm run test:exercise-web && npm run test:stats-web && npm run test:charts-web && npm run test:health-web && npm run test:trends-web && npm run test:pet-web && npm run test:music-diary-web && npm run test:media-web && npm run test:widget && npm run test:widget-web && npm run test:invite-web && npm run test:join-web && npm run test:calendar-web && npm run test:layout-web && npm run test:backend-switch",
+    "test": "npm run check && npm run test:extension && npm run test:db && npm run test:baseline && npm run test:prod-shape && npm run test:stopgap && npm run test:backup-restore && npm run test:telegram && npm run test:nutrition && npm run test:pets && npm run test:calendar && npm run test:web && npm run test:exercise-web && npm run test:stats-web && npm run test:charts-web && npm run test:health-web && npm run test:trends-web && npm run test:fit-web && npm run test:pet-web && npm run test:music-diary-web && npm run test:media-web && npm run test:widget && npm run test:widget-web && npm run test:invite-web && npm run test:join-web && npm run test:calendar-web && npm run test:layout-web && npm run test:backend-switch",
     "test:stats-web": "node tests/web/phase2b-stats.mjs",
     "test:pets": "node --test tests/pets/pet-sync.test.mjs",
     "test:pet-web": "node tests/web/phase3-pet-extension.mjs",
@@ -31,7 +31,8 @@
     "test:charts-web": "node tests/web/exercise-charts.mjs",
     "test:health-web": "node tests/web/health.mjs",
     "test:nutrition": "node --test tests/nutrition/bot.test.mjs",
-    "test:trends-web": "node tests/web/health-trends.mjs"
+    "test:trends-web": "node tests/web/health-trends.mjs",
+    "test:fit-web": "node tests/web/fitness.mjs"
   },
   "devDependencies": {
     "ical.js": "2.2.1",

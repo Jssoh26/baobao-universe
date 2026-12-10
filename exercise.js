@@ -283,6 +283,7 @@ async function submitWebLog(event) {
     delete form.dataset.key;
     exEl("webLogReps").value = "";
     exerciseStatus(result.duplicate ? "Already logged." : `Logged ${result.reps} ${result.exercise_name}.`);
+    if (!result.duplicate && typeof refreshFitnessQuietly === "function") refreshFitnessQuietly();
   }
   return false;
 }

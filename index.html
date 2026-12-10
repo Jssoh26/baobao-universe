@@ -1115,6 +1115,155 @@
   </div>
 </div>
 
+<!-- PAGE 11: BAOBAO FIT -->
+<div class="section page-center" id="page11">
+  <div class="page-header">
+    <div>
+      <h1>Baobao Fit</h1>
+      <p id="fitLine">Xiaobaobao grows with your consistency. Rest days are part of training.</p>
+    </div>
+    <button type="button" onclick="loadFitness()">↻ Refresh</button>
+  </div>
+
+  <p id="fitStatus" class="gate-status" role="status"></p>
+
+  <div class="inner-tabs inner-tabs-stack" role="tablist" aria-label="Baobao Fit" data-inner-tabs="fit">
+    <button type="button" role="tab" id="fitTabCompanion" aria-controls="fitPanelCompanion" data-tab="companion"><span aria-hidden="true">🐻</span> Companion</button>
+    <button type="button" role="tab" id="fitTabChallenges" aria-controls="fitPanelChallenges" data-tab="challenges"><span aria-hidden="true">🎯</span> Challenges</button>
+    <button type="button" role="tab" id="fitTabWardrobe" aria-controls="fitPanelWardrobe" data-tab="wardrobe"><span aria-hidden="true">🎒</span> Wardrobe</button>
+    <button type="button" role="tab" id="fitTabJourney" aria-controls="fitPanelJourney" data-tab="journey"><span aria-hidden="true">🗺️</span> Journey</button>
+  </div>
+
+  <div id="fitPanelCompanion" class="tab-panel" role="tabpanel" aria-labelledby="fitTabCompanion">
+    <section class="home-card fit-hero">
+      <div id="fitStage" class="fit-stage-host"></div>
+      <div class="fit-hero-info">
+        <div class="fit-level-row">
+          <strong id="fitLevel" class="fit-level">Level —</strong>
+          <span id="fitForm" class="fit-form-chip">—</span>
+        </div>
+        <div class="fit-bar" id="fitExpBar" role="progressbar" aria-label="EXP to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span id="fitExpFill"></span>
+        </div>
+        <p id="fitExpLine" class="home-muted">—</p>
+        <dl class="fit-facts">
+          <div><dt>Streak</dt><dd id="fitStreak">—</dd></div>
+          <div><dt>Active days (30)</dt><dd id="fitActive30">—</dd></div>
+          <div><dt>Total EXP</dt><dd id="fitTotal">—</dd></div>
+        </dl>
+        <p id="fitMood" class="fit-mood"></p>
+      </div>
+    </section>
+
+    <div class="settings-grid">
+      <section class="home-card settings-card" aria-labelledby="fitNextTitle">
+        <h2 id="fitNextTitle">✨ Next evolution</h2>
+        <div id="fitNextForm"></div>
+      </section>
+      <section class="home-card settings-card" aria-labelledby="fitUnlockTitle">
+        <h2 id="fitUnlockTitle">🎁 Coming up</h2>
+        <ul id="fitUnlocks" class="fit-unlocks"></ul>
+      </section>
+    </div>
+
+    <section class="home-card" aria-labelledby="fitPartnerTitle">
+      <h2 id="fitPartnerTitle">💞 Your partner's Xiaobaobao</h2>
+      <div id="fitPartner" class="fit-partner"></div>
+    </section>
+  </div>
+
+  <div id="fitPanelChallenges" class="tab-panel" role="tabpanel" aria-labelledby="fitTabChallenges" hidden>
+    <section class="home-card" aria-labelledby="fitTodayTitle">
+      <h2 id="fitTodayTitle">🎯 Today's challenges</h2>
+      <p class="home-muted">They grow a little as you level up. Log right here, or anywhere in the app: it all counts.</p>
+      <ul id="fitChallenges" class="fit-challenges"></ul>
+    </section>
+    <section class="home-card" aria-labelledby="fitCustomTitle">
+      <h2 id="fitCustomTitle">📝 My own challenges</h2>
+      <p class="home-muted">Up to 5. Each one done earns EXP once a day.</p>
+      <ul id="fitCustomList" class="fit-challenges"></ul>
+      <form id="fitCustomForm" class="fit-custom-form" onsubmit="return submitCustomChallenge(event)" novalidate>
+        <div class="fit-field">
+          <label class="gate-label" for="fitCustomActivity">Exercise or activity</label>
+          <input id="fitCustomActivity" type="text" maxlength="40" list="fitActivityList" placeholder="e.g. push-ups" required autocomplete="off">
+          <datalist id="fitActivityList"></datalist>
+        </div>
+        <div class="fit-field">
+          <label class="gate-label" for="fitCustomTarget">Daily target</label>
+          <div class="inline-row">
+            <input id="fitCustomTarget" type="number" min="1" max="50000" inputmode="numeric" required>
+            <select id="fitCustomKind" aria-label="Unit">
+              <option value="reps">reps</option>
+              <option value="minutes">minutes</option>
+              <option value="seconds">seconds</option>
+              <option value="steps">steps</option>
+            </select>
+          </div>
+        </div>
+        <div class="fit-field">
+          <label class="gate-label" for="fitCustomTitle2">Name (optional)</label>
+          <input id="fitCustomTitle2" type="text" maxlength="60" placeholder="Morning push-ups" autocomplete="off">
+        </div>
+        <button class="upload-btn" type="submit">Add challenge</button>
+      </form>
+    </section>
+  </div>
+
+  <div id="fitPanelWardrobe" class="tab-panel" role="tabpanel" aria-labelledby="fitTabWardrobe" hidden>
+    <section class="home-card fit-wardrobe-top">
+      <div id="fitWardrobeStage" class="fit-stage-host"></div>
+      <p class="home-muted">Styles are yours to choose, any day. New items unlock with levels, forms and ascension.</p>
+    </section>
+    <div id="fitWardrobe" class="fit-wardrobe"></div>
+  </div>
+
+  <div id="fitPanelJourney" class="tab-panel" role="tabpanel" aria-labelledby="fitTabJourney" hidden>
+    <div class="settings-grid">
+      <section class="home-card settings-card" aria-labelledby="fitRestTitle">
+        <h2 id="fitRestTitle">😴 Rest days</h2>
+        <p class="home-muted">Planned rest never breaks a streak or lowers EXP. Pick up to 3 a week.</p>
+        <fieldset class="fit-weekdays" id="fitWeekdays">
+          <legend class="gate-label">Every week</legend>
+        </fieldset>
+        <form class="inline-form" onsubmit="return submitRestDay(event)" novalidate>
+          <label class="gate-label" for="fitRestDate">Or plan a one-off rest day</label>
+          <div class="inline-row">
+            <input id="fitRestDate" type="date" required>
+            <button class="upload-btn" type="submit">Add</button>
+          </div>
+        </form>
+        <ul id="fitRestList" class="fit-rest-list"></ul>
+      </section>
+      <section class="home-card settings-card" aria-labelledby="fitRecentTitle">
+        <h2 id="fitRecentTitle">🧾 Recent EXP</h2>
+        <ul id="fitRecent" class="fit-recent"></ul>
+      </section>
+    </div>
+    <section class="home-card" aria-labelledby="fitFormsTitle">
+      <h2 id="fitFormsTitle">🌱 Forms</h2>
+      <p class="home-muted">Forms come from level <em>and</em> how regularly you move (active days in the last 30). Never from weight.</p>
+      <ol id="fitForms" class="fit-forms"></ol>
+    </section>
+    <section class="home-card" aria-labelledby="fitRulesTitle">
+      <h2 id="fitRulesTitle">📏 How EXP works</h2>
+      <div id="fitRules"></div>
+    </section>
+    <section class="home-card" aria-labelledby="fitAscendTitle">
+      <h2 id="fitAscendTitle">🌌 Ascension</h2>
+      <div id="fitAscend"></div>
+    </section>
+  </div>
+
+  <div id="fitCelebrate" class="fit-celebrate" role="dialog" aria-modal="true" aria-labelledby="fitCelebrateTitle" hidden>
+    <div class="fit-celebrate-card">
+      <div id="fitCelebrateStage" class="fit-stage-host"></div>
+      <h2 id="fitCelebrateTitle">Level up!</h2>
+      <p id="fitCelebrateText"></p>
+      <button type="button" class="upload-btn" id="fitCelebrateClose" onclick="closeFitCelebrate()">Yay!</button>
+    </div>
+  </div>
+</div>
+
 <!-- PAGE 1: MUSIC & LYRICS -->
 <div class="section active page-center" id="page1">
 

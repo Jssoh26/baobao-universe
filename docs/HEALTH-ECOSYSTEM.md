@@ -34,11 +34,15 @@ overflow narrow cards (fixed globally in Phase 7).
 2. `20261215090000_nutrition_bot.sql`
    * `nutrition_links` (consent time, separate from the exercise bot link), `nutrition_groups`, `nutrition_link_codes` (hashed, 10 minutes, single use, only made after consent), `nutrition_updates` (de-dupe), `nutrition_sessions` (multi-step replies), `food_drafts` (pending AI estimates: confirm/edit/discard within 24 h; only Telegram's `file_id` is kept, cleared once decided, and drafts are deleted after 7 days; never the photo), `nutrition_ai_usage` (12 AI calls an hour and 50 a day per person).
 3. `20261216090000_fitness_companion.sql`
-   * `exp_rules` (configurable EXP values), `exp_ledger` (unique `source_key` per person = no double awards), `fitness_companions` (style, equipped items, rest days, ascension).
-   * `fitness_rewards` + `fitness_inventory`, `challenge_templates` + `daily_challenges` + `custom_challenges`, `activity_logs` (seconds, minutes and steps).
-   * Level curve: going from level L to L+1 needs `40 + 3·L` EXP (level 2 after one good day; level 300 ≈ 147,000 EXP, about 2½–3 years of steady activity).
-   * Forms need **EXP level and consistency** (active days in the last 30). Fit 20 + 8 days, Buff 60 + 12, Strong 120 + 16, Legendary 200 + 20. A form, once earned, is kept.
-   * Inactivity: after 3 inactive days (planned rest days don't count), −5 EXP/day, −10 after 2 weeks, −15 after a month. It can never drop you below your current level's floor, and the first active day back gives a +20 welcome-back bonus.
+   * Tunable values in tables: `fitness_rules` (EXP amounts, caps, grace days, dips), `fitness_forms`, `challenge_templates` (targets grow per level up to a cap), `fitness_rewards`.
+   * Per person: `fitness_companions` (outfit, weekly rest days, highest form, ascensions, last level seen), `fitness_rest_days` (one-off, planned ahead), `fitness_exp_ledger` (unique `source_key` per person = no double awards), `daily_challenges`, `custom_challenges` (up to 5), `fitness_inventory`.
+   * EXP is computed by the server from the real logs whenever the page asks (`get_my_fitness`): reps, timed activity and steps (each capped per day), a meal logged (same EXP whatever you eat), water goal, challenges done, 7-day streaks. Late or removed logs from the last week are re-counted. The browser never sends EXP.
+   * Level curve: going from level L to L+1 needs `40 + 3·L` EXP (level 2 after one good day; level 300 = 146,510 EXP, years of steady activity).
+   * Forms need **level and consistency** (active days in the last 30): Fit 20 + 8 days, Buff 60 + 12, Strong 120 + 16, Legendary 200 + 20. A form, once earned, is kept. Never from body weight. Cosy and slim outfits are styles anyone can choose.
+   * Rest: up to 3 weekly rest days plus up to 6 one-off planned days a month; they never count as inactive and keep streaks going. After 3 unplanned inactive days, −5 EXP a day (−10 after 2 weeks, −15 after a month), never below the start of your current level, and the first active day back earns +20.
+   * Ascension at level 300 (type ASCEND): back to level 1 with a star, a halo and a starry background; every reward and form is kept.
+   * The partner sees your companion's level, form, outfit and streak, never your logs, EXP history or breaks.
+   * The art uses the original sprite frames only. Outfits are a colour layer masked by the sprite sheet itself (clipped to the torso and multiplied, so outlines and shading stay his own); accessories, auras and backgrounds are separate pixel SVG layers.
 4. `20261217090000_couple_challenges.sql`
    * `couple_challenges` (invite → accept → active → completed/expired; combined or each-person goals; progress computed from real logs), `achievements` + `achievement_unlocks` (personal and couple), `fitness_events` (date-boxed EXP multiplier ≤ 2× and featured challenges: the hook for future seasonal events).
 
