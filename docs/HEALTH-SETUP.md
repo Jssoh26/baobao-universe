@@ -36,6 +36,7 @@ removed, and every migration has rollback notes at the top.
 | `20261215100000_health_trends.sql` | Day/week/month/year trends (missing days stay empty, never zero) |
 | `20261216090000_fitness_companion.sql` | Baobao Fit: EXP ledger, levels, forms, challenges, rest days, wardrobe |
 | `20261217090000_couple_challenges.sql` | Couple challenges, achievements, events |
+| `20261218090000_keep_health_on_switch.sql` | Someone who switches from a solo space to their partner's keeps their own health and fitness data |
 
 See what would be applied (changes nothing):
 ```powershell

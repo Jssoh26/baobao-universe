@@ -50,6 +50,9 @@ overflow narrow cards (fixed globally in Phase 7).
    * `get_couple_hub` (the 💞 Together tab): both companions' level and form, both active days this week, and the week's minutes/steps/reps. A partner's numbers show only if they share their health summary, and the combined totals only when both do.
    * Lock order: every fitness sync takes the couple's lock before the person's, so two partners syncing at once queue instead of deadlocking.
 
+5. `20261218090000_keep_health_on_switch.sql`
+   * Switching from a solo space to a partner's space (with an invite link) deletes the solo space. A person's own health and fitness rows (profile, logs, meals, drafts, companion, personal badges) are moved to the new space first, so they aren't deleted with it.
+
 Rollback notes are at the top of each migration. Raw records (logs) are never
 overwritten by aggregates: charts are computed on read, and days with no data
 come back as `null` (shown grey), never as zero.

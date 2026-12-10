@@ -13,7 +13,7 @@ create temporary table kx (k text primary key, v text);
 grant all on kx to authenticated;
 
 select tests.act_as('k3@test');
-select null from public.create_couple('Solo', 'Asia/Singapore', 'Kit');
+select null from public.create_couple('Kit alone', 'Asia/Singapore', 'Kit');
 select tests.throws($$select public.create_couple_challenge('Walk', 'minutes', 'walk', 'together', 60, 3)$$,
   'couple challenges need two people', 'partner first');
 
@@ -211,3 +211,34 @@ select tests.ok(not exists (select 1 from public.achievement_unlocks where user_
                 and exists (select 1 from public.achievement_unlocks where user_id is null
                               and couple_id = public._user_couple(tests.user_id('k1@test'))),
   'personal achievements go with health data; couple ones stay');
+
+-- ------------------------------------------------------------ switching spaces keeps your own data
+-- k3 has been alone in "Kit alone". They log health data and earn EXP, then
+-- switch to k4's space with an invite: the solo space goes, their data stays.
+reset role;
+insert into auth.users (email) values ('k4@test') on conflict do nothing;
+select tests.act_as('k4@test');
+select null from public.create_couple('Lanterns', 'Asia/Singapore', 'Lou');
+insert into kx select 'invite4', token from public.create_couple_invite(72);
+select tests.act_as('k3@test');
+select null from public.save_my_health_profile('{"birth_date": "1994-03-02", "sex": "female", "height_cm": 160, "weight_kg": 55, "activity_level": "light", "goal": "maintain"}');
+select null from public.log_my_activity('walk', 'minutes', 25, 'k3-walk-before-switch');
+select null from public.log_my_weight(55.2);
+select null from public.add_my_water(250, 'k3-water-before-switch');
+select null from public.log_my_food('lunch', '[{"name": "Laksa", "calories": 600}]'::jsonb, null, 'k3-food-before-switch', null);
+insert into kx select 'k3exp', (public.get_my_fitness() ->> 'total_exp');
+select null from public.switch_to_partner_space((select v from kx where k = 'invite4'), 'Kit');
+reset role;
+select tests.ok(not exists (select 1 from public.couples where name = 'Kit alone'), 'the solo space is deleted');
+select tests.ok((select count(*) = 1 from public.health_profiles p where p.user_id = tests.user_id('k3@test')
+                   and p.couple_id = public._user_couple(tests.user_id('k4@test')))
+                and (select count(*) = 1 from public.activity_logs where user_id = tests.user_id('k3@test'))
+                and (select count(*) = 1 from public.weight_logs where user_id = tests.user_id('k3@test'))
+                and (select count(*) = 1 from public.water_logs where user_id = tests.user_id('k3@test'))
+                and (select count(*) = 1 from public.food_entries where user_id = tests.user_id('k3@test')),
+  'profile, activity, weight, water and meals come along to the new space');
+select tests.act_as('k3@test');
+select tests.ok((select (h ->> 'total_exp')::int >= (select v::int from kx where k = 'k3exp') and h -> 'members' is null
+                   from (select public.get_my_fitness() as h) x),
+  'the companion and its EXP come along too');
+select tests.ok((select jsonb_array_length(public.get_couple_hub() -> 'members') = 2), 'and they are now in the couple hub');
