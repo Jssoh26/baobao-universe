@@ -160,7 +160,7 @@ try {
   assert.equal(await tile(gusMine, "Current streak"), "3 🔥", "fixing the check-in completes a 3-day streak");
   assert.ok(await b.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "no sideways scroll on a phone");
   await b.page.click('[data-inner-tabs="exercise"] [data-tab="stats"]');
-  await b.page.locator(".stats-panel").scrollIntoViewIfNeeded();
+  await b.page.locator(".stats-panel").first().scrollIntoViewIfNeeded();
   await b.page.screenshot({ path: path.join(shots, "phase2b-stats-phone.png"), fullPage: true });
 
   // A second couple sees only itself.
@@ -170,7 +170,7 @@ try {
   await o.page.click('.nav-item[data-page="7"]');
   await o.page.waitForSelector(".stats-person", { state: "attached" });
   // Only the data areas: the add-exercise dropdown lists "Push-ups" as a preset.
-  const otherText = (await o.page.locator("#exerciseBoards").innerText()) + (await o.page.locator(".stats-panel").innerText());
+  const otherText = (await o.page.locator("#exerciseBoards").innerText()) + (await o.page.locator("#exercisePanelStats").innerText());
   assert.ok(!/Gia|Gus|Push-ups|Squats/.test(otherText), "another couple's page shows none of our stats");
   assert.match(otherText, /Olive/);
 

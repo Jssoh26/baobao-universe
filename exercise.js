@@ -45,6 +45,7 @@ async function loadExercise() {
   renderReminderForm();
   renderTelegramState();
   renderExerciseHomeTile();
+  exerciseMonthlyLoaded = false;
   await loadExerciseStats();
 }
 
@@ -411,7 +412,22 @@ async function loadExerciseStats(days = exerciseStatsDays) {
     `${shortDay(data.window_from)} – ${shortDay(data.window_to)} (finished days), plus today in progress`;
   renderStatsCompare();
   renderStatsPeople();
+  if (typeof renderDailyRepsChart === "function") renderDailyRepsChart();
+  if (typeof loadExerciseMonthly === "function" && !exerciseMonthlyLoaded) {
+    exerciseMonthlyLoaded = true;
+    loadExerciseMonthly();
+  }
 }
+
+// The monthly trend doesn't change with 7/30 days: load it once per refresh.
+let exerciseMonthlyLoaded = false;
+
+// Charts measure their width, so draw them again when the Stats tab opens.
+document.addEventListener("innertab", event => {
+  if (event.detail?.name !== "exercise" || event.detail?.tab !== "stats") return;
+  if (typeof renderDailyRepsChart === "function") renderDailyRepsChart();
+  if (typeof renderMonthlyCharts === "function") renderMonthlyCharts();
+});
 
 // A one-line daily summary on the Today tab, from the same stats.
 function renderExerciseStreak() {
@@ -514,6 +530,8 @@ function renderStatsPeople() {
           <span class="stat-sub">this range, incl. today</span></div>
         <div class="stat-tile"><span class="stat-label">Carried into today</span><strong>${s.carryover_today ?? 0}</strong>
           <span class="stat-sub">owed from earlier days</span></div>
+        <div class="stat-tile"><span class="stat-label">Calories burned</span><strong>${typeof kcalForList === "function" ? escapeHtml(fmtKcal(kcalForList(member.weekly, memberWeightKg(member.user_id)))) : "—"}</strong>
+          <span class="stat-sub">rough estimate, this range</span></div>
       </div>
       <h4 class="stats-subhead">Daily goal completion</h4>
       <div class="day-strip ${exerciseStatsDays === 30 ? "month" : ""}"></div>

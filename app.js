@@ -890,6 +890,8 @@ function resetPrivateViews() {
   // Clear anything private that was rendered for the previous account.
   if (typeof exerciseOverview !== "undefined") exerciseOverview = null;
   if (typeof exerciseStats !== "undefined") exerciseStats = null;
+  if (typeof exerciseMonthly !== "undefined") exerciseMonthly = null;
+  if (typeof exerciseMonthlyLoaded !== "undefined") exerciseMonthlyLoaded = false;
   if (typeof stopMusic === "function") {
     stopMusic();
     renderMusicChooser.initialised = false;
