@@ -75,10 +75,15 @@ export function createHarness() {
     return result.rows;
   }
 
+  // Like PostgREST: JSON arguments for jsonb parameters stay JSON (a JS
+  // array would otherwise be sent as a Postgres array literal).
   async function webRpc(email, name, args = {}) {
+    const types = await typesFor(name);
     const keys = Object.keys(args);
-    const sql = `select public.${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join(", ")}) as r`;
-    const rows = await asUser(email, sql, keys.map((k) => args[k]));
+    const isJson = (k) => types[k] === "jsonb" || types[k] === "json";
+    const sql = `select public.${name}(${keys.map((k, i) => `${k} => $${i + 1}${isJson(k) ? `::${types[k]}` : ""}`).join(", ")}) as r`;
+    const values = keys.map((k) => (isJson(k) && args[k] !== null && args[k] !== undefined ? JSON.stringify(args[k]) : args[k]));
+    const rows = await asUser(email, sql, values);
     return rows[0].r;
   }
 

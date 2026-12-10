@@ -72,6 +72,15 @@ function showPage(page) {
     loadPet();
   }
 
+  // Health and Baobao Fit refresh whenever their page opens (EXP may have
+  // changed from Telegram or the partner's couple challenge).
+  if (page === 10 && typeof loadHealth === "function" && window.baobao?.coupleId) {
+    loadHealth();
+  }
+  if (page === 11 && typeof loadFitness === "function" && window.baobao?.coupleId) {
+    loadFitness();
+  }
+
   // The schedule is fetched when the Calendar page opens (never cached in the page).
   if (page === 9 && typeof loadCalendarEvents === "function" && window.baobao?.coupleId) {
     loadCalendarEvents();
@@ -633,7 +642,9 @@ async function loadCoupleContent() {
     loadVideos(),
     typeof loadExercise === "function" ? loadExercise() : null,
     typeof loadPet === "function" ? loadPet() : null,
-    typeof loadCalendar === "function" ? loadCalendar() : null
+    typeof loadCalendar === "function" ? loadCalendar() : null,
+    typeof loadHealth === "function" ? loadHealth() : null,
+    typeof loadFitness === "function" ? loadFitness() : null
   ]);
   results
     .filter(result => result.status === "rejected")

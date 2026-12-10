@@ -899,6 +899,8 @@ function resetPrivateViews() {
   if (typeof songData !== "undefined") songData = [];
   if (typeof resetCalendar === "function") resetCalendar();
   if (typeof resetWidgetCard === "function") resetWidgetCard();
+  if (typeof resetHealth === "function") resetHealth();
+  if (typeof resetFitness === "function") resetFitness();
   ["authPassword", "authPasswordConfirm", "joinPwInput", "nameJoinPassword", "joinOtherPassword"]
     .forEach(id => { if ($(id)) $(id).value = ""; });
   hideAllPasswords();
