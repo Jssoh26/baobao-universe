@@ -13,6 +13,14 @@ import { createRealBackend, wavTone } from "./real-backend.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
+
+// The sidebar groups related pages: open the group first, like a person would.
+async function navTo(page, n) {
+  const item = page.locator(`.nav-item[data-page="${n}"]`).first();
+  if (!(await item.isVisible())) await page.locator(`.nav-group:has(.nav-item[data-page="${n}"]) .nav-group-toggle`).click();
+  await item.click();
+}
+
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const shots = process.env.SCREENSHOT_DIR || os.tmpdir();
 const h = createHarness();
@@ -157,7 +165,7 @@ try {
   assert.match(await max.textContent("#musicSub"), /on repeat/);
   assert.equal(await max.evaluate(() => document.getElementById("bgAudio").loop), true);
   await max.evaluate(() => toggleMobileSidebar());
-  await max.click('.nav-item[data-page="2"]');
+  await navTo(max, 2);
   await max.waitForTimeout(400);
   assert.equal((await audioState(max)).paused, false, "phone: still playing after changing page");
   for (const control of ["#musicPlay", "#musicSkip", "#musicMute", "#musicVolume"]) {

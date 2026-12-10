@@ -99,8 +99,14 @@ function prev() {
   }
 }
 
-function goTo(page) {
+// goTo(10, "food") opens a page on one of its inner tabs (the Food tracker).
+function goTo(page, tab) {
   showPage(page);
+  if (tab) {
+    const list = document.querySelector(`#page${page} [data-inner-tabs]`);
+    if (list && typeof selectInnerTab === "function") selectInnerTab(list.dataset.innerTabs, tab, true);
+    updateRoadmap();
+  }
   closeMobileSidebar();
 }
 
@@ -109,13 +115,42 @@ function goTo(page) {
 ---------------------------- */
 
 function updateRoadmap() {
-  document.querySelectorAll(".nav-item").forEach(item => {
-    item.classList.toggle(
-      "active",
-      Number(item.dataset.page) === currentPage
-    );
+  // Two nav items can open the same page on different tabs (Health and the
+  // Food tracker): the one for the open tab is marked, else the default one.
+  const items = [...document.querySelectorAll(".nav-item")];
+  const onPage = items.filter(item => Number(item.dataset.page) === currentPage);
+  let active = onPage[0];
+  if (onPage.length > 1) {
+    const tab = document.querySelector(`#page${currentPage} [data-inner-tabs] [role="tab"][aria-selected="true"]`)?.dataset.tab;
+    active = onPage.find(item => item.dataset.tab === tab) || onPage.find(item => item.hasAttribute("data-nav-default")) || onPage[0];
+  }
+  items.forEach(item => {
+    const on = item === active;
+    item.classList.toggle("active", on);
+    if (on) item.setAttribute("aria-current", "page");
+    else item.removeAttribute("aria-current");
+  });
+  // The group holding the open page is marked and opened.
+  document.querySelectorAll(".nav-group").forEach(group => {
+    const holds = !!active && group.contains(active);
+    group.classList.toggle("has-active", holds);
+    if (holds) setNavGroupOpen(group.querySelector(".nav-group-toggle"), true);
   });
 }
+
+function setNavGroupOpen(toggle, open) {
+  if (!toggle) return;
+  toggle.setAttribute("aria-expanded", String(open));
+  const items = document.getElementById(toggle.getAttribute("aria-controls"));
+  if (items) items.hidden = !open;
+}
+
+function toggleNavGroup(toggle) {
+  setNavGroupOpen(toggle, toggle.getAttribute("aria-expanded") !== "true");
+}
+
+// Switching tabs on a page (e.g. Health ↔ Food) updates which nav item is marked.
+document.addEventListener("innertab", () => updateRoadmap());
 
 
 

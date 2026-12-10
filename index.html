@@ -34,18 +34,41 @@
     </div>
   </div>
 
-  <nav class="sidebar-nav">
+  <nav class="sidebar-nav" aria-label="Main">
     <button class="nav-item active" data-page="5" onclick="goTo(5)">🏠 Home</button>
     <button class="nav-item" data-page="8" onclick="goTo(8)">🐻 Pet</button>
     <button class="nav-item" data-page="9" onclick="goTo(9)">📅 Calendar</button>
-    <button class="nav-item" data-page="7" onclick="goTo(7)">💪 Exercise</button>
-    <button class="nav-item" data-page="10" onclick="goTo(10)">🥗 Health</button>
-    <button class="nav-item" data-page="11" onclick="goTo(11)">🏆 Baobao Fit</button>
-    <button class="nav-item" data-page="1" onclick="goTo(1)">🎵 Songs</button>
-    <button class="nav-item" data-page="2" onclick="goTo(2)">📖 Diary</button>
-    <button class="nav-item" data-page="3" onclick="goTo(3)">📷 Memories</button>
-    <button class="nav-item" data-page="4" onclick="goTo(4)">🎥 Videos</button>
-    <button class="nav-item" data-page="6" onclick="goTo(6)">💞 Our Space</button>
+    <!-- Related pages are grouped; a group opens by itself when you are on one of its pages. -->
+    <div class="nav-group">
+      <button class="nav-group-toggle" type="button" id="navGroupFitnessToggle" aria-expanded="false" aria-controls="navGroupFitness" onclick="toggleNavGroup(this)">
+        <span>💪 Fitness &amp; food</span><span class="nav-caret" aria-hidden="true"></span>
+      </button>
+      <div class="nav-group-items" id="navGroupFitness" hidden>
+        <button class="nav-item" data-page="7" onclick="goTo(7)">💪 Exercise</button>
+        <button class="nav-item" data-page="10" data-tab="food" onclick="goTo(10, 'food')">🍽️ Food tracker</button>
+        <button class="nav-item" data-page="10" data-tab="today" data-nav-default onclick="goTo(10, 'today')">🥗 Health</button>
+        <button class="nav-item" data-page="11" onclick="goTo(11)">🏆 Baobao Fit</button>
+      </div>
+    </div>
+    <div class="nav-group">
+      <button class="nav-group-toggle" type="button" id="navGroupMomentsToggle" aria-expanded="false" aria-controls="navGroupMoments" onclick="toggleNavGroup(this)">
+        <span>🎞️ Our moments</span><span class="nav-caret" aria-hidden="true"></span>
+      </button>
+      <div class="nav-group-items" id="navGroupMoments" hidden>
+        <button class="nav-item" data-page="1" onclick="goTo(1)">🎵 Songs</button>
+        <button class="nav-item" data-page="3" onclick="goTo(3)">📷 Memories</button>
+        <button class="nav-item" data-page="4" onclick="goTo(4)">🎥 Videos</button>
+      </div>
+    </div>
+    <div class="nav-group">
+      <button class="nav-group-toggle" type="button" id="navGroupUsToggle" aria-expanded="false" aria-controls="navGroupUs" onclick="toggleNavGroup(this)">
+        <span>💌 Just us</span><span class="nav-caret" aria-hidden="true"></span>
+      </button>
+      <div class="nav-group-items" id="navGroupUs" hidden>
+        <button class="nav-item" data-page="2" onclick="goTo(2)">📖 Diary</button>
+        <button class="nav-item" data-page="6" onclick="goTo(6)">💞 Our Space</button>
+      </div>
+    </div>
   </nav>
 
   <div class="sidebar-account">

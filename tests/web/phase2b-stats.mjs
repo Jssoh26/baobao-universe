@@ -12,6 +12,14 @@ import { createHarness } from "../telegram/harness.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
+
+// The sidebar groups related pages: open the group first, like a person would.
+async function navTo(page, n) {
+  const item = page.locator(`.nav-item[data-page="${n}"]`).first();
+  if (!(await item.isVisible())) await page.locator(`.nav-group:has(.nav-item[data-page="${n}"]) .nav-group-toggle`).click();
+  await item.click();
+}
+
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const shots = process.env.SCREENSHOT_DIR || "/tmp";
 const h = createHarness();
@@ -96,7 +104,7 @@ try {
   const a = await openAs(browser, "gia@t");
   await a.page.goto(base);
   await a.page.waitForSelector("#page5.active");
-  await a.page.click('.nav-item[data-page="7"]');
+  await navTo(a.page, 7);
   await a.page.click('[data-inner-tabs="exercise"] [data-tab="stats"]');
   await a.page.waitForSelector(".stats-person");
 
@@ -147,7 +155,7 @@ try {
   await b.page.goto(base);
   await b.page.waitForSelector("#page5.active");
   await b.page.click("#mobileMenuButton");
-  await b.page.click('.nav-item[data-page="7"]');
+  await navTo(b.page, 7);
   await b.page.waitForSelector(".stats-person", { state: "attached" });
   await b.page.waitForTimeout(400);
   const gusMine = b.page.locator(".stats-person", { hasText: "Gus (you)" });
@@ -167,7 +175,7 @@ try {
   const o = await openAs(browser, "other@t");
   await o.page.goto(base);
   await o.page.waitForSelector("#page5.active");
-  await o.page.click('.nav-item[data-page="7"]');
+  await navTo(o.page, 7);
   await o.page.waitForSelector(".stats-person", { state: "attached" });
   // Only the data areas: the add-exercise dropdown lists "Push-ups" as a preset.
   const otherText = (await o.page.locator("#exerciseBoards").innerText()) + (await o.page.locator("#exercisePanelStats").innerText());

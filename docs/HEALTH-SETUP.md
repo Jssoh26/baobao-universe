@@ -167,6 +167,10 @@ or two. The app's offline cache moves to `baobao-shell-v8`, so phones pick up
 the new pages on their next visit (or after closing and reopening the app).
 
 Quick check on the live site, signed in:
+* The menu: Home, Pet and Calendar on their own, then three groups that drop
+  down: 💪 Fitness & food (Exercise, 🍽️ Food tracker, Health, Baobao Fit),
+  🎞️ Our moments (Songs, Memories, Videos) and 💌 Just us (Diary, Our Space).
+  The Food tracker opens Health on its Food tab.
 * 🥗 Health: fill in the profile, log a meal, water and a walk; Trends shows
   the day (other days grey, not zero).
 * 🏆 Baobao Fit: Xiaobaobao shows level, EXP and today's three challenges.
