@@ -1,5 +1,8 @@
 node_modules/
 supabase/functions/.env
+supabase/functions/.env.*
+!supabase/functions/.env.example
+!supabase/functions/.env.nutrition.example
 # Production-shaped baselines generated from a private schema export
 supabase/tests/local/
 *.export.csv

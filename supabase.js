@@ -5,6 +5,10 @@ const SUPABASE_ANON_KEY = "sb_publishable_BlrpkMwbZHplsSVI0BroUw_teaFwUeF";
 // Leave empty until the bot exists; the page then shows the code to send.
 const TELEGRAM_BOT_USERNAME = "BaobaoUniverseBot";
 
+// The separate food/nutrition bot (without @). Leave empty until it exists;
+// the Health page then shows the code to send instead of a button.
+const FOOD_BOT_USERNAME = "";
+
 // Rehearsal only: when this page is served from localhost, it can talk to a
 // local Supabase stack (`supabase start`) instead of production:
 //   http://localhost:8000/?backend=local&key=<publishable/anon key from `supabase status`>

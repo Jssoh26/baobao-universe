@@ -34,16 +34,41 @@
     </div>
   </div>
 
-  <nav class="sidebar-nav">
+  <nav class="sidebar-nav" aria-label="Main">
     <button class="nav-item active" data-page="5" onclick="goTo(5)">🏠 Home</button>
     <button class="nav-item" data-page="8" onclick="goTo(8)">🐻 Pet</button>
     <button class="nav-item" data-page="9" onclick="goTo(9)">📅 Calendar</button>
-    <button class="nav-item" data-page="7" onclick="goTo(7)">💪 Exercise</button>
-    <button class="nav-item" data-page="1" onclick="goTo(1)">🎵 Songs</button>
-    <button class="nav-item" data-page="2" onclick="goTo(2)">📖 Diary</button>
-    <button class="nav-item" data-page="3" onclick="goTo(3)">📷 Memories</button>
-    <button class="nav-item" data-page="4" onclick="goTo(4)">🎥 Videos</button>
-    <button class="nav-item" data-page="6" onclick="goTo(6)">💞 Our Space</button>
+    <!-- Related pages are grouped; a group opens by itself when you are on one of its pages. -->
+    <div class="nav-group">
+      <button class="nav-group-toggle" type="button" id="navGroupFitnessToggle" aria-expanded="false" aria-controls="navGroupFitness" onclick="toggleNavGroup(this)">
+        <span>💪 Fitness &amp; food</span><span class="nav-caret" aria-hidden="true"></span>
+      </button>
+      <div class="nav-group-items" id="navGroupFitness" hidden>
+        <button class="nav-item" data-page="7" onclick="goTo(7)">💪 Exercise</button>
+        <button class="nav-item" data-page="10" data-tab="food" onclick="goTo(10, 'food')">🍽️ Food tracker</button>
+        <button class="nav-item" data-page="10" data-tab="today" data-nav-default onclick="goTo(10, 'today')">🥗 Health</button>
+        <button class="nav-item" data-page="11" onclick="goTo(11)">🏆 Baobao Fit</button>
+      </div>
+    </div>
+    <div class="nav-group">
+      <button class="nav-group-toggle" type="button" id="navGroupMomentsToggle" aria-expanded="false" aria-controls="navGroupMoments" onclick="toggleNavGroup(this)">
+        <span>🎞️ Our moments</span><span class="nav-caret" aria-hidden="true"></span>
+      </button>
+      <div class="nav-group-items" id="navGroupMoments" hidden>
+        <button class="nav-item" data-page="1" onclick="goTo(1)">🎵 Songs</button>
+        <button class="nav-item" data-page="3" onclick="goTo(3)">📷 Memories</button>
+        <button class="nav-item" data-page="4" onclick="goTo(4)">🎥 Videos</button>
+      </div>
+    </div>
+    <div class="nav-group">
+      <button class="nav-group-toggle" type="button" id="navGroupUsToggle" aria-expanded="false" aria-controls="navGroupUs" onclick="toggleNavGroup(this)">
+        <span>💌 Just us</span><span class="nav-caret" aria-hidden="true"></span>
+      </button>
+      <div class="nav-group-items" id="navGroupUs" hidden>
+        <button class="nav-item" data-page="2" onclick="goTo(2)">📖 Diary</button>
+        <button class="nav-item" data-page="6" onclick="goTo(6)">💞 Our Space</button>
+      </div>
+    </div>
   </nav>
 
   <div class="sidebar-account">
@@ -209,6 +234,16 @@
       <span class="home-tile-icon">💪</span>
       <strong id="homeExerciseRemaining">—</strong>
       <span id="homeExerciseLabel">reps left today</span>
+    </button>
+    <button class="home-card home-tile" type="button" onclick="goTo(10)">
+      <span class="home-tile-icon">🥗</span>
+      <strong id="homeHealthRemaining">—</strong>
+      <span id="homeHealthLabel">kcal left today</span>
+    </button>
+    <button class="home-card home-tile" type="button" onclick="goTo(11)">
+      <span class="home-tile-icon">🏆</span>
+      <strong id="homeFitLevel">—</strong>
+      <span id="homeFitLabel">Baobao Fit level</span>
     </button>
     <button class="home-card home-tile" type="button" onclick="goTo(1)">
       <span class="home-tile-icon">🎵</span>
@@ -788,6 +823,531 @@
   </div>
 </div>
 
+<!-- PAGE 10: HEALTH (food, targets, weight, water, activity) -->
+<div class="section page-center" id="page10">
+  <div class="page-header">
+    <div>
+      <h1>Health</h1>
+      <p id="healthDayLine">Food, energy and body, at your own pace.</p>
+    </div>
+    <button type="button" onclick="loadHealth()">↻ Refresh</button>
+  </div>
+
+  <p id="healthStatus" class="gate-status" role="status"></p>
+
+  <div class="inner-tabs" role="tablist" aria-label="Health" data-inner-tabs="health">
+    <button type="button" role="tab" id="healthTabToday" aria-controls="healthPanelToday" data-tab="today">📋 Today</button>
+    <button type="button" role="tab" id="healthTabFood" aria-controls="healthPanelFood" data-tab="food">🍽️ Food</button>
+    <button type="button" role="tab" id="healthTabTrends" aria-controls="healthPanelTrends" data-tab="trends">📈 Trends</button>
+    <button type="button" role="tab" id="healthTabProfile" aria-controls="healthPanelProfile" data-tab="profile">🧾 Profile</button>
+  </div>
+
+  <div id="healthPanelToday" class="tab-panel" role="tabpanel" aria-labelledby="healthTabToday">
+    <div class="health-daynav" role="group" aria-label="Choose a day">
+      <button type="button" id="healthPrevDay" aria-label="Previous day" onclick="shiftHealthDay(-1)">‹</button>
+      <strong id="healthDayLabel">Today</strong>
+      <button type="button" id="healthNextDay" aria-label="Next day" onclick="shiftHealthDay(1)">›</button>
+    </div>
+    <div id="healthSetupHint" class="home-card health-hint" hidden>
+      <p><b>Set up your profile</b> to get calorie and protein targets made for you. It's private unless you choose to share.</p>
+      <button type="button" class="upload-btn" onclick="selectInnerTab('health', 'profile', true)">Set up my profile</button>
+    </div>
+    <div id="healthMembers" class="health-members"></div>
+
+    <div class="settings-grid health-quick">
+      <section class="home-card settings-card">
+        <h2>💧 Water</h2>
+        <p id="healthWaterLine" class="home-muted">Optional. Tap to add a glass.</p>
+        <div class="entry-actions">
+          <button type="button" onclick="addWater(250)">＋ 250 ml</button>
+          <button type="button" onclick="addWater(500)">＋ 500 ml</button>
+          <button type="button" id="healthWaterUndo" onclick="undoWater()" hidden>Undo last</button>
+        </div>
+      </section>
+      <section class="home-card settings-card">
+        <h2>⚖️ Weight</h2>
+        <p class="home-muted">Optional, any day you like. Only you see it unless you share it.</p>
+        <form id="healthWeightForm" class="inline-form" onsubmit="return submitWeight(event)" novalidate>
+          <label class="gate-label" for="healthWeightInput">Today's weight (kg)</label>
+          <div class="inline-row">
+            <input id="healthWeightInput" type="number" min="25" max="400" step="0.1" inputmode="decimal" required>
+            <button class="upload-btn" type="submit">Save</button>
+          </div>
+        </form>
+      </section>
+      <section class="home-card settings-card">
+        <h2>⏱️ Activity</h2>
+        <p class="home-muted">Walks, planks, steps… Reps of your listed exercises go in 💪 Exercise.</p>
+        <form id="healthActivityForm" onsubmit="return submitActivity(event)" novalidate>
+          <label class="gate-label" for="healthActivityName">Activity</label>
+          <select id="healthActivityName">
+            <option value="walk">🚶 Walk</option>
+            <option value="run">🏃 Run</option>
+            <option value="cycle">🚴 Cycle</option>
+            <option value="swim">🏊 Swim</option>
+            <option value="yoga">🧘 Yoga</option>
+            <option value="stretch">🤸 Stretch</option>
+            <option value="dance">💃 Dance</option>
+            <option value="hiit">🔥 HIIT</option>
+            <option value="plank">🧱 Plank</option>
+            <option value="steps">👣 Steps</option>
+            <option value="other">✨ Other</option>
+          </select>
+          <label class="gate-label" for="healthActivityAmount">How much</label>
+          <div class="inline-row">
+            <input id="healthActivityAmount" type="number" min="1" max="100000" inputmode="numeric" required>
+            <select id="healthActivityUnit" aria-label="Unit">
+              <option value="minutes">minutes</option>
+              <option value="seconds">seconds</option>
+              <option value="steps">steps</option>
+            </select>
+          </div>
+          <button class="upload-btn full" type="submit">＋ Log activity</button>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <div id="healthPanelFood" class="tab-panel" role="tabpanel" aria-labelledby="healthTabFood" hidden>
+    <section class="home-card settings-card food-form-card">
+      <div class="exercise-log-head">
+        <h2 id="foodFormTitle">Log a meal</h2>
+        <span class="home-muted">Your best guess is fine</span>
+      </div>
+      <form id="foodForm" onsubmit="return submitFood(event)" novalidate>
+        <label class="gate-label" for="foodMeal">Meal</label>
+        <select id="foodMeal">
+          <option value="">Pick from the time</option>
+          <option value="breakfast">Breakfast</option>
+          <option value="lunch">Lunch</option>
+          <option value="dinner">Dinner</option>
+          <option value="snack">Snack</option>
+        </select>
+        <div id="foodItems" class="food-items"></div>
+        <button type="button" class="ghost-btn" onclick="addFoodItemRow()">＋ Add another item</button>
+        <label class="gate-label" for="foodNote">Note (optional)</label>
+        <input id="foodNote" type="text" maxlength="200" placeholder="e.g. hawker centre with friends">
+        <p id="foodFormTotal" class="food-total" aria-live="polite"></p>
+        <div class="entry-actions">
+          <button class="upload-btn" type="submit" id="foodSubmit">Save meal</button>
+          <button type="button" id="foodCancelEdit" onclick="resetFoodForm()" hidden>Cancel editing</button>
+        </div>
+        <p id="foodFormStatus" class="gate-status" role="status"></p>
+      </form>
+    </section>
+
+    <section class="home-card">
+      <div class="exercise-log-head">
+        <h2>Meals on <span id="foodListDay">today</span></h2>
+        <span id="foodListTotal" class="home-muted"></span>
+      </div>
+      <ul id="foodList" class="food-list"></ul>
+    </section>
+
+    <section class="home-card settings-card" id="foodBotCard">
+      <h2>📸 Food bot on Telegram</h2>
+      <p class="home-muted">Send a photo of your meal and get an estimate you can confirm, edit or discard. It's a separate bot from the exercise bot.</p>
+      <div id="foodBotState" class="home-muted"></div>
+      <div id="foodBotConsent" class="food-bot-consent">
+        <label class="checkbox-row">
+          <input id="foodBotAgree" type="checkbox">
+          <span>I understand my food photos and messages are sent to an AI service (Anthropic's Claude) to estimate nutrition. Photos are not stored by Baobao Universe, and nothing is saved until I confirm.</span>
+        </label>
+        <div class="entry-actions">
+          <button id="foodBotLinkButton" type="button" onclick="createFoodBotCode('nutrition')">🔗 Link the food bot</button>
+          <button id="foodBotGroupButton" type="button" onclick="createFoodBotCode('nutrition_group')">👥 Link our group</button>
+          <button id="foodBotUnlinkButton" type="button" class="danger" onclick="unlinkFoodBot()" hidden>Unlink</button>
+        </div>
+      </div>
+      <div id="foodBotCodeBox" class="telegram-code-box" hidden>
+        <p id="foodBotCodeHelp"></p>
+        <code id="foodBotCode" class="telegram-code"></code>
+        <a id="foodBotDeepLink" class="upload-btn" target="_blank" rel="noopener" hidden>Open Telegram</a>
+        <p id="foodBotCodeExpiry" class="home-muted"></p>
+      </div>
+    </section>
+  </div>
+
+  <div id="healthPanelTrends" class="tab-panel" role="tabpanel" aria-labelledby="healthTabTrends" hidden>
+    <section class="home-card stats-panel" aria-labelledby="trendsTitle">
+      <div class="stats-head">
+        <div>
+          <h2 id="trendsTitle">Trends</h2>
+          <p id="trendsRangeLine" class="home-muted"></p>
+        </div>
+        <div class="stats-range trends-range" role="group" aria-label="Time range">
+          <button type="button" data-trend="hour" aria-pressed="false" onclick="loadTrends('hour')">Day</button>
+          <button type="button" data-trend="day" aria-pressed="true" onclick="loadTrends('day')">Week</button>
+          <button type="button" data-trend="week" aria-pressed="false" onclick="loadTrends('week')">3 months</button>
+          <button type="button" data-trend="month" aria-pressed="false" onclick="loadTrends('month')">Year</button>
+          <button type="button" data-trend="year" aria-pressed="false" onclick="loadTrends('year')">All years</button>
+        </div>
+      </div>
+      <div class="trends-who" role="group" aria-label="Whose trends">
+        <select id="trendsPerson" aria-label="Person" onchange="loadTrends()"></select>
+      </div>
+      <div id="trendsCharts" class="trends-charts"><p class="home-muted">Loading…</p></div>
+      <details class="stats-explainer">
+        <summary>How to read these</summary>
+        <ul>
+          <li><b>Colours:</b> orange = calories eaten, blue = exercise, purple = protein, green = goal reached, red = over a limit, grey = nothing logged.</li>
+          <li>A grey gap means nothing was logged, <i>not</i> zero. Days without logs are left out of averages.</li>
+          <li><b>Calories burned</b> are estimates from your logged exercise and activity, scaled by your latest weight.</li>
+          <li><b>Patterns</b> compare days side by side. They show what tended to happen together, not what caused what.</li>
+        </ul>
+      </details>
+    </section>
+  </div>
+
+  <div id="healthPanelProfile" class="tab-panel" role="tabpanel" aria-labelledby="healthTabProfile" hidden>
+    <div class="settings-grid">
+      <section class="home-card settings-card">
+        <h2>My health profile</h2>
+        <p class="home-muted">🔒 Private by default. Used only to estimate your targets.</p>
+        <form id="healthProfileForm" onsubmit="return submitHealthProfile(event)">
+          <label class="gate-label" for="hpGoal">Main goal</label>
+          <select id="hpGoal">
+            <option value="health">Feel healthier</option>
+            <option value="fitness">Get fitter and stronger</option>
+            <option value="maintain">Keep my weight steady</option>
+            <option value="lose">Lose weight gently</option>
+            <option value="gain">Gain weight or muscle</option>
+          </select>
+          <div class="form-pair">
+            <div>
+              <label class="gate-label" for="hpBirth">Date of birth</label>
+              <input id="hpBirth" type="date">
+            </div>
+            <div>
+              <label class="gate-label" for="hpSex">Sex (for the formula)</label>
+              <select id="hpSex">
+                <option value="">Prefer not to say</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-pair">
+            <div>
+              <label class="gate-label" for="hpHeight">Height (cm)</label>
+              <input id="hpHeight" type="number" min="100" max="250" step="0.5" inputmode="decimal">
+            </div>
+            <div>
+              <label class="gate-label" for="hpWeight">Weight (kg)</label>
+              <input id="hpWeight" type="number" min="25" max="400" step="0.1" inputmode="decimal">
+            </div>
+          </div>
+          <div class="form-pair">
+            <div>
+              <label class="gate-label" for="hpTargetWeight">Target weight (kg, optional)</label>
+              <input id="hpTargetWeight" type="number" min="30" max="300" step="0.1" inputmode="decimal">
+            </div>
+            <div>
+              <label class="gate-label" for="hpPace">Pace</label>
+              <select id="hpPace">
+                <option value="gentle">Gentle (recommended)</option>
+                <option value="steady">Steady</option>
+              </select>
+            </div>
+          </div>
+          <label class="gate-label" for="hpActivity">Activity level (outside logged workouts)</label>
+          <select id="hpActivity">
+            <option value="">Choose…</option>
+            <option value="sedentary">Mostly sitting</option>
+            <option value="light">Light: on my feet some of the day</option>
+            <option value="moderate">Moderate: active most days</option>
+            <option value="active">Active: hard exercise most days</option>
+            <option value="very_active">Very active: physical job or training twice a day</option>
+          </select>
+          <label class="gate-label" for="hpExerciseDays">Exercise days per week</label>
+          <input id="hpExerciseDays" type="number" min="0" max="7" inputmode="numeric">
+          <label class="checkbox-row">
+            <input id="hpCountExercise" type="checkbox">
+            <span>Add my logged exercise to my daily calorie budget (the base then assumes mostly sitting, so nothing is counted twice)</span>
+          </label>
+          <label class="gate-label" for="hpDiet">Dietary preferences (comma-separated)</label>
+          <input id="hpDiet" type="text" maxlength="200" placeholder="e.g. vegetarian, halal, less sugar">
+          <label class="gate-label" for="hpAllergies">Allergies (comma-separated)</label>
+          <input id="hpAllergies" type="text" maxlength="200" placeholder="e.g. peanuts, shellfish">
+          <label class="gate-label" for="hpActivities">Activities I enjoy</label>
+          <input id="hpActivities" type="text" maxlength="200" placeholder="e.g. walking, badminton, yoga">
+          <label class="gate-label" for="hpWater">Water goal (ml, optional)</label>
+          <input id="hpWater" type="number" min="500" max="6000" step="50" inputmode="numeric">
+          <button class="upload-btn full" type="submit">Save profile</button>
+          <p id="healthProfileStatus" class="gate-status" role="status"></p>
+        </form>
+      </section>
+
+      <section class="home-card settings-card">
+        <h2>My daily targets</h2>
+        <div id="healthTargets"></div>
+        <details class="stats-explainer" id="healthTargetsWhy">
+          <summary>How these are estimated</summary>
+          <div id="healthTargetsExplain"></div>
+        </details>
+        <details class="health-override">
+          <summary>Set my own targets</summary>
+          <form id="healthTargetsForm" onsubmit="return submitManualTargets(event)" novalidate>
+            <div class="form-pair">
+              <div><label class="gate-label" for="htCalories">Calories (kcal)</label>
+                <input id="htCalories" type="number" min="1200" max="6000" inputmode="numeric" required></div>
+              <div><label class="gate-label" for="htProtein">Protein (g)</label>
+                <input id="htProtein" type="number" min="0" max="400" inputmode="numeric"></div>
+            </div>
+            <div class="form-pair">
+              <div><label class="gate-label" for="htCarbs">Carbs (g)</label>
+                <input id="htCarbs" type="number" min="0" max="900" inputmode="numeric"></div>
+              <div><label class="gate-label" for="htFat">Fat (g)</label>
+                <input id="htFat" type="number" min="0" max="300" inputmode="numeric"></div>
+            </div>
+            <div class="entry-actions">
+              <button class="upload-btn" type="submit">Use my targets</button>
+              <button type="button" id="htUseCalculated" onclick="useCalculatedTargets()">Use the estimate</button>
+            </div>
+          </form>
+        </details>
+      </section>
+
+      <section class="home-card settings-card">
+        <h2>Sharing with my partner</h2>
+        <p class="home-muted">Everything starts private. Turn on only what you're happy to share; you can change it any time.</p>
+        <form id="healthSharingForm" class="sharing-list" onchange="saveHealthSharing()">
+          <label class="checkbox-row"><input id="shareSummary" type="checkbox"><span><b>Daily totals</b>: calories, macros, water, burned</span></label>
+          <label class="checkbox-row"><input id="shareFood" type="checkbox"><span><b>My meals</b>: what I ate</span></label>
+          <label class="checkbox-row"><input id="shareGoals" type="checkbox"><span><b>Goal and targets</b></span></label>
+          <label class="checkbox-row"><input id="shareWeight" type="checkbox"><span><b>Weight</b> entries and trend</span></label>
+        </form>
+        <p id="healthSharingStatus" class="gate-status" role="status"></p>
+      </section>
+
+      <section class="home-card settings-card">
+        <h2>Weight history</h2>
+        <ul id="healthWeightList" class="weight-list"></ul>
+      </section>
+
+      <section class="home-card settings-card danger-zone">
+        <h2>Delete my health data</h2>
+        <p class="home-muted">Removes your profile, targets, meals, weight, water and activity logs. Exercise reps stay in 💪 Exercise.</p>
+        <form onsubmit="return deleteHealthData(event)">
+          <label class="gate-label" for="healthDeleteConfirm">Type DELETE to confirm</label>
+          <input id="healthDeleteConfirm" type="text" autocomplete="off">
+          <button class="upload-btn full danger-fill" type="submit">Delete my health data</button>
+        </form>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 11: BAOBAO FIT -->
+<div class="section page-center" id="page11">
+  <div class="page-header">
+    <div>
+      <h1>Baobao Fit</h1>
+      <p id="fitLine">Xiaobaobao grows with your consistency. Rest days are part of training.</p>
+    </div>
+    <button type="button" onclick="loadFitness()">↻ Refresh</button>
+  </div>
+
+  <p id="fitStatus" class="gate-status" role="status"></p>
+
+  <div class="inner-tabs inner-tabs-stack" role="tablist" aria-label="Baobao Fit" data-inner-tabs="fit">
+    <button type="button" role="tab" id="fitTabCompanion" aria-controls="fitPanelCompanion" data-tab="companion"><span aria-hidden="true">🐻</span> Companion</button>
+    <button type="button" role="tab" id="fitTabChallenges" aria-controls="fitPanelChallenges" data-tab="challenges"><span aria-hidden="true">🎯</span> Challenges</button>
+    <button type="button" role="tab" id="fitTabWardrobe" aria-controls="fitPanelWardrobe" data-tab="wardrobe"><span aria-hidden="true">🎒</span> Wardrobe</button>
+    <button type="button" role="tab" id="fitTabTogether" aria-controls="fitPanelTogether" data-tab="together"><span aria-hidden="true">💞</span> Together<i class="fit-tab-dot" id="fitTogetherDot" hidden></i></button>
+    <button type="button" role="tab" id="fitTabJourney" aria-controls="fitPanelJourney" data-tab="journey"><span aria-hidden="true">🗺️</span> Journey</button>
+  </div>
+
+  <div id="fitPanelCompanion" class="tab-panel" role="tabpanel" aria-labelledby="fitTabCompanion">
+    <section class="home-card fit-hero">
+      <div id="fitStage" class="fit-stage-host"></div>
+      <div class="fit-hero-info">
+        <div class="fit-level-row">
+          <strong id="fitLevel" class="fit-level">Level —</strong>
+          <span id="fitForm" class="fit-form-chip">—</span>
+        </div>
+        <div class="fit-bar" id="fitExpBar" role="progressbar" aria-label="EXP to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span id="fitExpFill"></span>
+        </div>
+        <p id="fitExpLine" class="home-muted">—</p>
+        <dl class="fit-facts">
+          <div><dt>Streak</dt><dd id="fitStreak">—</dd></div>
+          <div><dt>Active days (30)</dt><dd id="fitActive30">—</dd></div>
+          <div><dt>Total EXP</dt><dd id="fitTotal">—</dd></div>
+        </dl>
+        <p id="fitMood" class="fit-mood"></p>
+      </div>
+    </section>
+
+    <div class="settings-grid">
+      <section class="home-card settings-card" aria-labelledby="fitNextTitle">
+        <h2 id="fitNextTitle">✨ Next evolution</h2>
+        <div id="fitNextForm"></div>
+      </section>
+      <section class="home-card settings-card" aria-labelledby="fitUnlockTitle">
+        <h2 id="fitUnlockTitle">🎁 Coming up</h2>
+        <ul id="fitUnlocks" class="fit-unlocks"></ul>
+      </section>
+    </div>
+
+    <section class="home-card" aria-labelledby="fitPartnerTitle">
+      <h2 id="fitPartnerTitle">💞 Your partner's Xiaobaobao</h2>
+      <div id="fitPartner" class="fit-partner"></div>
+    </section>
+  </div>
+
+  <div id="fitPanelChallenges" class="tab-panel" role="tabpanel" aria-labelledby="fitTabChallenges" hidden>
+    <section class="home-card" aria-labelledby="fitTodayTitle">
+      <h2 id="fitTodayTitle">🎯 Today's challenges</h2>
+      <p class="home-muted">They grow a little as you level up. Log right here, or anywhere in the app: it all counts.</p>
+      <ul id="fitChallenges" class="fit-challenges"></ul>
+    </section>
+    <section class="home-card" aria-labelledby="fitCustomTitle">
+      <h2 id="fitCustomTitle">📝 My own challenges</h2>
+      <p class="home-muted">Up to 5. Each one done earns EXP once a day.</p>
+      <ul id="fitCustomList" class="fit-challenges"></ul>
+      <form id="fitCustomForm" class="fit-custom-form" onsubmit="return submitCustomChallenge(event)" novalidate>
+        <div class="fit-field">
+          <label class="gate-label" for="fitCustomActivity">Exercise or activity</label>
+          <input id="fitCustomActivity" type="text" maxlength="40" list="fitActivityList" placeholder="e.g. push-ups" required autocomplete="off">
+          <datalist id="fitActivityList"></datalist>
+        </div>
+        <div class="fit-field">
+          <label class="gate-label" for="fitCustomTarget">Daily target</label>
+          <div class="inline-row">
+            <input id="fitCustomTarget" type="number" min="1" max="50000" inputmode="numeric" required>
+            <select id="fitCustomKind" aria-label="Unit">
+              <option value="reps">reps</option>
+              <option value="minutes">minutes</option>
+              <option value="seconds">seconds</option>
+              <option value="steps">steps</option>
+            </select>
+          </div>
+        </div>
+        <div class="fit-field">
+          <label class="gate-label" for="fitCustomTitle2">Name (optional)</label>
+          <input id="fitCustomTitle2" type="text" maxlength="60" placeholder="Morning push-ups" autocomplete="off">
+        </div>
+        <button class="upload-btn" type="submit">Add challenge</button>
+      </form>
+    </section>
+  </div>
+
+  <div id="fitPanelWardrobe" class="tab-panel" role="tabpanel" aria-labelledby="fitTabWardrobe" hidden>
+    <section class="home-card fit-wardrobe-top">
+      <div id="fitWardrobeStage" class="fit-stage-host"></div>
+      <p class="home-muted">Styles are yours to choose, any day. New items unlock with levels, forms and ascension.</p>
+    </section>
+    <div id="fitWardrobe" class="fit-wardrobe"></div>
+  </div>
+
+  <div id="fitPanelTogether" class="tab-panel" role="tabpanel" aria-labelledby="fitTabTogether" hidden>
+    <section class="home-card" aria-labelledby="fitWeekTitle">
+      <h2 id="fitWeekTitle">💞 This week together</h2>
+      <div id="fitTogetherWeek"></div>
+    </section>
+    <div id="fitEvents"></div>
+    <section class="home-card" aria-labelledby="fitCoupleTitle">
+      <h2 id="fitCoupleTitle">🤝 Couple challenges</h2>
+      <p class="home-muted">Propose one, your partner accepts, and it starts that day. Finishing it earns you both EXP.</p>
+      <ul id="fitCoupleList" class="fit-challenges"></ul>
+      <details class="fit-new-couple" id="fitCoupleNew">
+        <summary>＋ Propose a challenge</summary>
+        <form id="fitCoupleForm" class="fit-custom-form" onsubmit="return submitCoupleChallenge(event)" novalidate>
+          <div class="fit-field">
+            <label class="gate-label" for="fitCoupleKind">What counts</label>
+            <select id="fitCoupleKind" onchange="syncCoupleForm()">
+              <option value="minutes">Minutes of activity</option>
+              <option value="steps">Steps</option>
+              <option value="reps">Reps</option>
+              <option value="seconds">Seconds (e.g. plank)</option>
+              <option value="active_days">Active days</option>
+            </select>
+          </div>
+          <div class="fit-field" id="fitCoupleActivityField">
+            <label class="gate-label" for="fitCoupleActivity">Activity (empty = any)</label>
+            <input id="fitCoupleActivity" type="text" maxlength="40" list="fitActivityList" placeholder="e.g. walk" autocomplete="off">
+          </div>
+          <fieldset class="fit-field fit-mode">
+            <legend class="gate-label">How</legend>
+            <label><input type="radio" name="fitCoupleMode" value="together" checked> Together (combined)</label>
+            <label><input type="radio" name="fitCoupleMode" value="each"> Each of us</label>
+          </fieldset>
+          <div class="fit-field">
+            <label class="gate-label" for="fitCoupleTarget">Target</label>
+            <input id="fitCoupleTarget" type="number" min="1" inputmode="numeric" required>
+          </div>
+          <div class="fit-field">
+            <label class="gate-label" for="fitCoupleDays">For</label>
+            <select id="fitCoupleDays">
+              <option value="1">1 day</option>
+              <option value="3">3 days</option>
+              <option value="7" selected>7 days</option>
+              <option value="14">14 days</option>
+              <option value="30">30 days</option>
+            </select>
+          </div>
+          <div class="fit-field">
+            <label class="gate-label" for="fitCoupleName">Name (optional)</label>
+            <input id="fitCoupleName" type="text" maxlength="60" placeholder="Weekend walks" autocomplete="off">
+          </div>
+          <button class="upload-btn" type="submit">Send to my partner</button>
+        </form>
+      </details>
+    </section>
+    <section class="home-card" aria-labelledby="fitBadgesTitle">
+      <h2 id="fitBadgesTitle">🏅 Achievements</h2>
+      <div id="fitBadges"></div>
+    </section>
+  </div>
+
+  <div id="fitPanelJourney" class="tab-panel" role="tabpanel" aria-labelledby="fitTabJourney" hidden>
+    <div class="settings-grid">
+      <section class="home-card settings-card" aria-labelledby="fitRestTitle">
+        <h2 id="fitRestTitle">😴 Rest days</h2>
+        <p class="home-muted">Planned rest never breaks a streak or lowers EXP. Pick up to 3 a week.</p>
+        <fieldset class="fit-weekdays" id="fitWeekdays">
+          <legend class="gate-label">Every week</legend>
+        </fieldset>
+        <form class="inline-form" onsubmit="return submitRestDay(event)" novalidate>
+          <label class="gate-label" for="fitRestDate">Or plan a one-off rest day</label>
+          <div class="inline-row">
+            <input id="fitRestDate" type="date" required>
+            <button class="upload-btn" type="submit">Add</button>
+          </div>
+        </form>
+        <ul id="fitRestList" class="fit-rest-list"></ul>
+      </section>
+      <section class="home-card settings-card" aria-labelledby="fitRecentTitle">
+        <h2 id="fitRecentTitle">🧾 Recent EXP</h2>
+        <ul id="fitRecent" class="fit-recent"></ul>
+      </section>
+    </div>
+    <section class="home-card" aria-labelledby="fitFormsTitle">
+      <h2 id="fitFormsTitle">🌱 Forms</h2>
+      <p class="home-muted">Forms come from level <em>and</em> how regularly you move (active days in the last 30). Never from weight.</p>
+      <ol id="fitForms" class="fit-forms"></ol>
+    </section>
+    <section class="home-card" aria-labelledby="fitRulesTitle">
+      <h2 id="fitRulesTitle">📏 How EXP works</h2>
+      <div id="fitRules"></div>
+    </section>
+    <section class="home-card" aria-labelledby="fitAscendTitle">
+      <h2 id="fitAscendTitle">🌌 Ascension</h2>
+      <div id="fitAscend"></div>
+    </section>
+  </div>
+
+  <div id="fitCelebrate" class="fit-celebrate" role="dialog" aria-modal="true" aria-labelledby="fitCelebrateTitle" hidden>
+    <div class="fit-celebrate-card">
+      <div id="fitCelebrateStage" class="fit-stage-host"></div>
+      <h2 id="fitCelebrateTitle">Level up!</h2>
+      <p id="fitCelebrateText"></p>
+      <button type="button" class="upload-btn" id="fitCelebrateClose" onclick="closeFitCelebrate()">Yay!</button>
+    </div>
+  </div>
+</div>
+
 <!-- PAGE 1: MUSIC & LYRICS -->
 <div class="section active page-center" id="page1">
 
@@ -1314,6 +1874,11 @@
 <script src="script.js"></script>
 <script src="exercise.js"></script>
 <script src="exercise-charts.js"></script>
+<script src="ui.js"></script>
+<script src="health.js"></script>
+<script src="health-charts.js"></script>
+<script src="fitness-art.js"></script>
+<script src="fitness.js"></script>
 <script src="pet.js"></script>
 <script src="music.js"></script>
 <script src="calendar.js"></script>

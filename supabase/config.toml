@@ -430,5 +430,8 @@ verify_jwt = false
 [functions.telegram-webhook]
 verify_jwt = false
 
+[functions.nutrition-bot]
+verify_jwt = false
+
 [functions.send-reminders]
 verify_jwt = false

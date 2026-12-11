@@ -13,6 +13,14 @@ import { createBot } from "../../supabase/functions/_shared/telegram-bot.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
+
+// The sidebar groups related pages: open the group first, like a person would.
+async function navTo(page, n) {
+  const item = page.locator(`.nav-item[data-page="${n}"]`).first();
+  if (!(await item.isVisible())) await page.locator(`.nav-group:has(.nav-item[data-page="${n}"]) .nav-group-toggle`).click();
+  await item.click();
+}
+
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const shots = process.env.SCREENSHOT_DIR || "/tmp";
 
@@ -78,7 +86,7 @@ try {
   a.page.on("dialog", (d) => d.accept(d.type() === "prompt" ? "10" : undefined));
   await a.page.goto(base);
   await a.page.waitForSelector("#page5.active");
-  await a.page.click('.nav-item[data-page="7"]');
+  await navTo(a.page, 7);
   await a.page.waitForSelector(".exercise-board");
   assert.match(await boardText(a.page, "Alice"), /Sit-ups\s+20 to go/);
   assert.match(await boardText(a.page, "Andy"), /Push-ups\s+10 to go/);
@@ -160,7 +168,7 @@ try {
   await b.page.waitForSelector("#page5.active");
   assert.match(await b.page.textContent("#homeExerciseRemaining"), /^10$/);
   await b.page.click("#mobileMenuButton");
-  await b.page.click('.nav-item[data-page="7"]');
+  await navTo(b.page, 7);
   await b.page.waitForSelector(".exercise-board");
   await b.page.waitForTimeout(400);
   assert.match(await boardText(b.page, "Alice"), /Sit-ups\s+17 to go/);

@@ -8,6 +8,14 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 
+// The sidebar groups related pages: open the group first, like a person would.
+async function navTo(page, n) {
+  const item = page.locator(`.nav-item[data-page="${n}"]`).first();
+  if (!(await item.isVisible())) await page.locator(`.nav-group:has(.nav-item[data-page="${n}"]) .nav-group-toggle`).click();
+  await item.click();
+}
+
+
 const root = path.join(__dirname, "..", "..");
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp" };
 
@@ -63,13 +71,13 @@ async function newPage(browser, options = {}) {
   assert.match(inviteLink, /#invite=[A-Za-z0-9_-]{20,}$/);
 
   // Legacy song was assigned to the first couple; lyrics are rendered as text.
-  await a.page.click('.nav-item[data-page="1"]');
+  await navTo(a.page, 1);
   await a.page.click("#songButtons button");
   assert.equal(await a.page.$eval("#lyricsContent", el => el.querySelector("b")), null, "lyrics are not injected as HTML");
   assert.match(await a.page.textContent("#lyricsContent"), /<b>not bold<\/b>/);
 
   // Alice writes a private and a shared diary entry
-  await a.page.click('.nav-item[data-page="2"]');
+  await navTo(a.page, 2);
   for (const [note, share] of [["private note", false], ["shared note", true]]) {
     await a.page.click("text=＋ Add Entry");
     await a.page.fill("#diaryDateInput", "2026-12-02");
@@ -101,7 +109,7 @@ async function newPage(browser, options = {}) {
   assert.match(await b.page.textContent("#loveDays"), /days together/);
 
   // Andy sees Alice's shared entry (no edit buttons) but not her private one
-  await b.page.click('.nav-item[data-page="2"]');
+  await navTo(b.page, 2);
   await b.page.evaluate(() => { diaryCalendarYear = 2026; diaryCalendarMonth = 11; renderDiaryCalendar(); handleCalendarDateClick("2026-12-02"); });
   const preview = await b.page.textContent("#diaryPreviewList");
   assert.match(preview, /shared note/);
@@ -111,7 +119,7 @@ async function newPage(browser, options = {}) {
   assert.equal(await b.page.$$eval(".calendar-entry-dot.partner", els => els.length), 1, "partner entry dot on calendar");
 
   // Sign out clears private content and returns to the gate
-  await b.page.click('.nav-item[data-page="6"]');
+  await navTo(b.page, 6);
   await b.page.click("#page6 >> text=Sign out");
   await b.page.waitForSelector("#authScreen.active");
   assert.equal(await b.page.$eval("#diaryPreviewList", el => el.innerHTML), "", "private diary cleared on sign-out");
@@ -131,7 +139,7 @@ async function newPage(browser, options = {}) {
   assert.ok(await noOverflow(), "no horizontal scroll on home (phone)");
   await p.page.screenshot({ path: path.join(process.env.SCREENSHOT_DIR || "/tmp", "phase1-home-phone.png") });
   await p.page.click("#mobileMenuButton");
-  await p.page.click('.nav-item[data-page="6"]');
+  await navTo(p.page, 6);
   await p.page.waitForTimeout(400); // let the slide-out menu finish closing
   assert.ok(await noOverflow(), "no horizontal scroll on Our Space (phone)");
   await p.page.screenshot({ path: path.join(process.env.SCREENSHOT_DIR || "/tmp", "phase1-space-phone.png"), fullPage: true });
