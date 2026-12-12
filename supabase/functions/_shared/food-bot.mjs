@@ -41,6 +41,28 @@ export const FOOD_HELP = [
   "<i>Numbers are estimates, not medical advice.</i>",
 ].join("\n");
 
+// When no AI key is set (the free setup), only typed numbers work: say so.
+export const FOOD_HELP_TYPED = [
+  "🥗 <b>Baobao food bot</b>",
+  "",
+  "🔢 Log a meal with your own numbers (kcal):",
+  "<code>/food lunch chicken rice 600, iced tea 90</code>",
+  "Add protein with <code>p</code>: <code>/food breakfast eggs 140 12p, toast 160</code>",
+  "",
+  "/today: your calories, macros, water and exercise today",
+  "/calories: calories left today",
+  "/protein: protein so far",
+  "/history: the last 7 days",
+  "/targets: your daily targets",
+  "/edit: fix or remove a recent meal",
+  "/cancel: stop what we're doing",
+  "",
+  "📸 Photo estimates aren't switched on, so type meals as above (or use the Food tracker on the website).",
+  "In your couple group, use <code>/food</code> the same way. I only ever show the sender's own numbers.",
+  "",
+  "<i>Numbers are estimates, not medical advice.</i>",
+].join("\n");
+
 // ------------------------------------------------------------ formatting
 
 export function fmt(value, digits = 0) {
@@ -291,6 +313,7 @@ function fallbackText(reason) {
 
 export function createFoodBot({ rpc, telegram, ai = null, botUsername = "", appUrl = "", log = console }) {
   const mention = botUsername ? new RegExp(`@${botUsername}\\b`, "ig") : null;
+  const help = () => (ai?.configured ? FOOD_HELP : FOOD_HELP_TYPED);
 
   async function send(chatId, text, extra = {}) {
     return telegram.call("sendMessage", {
@@ -371,7 +394,7 @@ export function createFoodBot({ rpc, telegram, ai = null, botUsername = "", appU
       p_username: message.from.username ?? null,
       p_first_name: message.from.first_name ?? null,
     });
-    return replyTo(message, `🔗 Linked! Hi ${escapeHtml(result.display_name || message.from.first_name)}.\n\n${FOOD_HELP}`);
+    return replyTo(message, `🔗 Linked! Hi ${escapeHtml(result.display_name || message.from.first_name)}.\n\n${help()}`);
   }
 
   async function linkGroup(message, code) {
@@ -669,7 +692,7 @@ export function createFoodBot({ rpc, telegram, ai = null, botUsername = "", appU
       switch (command.name) {
         case "start":
           if (command.args && isPrivate) return linkAccount(message, command.args);
-          return send(message.chat.id, FOOD_HELP);
+          return send(message.chat.id, help());
         case "link":
           if (!command.args) return replyTo(message, "Usage: <code>/link CODE</code> (make a code on the website: Health → Food → Food bot).");
           return linkAccount(message, command.args);
@@ -694,7 +717,7 @@ export function createFoodBot({ rpc, telegram, ai = null, botUsername = "", appU
           await rpc("nb_session_set", { p_telegram_user_id: message.from.id, p_step: null, p_data: null });
           return replyTo(message, "Cancelled.");
         case "help":
-          return send(message.chat.id, FOOD_HELP);
+          return send(message.chat.id, help());
         default:
           if (isPrivate) return replyTo(message, "I don't know that command. Try /help.");
           return;

@@ -331,6 +331,18 @@ test("AI outages, refusals, not-food and missing key all fall back to manual log
   await offline.handleUpdate(update({ message: photoMessage({ from: hal, chat: dm(hal) }) }));
   assert.match(telegram.lastText(), /aren't switched on yet[\s\S]*\/food/);
   assert.equal(anthropic.requests.length, before);
+  // Free setup (no AI key): /help only offers what works, typed numbers.
+  telegram.clear();
+  await offline.handleUpdate(update({ message: message({ from: hal, chat: dm(hal), text: "/help" }) }));
+  assert.match(telegram.lastText(), /own numbers[\s\S]*Photo estimates aren't switched on/);
+  assert.doesNotMatch(telegram.lastText(), /Send a photo of your meal|how much protein/);
+  telegram.clear();
+  await bot.handleUpdate(update({ message: message({ from: hal, chat: dm(hal), text: "/help" }) }));
+  assert.match(telegram.lastText(), /Send a photo of your meal/, "with a key, /help offers photos");
+  assert.deepEqual(parseManualFood("breakfast eggs 140 12p, toast 160"), {
+    meal: "breakfast", complete: true,
+    items: [{ name: "eggs", calories: 140, protein_g: 12 }, { name: "toast", calories: 160 }],
+  }, "the example in the free /help works");
 });
 
 test("rate limit stops AI calls per person", async () => {
